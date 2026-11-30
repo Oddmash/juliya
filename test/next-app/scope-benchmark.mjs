@@ -69,7 +69,7 @@ for (const name of names) {
             const start = performance.now();
             const controllers = mode === "scope"
               ? [mountJuliyaScope(root, { include: ["p"], locale: "ko" })]
-              : Array.from(root.querySelectorAll("p"), element => mountKowrap(element, { inline: true, locale: "ko" }));
+              : Array.from(query("p"), element => mountKowrap(element, { inline: true, locale: "ko" }));
             const mountMs = performance.now() - start;
             await frames();
             const settleMs = performance.now() - start;
@@ -91,7 +91,7 @@ for (const name of names) {
             window.ResizeObserver = NativeResizeObserver;
             return { mountMs, settleMs, resizeMs, disposeMs, mutations, longTasks, layoutShift, measurements, resizeDeliveries, activeObservers, scopeScans: measuredScans, textPreserved, fits, restored: root.innerHTML === original, ...(root.innerHTML !== original ? { expected: original.slice(0, 350), actual: root.innerHTML.slice(0, 350) } : {}) };
           }, { count, mode });
-          assert.ok(sample.textPreserved && sample.fits && sample.restored && sample.activeObservers === 0, JSON.stringify({ count, mode, sample }));
+          assert.ok(sample.textPreserved && sample.fits && sample.restored && sample.activeObservers === 0 && (mode === "individual" ? sample.scopeScans === 0 : sample.scopeScans > 0), JSON.stringify({ count, mode, sample }));
           samples.push(sample);
         }
         const median = key => samples.map(sample => sample[key]).sort((a, b) => a - b)[1];

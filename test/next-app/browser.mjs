@@ -372,7 +372,56 @@ try {
       root.remove();
       return { automaticScans, mounted, immediate, cancelled };
     });
-    assert.ok(coalesced.automaticScans <= 2 && coalesced.mounted && coalesced.immediate && coalesced.cancelled, JSON.stringify(coalesced));
+    assert.ok(coalesced.automaticScans >= 1 && coalesced.automaticScans <= 2 && coalesced.mounted && coalesced.immediate && coalesced.cancelled, JSON.stringify(coalesced));
+    const scheduling = await page.evaluate(async () => {
+      const { mountJuliyaScope } = await import("/__juliya-dist/dom/index.js");
+      const root = document.createElement("article");
+      document.body.append(root);
+      const originalQuery = root.querySelectorAll.bind(root);
+      let scans = 0;
+      root.querySelectorAll = (...args) => { scans++; return originalQuery(...args); };
+      const scope = mountJuliyaScope(root, { include: ["p"] });
+      const originalVisibility = Object.getOwnPropertyDescriptor(document, "visibilityState");
+      const originalFrame = window.requestAnimationFrame;
+      let visibility = "visible";
+      const frames = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      try {
+        Object.defineProperty(document, "visibilityState", { configurable: true, get: () => visibility });
+        const before = scans;
+        window.dispatchEvent(new Event("resize"));
+        visibility = "hidden";
+        document.dispatchEvent(new Event("visibilitychange"));
+        await Promise.resolve();
+        const hidden = scans - before;
+        visibility = "visible";
+        const beforeFallback = scans;
+        window.requestAnimationFrame = undefined;
+        window.dispatchEvent(new Event("resize"));
+        await Promise.resolve();
+        const fallback = scans - beforeFallback;
+        window.requestAnimationFrame = originalFrame;
+        window.dispatchEvent(new Event("resize"));
+        const beforeRefresh = scans;
+        scope.refresh();
+        const synchronous = scans === beforeRefresh + 1;
+        await frames();
+        const cancelledRefresh = scans === beforeRefresh + 1;
+        window.dispatchEvent(new Event("resize"));
+        const beforeUpdate = scans;
+        scope.update({ include: ["p"] });
+        const synchronousUpdate = scans === beforeUpdate + 1;
+        await frames();
+        const cancelledUpdate = scans === beforeUpdate + 1;
+        return { hidden, fallback, synchronous, cancelledRefresh, synchronousUpdate, cancelledUpdate };
+      } finally {
+        window.requestAnimationFrame = originalFrame;
+        if (originalVisibility) Object.defineProperty(document, "visibilityState", originalVisibility);
+        else delete document.visibilityState;
+        scope.destroy();
+        root.remove();
+      }
+    });
+    assert.deepEqual(scheduling, { hidden: 1, fallback: 1, synchronous: true, cancelledRefresh: true, synchronousUpdate: true, cancelledUpdate: true });
     const authorStyle = await page.evaluate(async () => {
       const { mountKowrap } = await import("/__juliya-dist/dom/index.js");
       const stylesheet = document.createElement("style");

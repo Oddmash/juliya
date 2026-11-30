@@ -62,6 +62,7 @@ export const mountJuliyaScope = (root: HTMLElement, initial: JuliyaConfig = {}, 
   let refreshing = false;
   let pending = false;
   let pendingFrame: number | undefined;
+  let generation = 0;
   let observer: MutationObserver | undefined;
   const parent = closestScope(root.parentElement);
   const view = root.ownerDocument.defaultView;
@@ -128,21 +129,29 @@ export const mountJuliyaScope = (root: HTMLElement, initial: JuliyaConfig = {}, 
     }
   };
 
+  const cancelPending = () => {
+    generation++;
+    if (pendingFrame !== undefined) view?.cancelAnimationFrame(pendingFrame);
+    pendingFrame = undefined;
+    pending = false;
+  };
   const schedule = (immediate = false) => {
     if (!active) return;
+    const useFrame = !immediate && !!view?.requestAnimationFrame && root.ownerDocument.visibilityState !== "hidden";
     if (pending) {
-      if (!immediate || pendingFrame === undefined) return;
-      view?.cancelAnimationFrame(pendingFrame);
-      pendingFrame = undefined;
+      if (pendingFrame === undefined || useFrame) return;
+      cancelPending();
     }
     pending = true;
+    const scheduled = ++generation;
     const flush = () => {
+      if (scheduled !== generation) return;
       pendingFrame = undefined;
       pending = false;
       refresh();
     };
     // Coalesce mutations from independently scheduled paragraph layouts into one scan.
-    if (!immediate && view?.requestAnimationFrame && root.ownerDocument.visibilityState !== "hidden") pendingFrame = view.requestAnimationFrame(flush);
+    if (useFrame && view) pendingFrame = view.requestAnimationFrame(flush);
     else queueMicrotask(flush);
   };
 
@@ -158,22 +167,27 @@ export const mountJuliyaScope = (root: HTMLElement, initial: JuliyaConfig = {}, 
     return record.type === "characterData" || [...record.addedNodes, ...record.removedNodes].every(node => node.nodeType === 3 || (node.nodeType === 1 && (node as Element).matches("br[data-kowrap-break]")));
   };
   const onResize = () => schedule();
+  const onVisibilityChange = () => {
+    if (root.ownerDocument.visibilityState === "hidden" && pendingFrame !== undefined) schedule(true);
+  };
 
   const controller: JuliyaScopeController = {
-    refresh: () => { refresh(); for (const item of mounted.values()) item.controller.refresh(); },
+    refresh: () => { cancelPending(); refresh(); for (const item of mounted.values()) item.controller.refresh(); },
     update: next => {
       if (!active) return;
       const validated = parseConfig(next);
       validateSelectors(root, validated);
       config = validated;
+      cancelPending();
       refresh();
     },
     destroy: () => {
       if (!active) return;
       active = false;
-      if (pendingFrame !== undefined) view?.cancelAnimationFrame(pendingFrame);
+      cancelPending();
       observer?.disconnect();
       view?.removeEventListener("resize", onResize);
+      root.ownerDocument.removeEventListener("visibilitychange", onVisibilityChange);
       for (const element of mounted.keys()) detach(element, "destroyed");
       scopes.delete(root);
       closestScope(root.parentElement)?.refresh();
@@ -185,6 +199,7 @@ export const mountJuliyaScope = (root: HTMLElement, initial: JuliyaConfig = {}, 
     parent?.refresh();
     refresh();
     view?.addEventListener("resize", onResize);
+    root.ownerDocument.addEventListener("visibilitychange", onVisibilityChange);
     const Mutation = view?.MutationObserver;
     if (Mutation) {
       observer = new Mutation(records => schedule(records.some(record => !isLayoutMutation(record))));
