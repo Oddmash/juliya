@@ -14,7 +14,7 @@ export const validateAssistedRecords = (fixtures, manifest, split) => {
     manifest.candidate !== frozen.candidate || !Array.isArray(manifest.records)) throw new TypeError("Invalid model-assisted manifest");
   const reference = new Map(fixtures.filter(fixture => fixture.split === split).map(fixture => [fixture.id, fixture]));
   const seen = new Set();
-  const covered = new Set();
+  const coverage = new Map();
   for (const record of manifest.records) {
     const fixture = reference.get(record.fixtureId);
     const context = typeof record.context === "string" ? record.context.split("|") : [];
@@ -29,9 +29,9 @@ export const validateAssistedRecords = (fixtures, manifest, split) => {
       throw new TypeError("Invalid model-assisted boundary: " + key);
     }
     seen.add(key);
-    covered.add(fixture.id);
+    coverage.set(fixture.id, (coverage.get(fixture.id) ?? 0) + 1);
   }
-  if (covered.size !== reference.size) throw new TypeError("Incomplete fixture coverage");
+  if ([...reference.keys()].some(id => coverage.get(id) !== 4)) throw new TypeError("Expected exactly four annotations per fixture");
   return manifest.records;
 };
 
