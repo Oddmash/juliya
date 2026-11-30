@@ -1,0 +1,28 @@
+#owned-article,
+#interactive-mdx {
+  inline-size: min(46rem, calc(100vw - 32px));
+  max-inline-size: 100%;
+  font: 16px/1.65 Arial, sans-serif;
+}
+
+#owned-article pre {
+  overflow-x: auto;
+  white-space: pre;
+}
+
+#owned-article code {
+  font: 14px/1.65 monospace;
+}
+
+#owned-article table {
+  inline-size: 100%;
+  table-layout: fixed;
+}
+
+#owned-article [data-kind="oversize"] {
+  overflow-wrap: anywhere;
+}
+
+#owned-article [data-kind="oversize"] code {
+  overflow-wrap: anywhere;
+}

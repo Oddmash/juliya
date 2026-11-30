@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createElement, act, Fragment, StrictMode, useState } from "react";
+import { createElement, act, Fragment, StrictMode, useState, Suspense, startTransition } from "react";
 import { renderToString } from "react-dom/server";
 import { hydrateRoot } from "react-dom/client";
 import { JSDOM } from "jsdom";
@@ -236,6 +236,123 @@ test("rich article HTML hydrates while interactive React siblings retain state",
     await act(async () => root.render(view('<p>새로운 문서 내용을 읽습니다.</p>')));
     assert.equal(window.document.getElementById("counter").textContent, "1");
     assert.deepEqual(errors, []);
+  } finally {
+    if (root) await act(async () => root.unmount());
+    globalThis.window = oldWindow;
+    globalThis.document = oldDocument;
+    globalThis.IS_REACT_ACT_ENVIRONMENT = oldActEnvironment;
+    window.close();
+  }
+});
+
+test("React diagnostics are opt-in for text, hook and owned HTML without SSR attributes", async () => {
+  const source = "한국어 줄바꿈 예제와 긴 문장입니다.";
+  const events = { plain: [], inline: [], hook: [], scope: [], decisions: [] };
+  const Hook = () => {
+    const layout = useJuliya({ text: source, onDiagnostic: event => events.hook.push(event) });
+    return createElement("p", { ref: layout.ref }, source);
+  };
+  const example = createElement(Fragment, null,
+    createElement(JuliyaText, { onDiagnostic: event => events.plain.push(event) }, source),
+    createElement(JuliyaText, { onDiagnostic: event => events.inline.push(event) }, createElement("strong", null, source)),
+    createElement(Hook),
+    createElement(JuliyaScope, { html: "<p>scope text for diagnostics</p>", config: { include: ["p"] }, diagnostics: {
+      onDecision: (_element, event) => events.decisions.push(event),
+      onDiagnostic: (_element, event) => events.scope.push(event),
+    } }),
+  );
+  const html = renderToString(example);
+  assert.doesNotMatch(html, /ondiagnostic|diagnostics=/i);
+  assert.ok(Object.values(events).every(list => list.length === 0));
+  const dom = new JSDOM(`<div id="root">${html}</div>`);
+  const { window } = dom;
+  const oldWindow = globalThis.window;
+  const oldDocument = globalThis.document;
+  const oldActEnvironment = globalThis.IS_REACT_ACT_ENVIRONMENT;
+  globalThis.window = window;
+  globalThis.document = window.document;
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  Object.defineProperty(window.HTMLElement.prototype, "clientWidth", { get: () => 100 });
+  window.HTMLCanvasElement.prototype.getContext = () => ({ measureText: value => ({ width: [...value].length * 10 }) });
+  let root;
+  const errors = [];
+  try {
+    await act(async () => { root = hydrateRoot(window.document.getElementById("root"), example, { onRecoverableError: error => errors.push(error.message) }); });
+    for (const name of ["plain", "inline", "hook", "scope"]) {
+      assert.ok(events[name].some(event => event.phase === "measurement" && event.status === "ready"), name);
+      assert.ok(events[name].some(event => event.phase === "wrapping" && event.status === "computed"), name);
+      assert.ok(!JSON.stringify(events[name]).includes(source), name);
+    }
+    assert.ok(events.decisions.some(event => event.status === "mounted"));
+    assert.deepEqual(errors, []);
+  } finally {
+    if (root) await act(async () => root.unmount());
+    globalThis.window = oldWindow;
+    globalThis.document = oldDocument;
+    globalThis.IS_REACT_ACT_ENVIRONMENT = oldActEnvironment;
+    window.close();
+  }
+});
+
+test("suspended renders cannot deliver uncommitted diagnostics or remount committed observers", async () => {
+  const source = "한국어 줄바꿈 예제와 긴 문장입니다.";
+  const received = { a: [], b: [] };
+  const callback = {
+    a: event => received.a.push(event),
+    b: event => received.b.push(event),
+  };
+  const scopeDiagnostics = {
+    a: { onDecision: () => {}, onDiagnostic: (_element, event) => callback.a(event) },
+    b: { onDecision: () => {}, onDiagnostic: (_element, event) => callback.b(event) },
+  };
+  const config = { include: ["p"] };
+  const inlineChild = createElement("strong", null, source);
+  let attempted = false;
+  const pending = new Promise(() => {});
+  const Suspend = ({ suspended }) => {
+    if (suspended) { attempted = true; throw pending; }
+    return null;
+  };
+  const Hook = ({ onDiagnostic }) => {
+    const layout = useJuliya({ text: source, onDiagnostic });
+    return createElement("p", { ref: layout.ref }, source);
+  };
+  const view = (name, suspended = false) => createElement(Suspense, { fallback: createElement("p", { id: "fallback" }, "loading") },
+    createElement(JuliyaText, { onDiagnostic: callback[name] }, source),
+    createElement(JuliyaText, { onDiagnostic: callback[name] }, inlineChild),
+    createElement(Hook, { onDiagnostic: callback[name] }),
+    createElement(JuliyaScope, { html: "<p>owned scope text</p>", config, diagnostics: scopeDiagnostics[name] }),
+    createElement(Suspend, { suspended }),
+  );
+  const dom = new JSDOM(`<div id="root">${renderToString(view("a"))}</div>`);
+  const { window } = dom;
+  const oldWindow = globalThis.window;
+  const oldDocument = globalThis.document;
+  const oldActEnvironment = globalThis.IS_REACT_ACT_ENVIRONMENT;
+  globalThis.window = window;
+  globalThis.document = window.document;
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  let width = 100;
+  let created = 0;
+  Object.defineProperty(window.HTMLElement.prototype, "clientWidth", { get: () => width });
+  window.HTMLCanvasElement.prototype.getContext = () => ({ measureText: value => ({ width: [...value].length * 10 }) });
+  window.ResizeObserver = class { constructor() { created++; } observe() {} disconnect() {} };
+  let root;
+  try {
+    await act(async () => { root = hydrateRoot(window.document.getElementById("root"), view("a")); });
+    assert.ok(received.a.length > 0);
+    const observers = created;
+    await act(async () => { startTransition(() => root.render(view("b", true))); });
+    assert.ok(attempted, "the uncommitted render reached its suspension point");
+    assert.equal(window.document.querySelector("#fallback"), null);
+    const before = received.a.length;
+    await act(async () => { width = 90; window.dispatchEvent(new window.Event("resize")); });
+    assert.ok(received.a.length > before, "the committed observers still receive measurement events");
+    assert.equal(received.b.length, 0, "uncommitted callbacks must receive no events");
+    await act(async () => { root.render(view("b")); });
+    await act(async () => { width = 80; window.dispatchEvent(new window.Event("resize")); });
+    assert.ok(received.b.length > 0, "the newly committed callbacks receive future events");
+    assert.equal(created, observers, "changing a callback does not recreate observers");
   } finally {
     if (root) await act(async () => root.unmount());
     globalThis.window = oldWindow;

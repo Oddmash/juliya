@@ -346,3 +346,73 @@ test("destroy during diagnostic callback stops the refresh and restores matching
   assert.ok(events.some(event => event.status === "unmounted" && event.reason === "destroyed"));
   dom.window.close();
 });
+
+test("scope diagnostics report winning option layers and actual inline cache reuse", () => {
+  const { dom, element } = fixture();
+  element.style.setProperty("--juliya-strategy", "greedy");
+  element.setAttribute("data-juliya-locale", "ja");
+  element.innerHTML = '読みやすい <strong>文章を作ります</strong>';
+  const decisions = [];
+  const events = [];
+  const scope = mountJuliyaScope(element, { include: ["p"], locale: "ko", strategy: "balanced", breakLongWords: false, rules: [{ selector: "p", locale: "en", breakLongWords: true }] }, {
+    onDecision: (target, event) => { assert.equal(target, element); decisions.push(event); },
+    onDiagnostic: (target, event) => { assert.equal(target, element); events.push(event); },
+  });
+  try {
+    assert.equal(decisions[0].status, "mounted");
+    assert.deepEqual(decisions[0].options, { locale: "ja", strategy: "greedy", breakLongWords: true });
+    assert.deepEqual(decisions[0].sources, { locale: "attribute", strategy: "css", breakLongWords: "rule" });
+    assert.deepEqual(decisions[0].resolvedOptions, { locale: "ja", strategy: "greedy", breakLongWords: true });
+    assert.ok(events.some(event => event.phase === "wrapping" && event.status === "computed"));
+    scope.refresh();
+    assert.ok(events.some(event => event.phase === "wrapping" && event.status === "reused"));
+    element.removeAttribute("data-juliya-locale");
+    scope.refresh();
+    assert.equal(decisions.at(-1).options.locale, "en");
+    assert.equal(decisions.at(-1).sources.locale, "rule");
+    element.setAttribute("data-juliya-locale", "en");
+    scope.refresh();
+    assert.equal(decisions.at(-1).sources.locale, "attribute", "provenance changes even when the option value is unchanged");
+  } finally {
+    scope.destroy();
+    dom.window.close();
+  }
+});
+
+test("protected inline-code fallback is visible in diagnostics without modifying the code", () => {
+  const { dom, element } = fixture();
+  element.innerHTML = '<code>long_identifier</code>';
+  const events = [];
+  const controller = mountKowrap(element, { inline: true, protectInlineCode: true, forcedBreaks: [3], onDiagnostic: event => events.push(event) });
+  try {
+    const fallback = events.find(event => event.phase === "wrapping" && event.reason === "protected-inline-code");
+    assert.equal(fallback?.status, "fallback");
+    assert.ok(fallback.plan.decisions.length > 1);
+    assert.equal(element.querySelector("code").innerHTML, "long_identifier");
+    assert.equal(element.querySelector("br"), null);
+  } finally {
+    controller.destroy();
+    dom.window.close();
+  }
+});
+
+
+test("retained destroyed inline controllers never change restored DOM or measure again", () => {
+  const { dom, element, count, disconnected } = fixture();
+  element.innerHTML = "원문 <strong>강조 표현</strong>과 링크를 유지합니다.";
+  const original = element.outerHTML;
+  const events = [];
+  const controller = mountKowrap(element, { inline: true, locale: "ko", onDiagnostic: event => events.push(event) });
+  controller.destroy();
+  assert.equal(element.outerHTML, original);
+  const before = { measures: count(), events: events.length };
+  assert.ok(disconnected());
+  controller.update({ inline: true, locale: "en", breakLongWords: false, onDiagnostic: event => events.push(event) });
+  assert.equal(element.outerHTML, original);
+  controller.refresh();
+  controller.restore?.();
+  controller.destroy();
+  assert.equal(element.outerHTML, original);
+  assert.deepEqual({ measures: count(), events: events.length }, before);
+  dom.window.close();
+});

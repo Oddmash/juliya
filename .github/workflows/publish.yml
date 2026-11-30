@@ -67,6 +67,8 @@ jobs:
         env:
           HOME: /root
       - run: pnpm test:package
+        env:
+          HOME: /root
       - name: Pack verified package
         env:
           RELEASE_VERSION: ${{ steps.version.outputs.version }}
