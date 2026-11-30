@@ -41,19 +41,19 @@ The provider shares its locale with child components and hooks. An explicit loca
 
 ## Try in a browser
 
-Save this example as `index.html` and open it in a browser with an internet connection.
+Save this Korean example as `index.html` and open it in a browser with an internet connection.
 
 ```html
 <!doctype html>
-<html lang="en">
+<html lang="ko">
 <meta charset="utf-8">
-<title>Juliya example</title>
-<p id="title" style="max-width: 220px; font-size: 24px">Read every line naturally, at any width.</p>
+<title>Juliya 예제</title>
+<p id="title" style="max-width: 220px; font-size: 24px">팀의 모든 문서를 한곳에서 관리하세요</p>
 <script type="module">
   import { mountJuliya } from 'https://cdn.jsdelivr.net/npm/@oddmash/juliya@0.5.0/dist/dom/index.js/+esm';
 
   const title = document.getElementById('title');
-  mountJuliya(title, { text: title.textContent, locale: "en" });
+  mountJuliya(title, { text: title.textContent });
 </script>
 </html>
 ```
