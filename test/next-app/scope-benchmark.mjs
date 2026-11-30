@@ -33,7 +33,10 @@ for (const name of names) {
               root.append(node);
             }
             const original = root.innerHTML;
-            const frames = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            const frames = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+            let scopeScans = 0;
+            const query = root.querySelectorAll.bind(root);
+            root.querySelectorAll = (...args) => { scopeScans++; return query(...args); };
             await document.fonts.ready;
             await frames();
             let mutations = 0;
@@ -66,7 +69,7 @@ for (const name of names) {
             const start = performance.now();
             const controllers = mode === "scope"
               ? [mountJuliyaScope(root, { include: ["p"], locale: "ko" })]
-              : Array.from(root.querySelectorAll("p"), element => mountKowrap(element, { inline: true, locale: "ko" }));
+              : Array.from(query("p"), element => mountKowrap(element, { inline: true, locale: "ko" }));
             const mountMs = performance.now() - start;
             await frames();
             const settleMs = performance.now() - start;
@@ -74,8 +77,9 @@ for (const name of names) {
             root.style.width = "420px";
             await frames();
             const resizeMs = performance.now() - resizeStart;
-            const textPreserved = [...root.querySelectorAll("p")].every(node => node.textContent === source.repeat(2));
-            const fits = [...root.querySelectorAll("p")].every(node => node.scrollWidth <= node.clientWidth + 1);
+            const measuredScans = scopeScans;
+            const textPreserved = [...query("p")].every(node => node.textContent === source.repeat(2));
+            const fits = [...query("p")].every(node => node.scrollWidth <= node.clientWidth + 1);
             const disposeStart = performance.now();
             controllers.forEach(controller => controller.destroy());
             const disposeMs = performance.now() - disposeStart;
@@ -85,13 +89,13 @@ for (const name of names) {
             const activeObservers = observers.size;
             CanvasRenderingContext2D.prototype.measureText = originalMeasure;
             window.ResizeObserver = NativeResizeObserver;
-            return { mountMs, settleMs, resizeMs, disposeMs, mutations, longTasks, layoutShift, measurements, resizeDeliveries, activeObservers, textPreserved, fits, restored: root.innerHTML === original, ...(root.innerHTML !== original ? { expected: original.slice(0, 350), actual: root.innerHTML.slice(0, 350) } : {}) };
+            return { mountMs, settleMs, resizeMs, disposeMs, mutations, longTasks, layoutShift, measurements, resizeDeliveries, activeObservers, scopeScans: measuredScans, textPreserved, fits, restored: root.innerHTML === original, ...(root.innerHTML !== original ? { expected: original.slice(0, 350), actual: root.innerHTML.slice(0, 350) } : {}) };
           }, { count, mode });
-          assert.ok(sample.textPreserved && sample.fits && sample.restored && sample.activeObservers === 0, JSON.stringify({ count, mode, sample }));
+          assert.ok(sample.textPreserved && sample.fits && sample.restored && sample.activeObservers === 0 && (mode === "individual" ? sample.scopeScans === 0 : sample.scopeScans > 0), JSON.stringify({ count, mode, sample }));
           samples.push(sample);
         }
         const median = key => samples.map(sample => sample[key]).sort((a, b) => a - b)[1];
-        results.push({ browser: name, count, mode, ...Object.fromEntries(["mountMs", "settleMs", "resizeMs", "disposeMs", "mutations", "longTasks", "layoutShift", "measurements", "resizeDeliveries", "activeObservers"].map(key => [key, median(key)])) });
+        results.push({ browser: name, count, mode, ...Object.fromEntries(["mountMs", "settleMs", "resizeMs", "disposeMs", "mutations", "longTasks", "layoutShift", "measurements", "resizeDeliveries", "activeObservers", "scopeScans"].map(key => [key, median(key)])) });
       }
     }
   } finally {
