@@ -657,24 +657,39 @@ try {
 	await page.locator(".copy-toast-region").getByRole("button", { name: "알림 닫기" }).click();
 	await page.locator(".copy-toast-region .om-toast").waitFor({ state: "hidden" });
 	await page.locator(".code-toolbar").getByRole("button", { name: "복사", exact: true }).waitFor();
-	await page.getByRole("tab", { name: "HTML", exact: true }).click();
-	const landingHtml = await page.getByRole("tabpanel").locator("pre code").textContent();
-	const htmlGuide = await openPage(desktop);
-	await htmlGuide.goto(`${origin}/docs/dom/`);
-	const guideHtml = await htmlGuide.locator("#doc-content pre code").first().textContent();
-	assert.equal(guideHtml.trim(), landingHtml.trim(), "The guide and landing publish the same standalone HTML");
-	assert.match(landingHtml, /https:\/\/cdn\.jsdelivr\.net\/npm\/@oddmash\/juliya@\d+\.\d+\.\d+\/dist\/dom\/index\.js\/\+esm/);
-	const readme = await readFile(new URL("../../README.md", import.meta.url), "utf8");
-	const readmeHtml = readme.match(/^```html\r?\n([\s\S]+?)^```$/m)?.[1].trim();
-	assert.equal(readmeHtml, landingHtml.trim(), "The README publishes the same standalone HTML");
 	const staticPage = await openPage(desktop);
-	const exampleDir = await mkdtemp(resolve(tmpdir(), "kowrap-cdn-"));
+	const exampleDir = await mkdtemp(resolve(tmpdir(), "juliya-cdn-"));
 	try {
-		const exampleFile = resolve(exampleDir, "index.html");
-		await writeFile(exampleFile, readmeHtml);
-		await staticPage.goto(pathToFileURL(exampleFile).href);
-		await staticPage.locator("#title > br").first().waitFor({ state: "attached" });
+		for (const [locale, prefix, readmePath, lang] of [
+			["ko", "", "../../docs/readme/ko.md", "ko"],
+			["en", "en/", "../../README.md", "en"],
+			["ja", "ja/", "../../docs/readme/ja.md", "ja"],
+			["zh", "zh/", "../../docs/readme/zh.md", "zh-Hans"],
+		]) {
+			const localePage = locale === "ko" ? page : await openPage(desktop);
+			if (locale !== "ko") await localePage.goto(`${origin}/${prefix}`);
+			await localePage.getByRole("tab", { name: "HTML", exact: true }).click();
+			const landingHtml = await localePage.getByRole("tabpanel").locator("pre code").textContent();
+			assert.ok((await localePage.getByRole("tabpanel").locator(".code-foot a").getAttribute("href")).endsWith(`/${prefix}docs/dom/`));
+			const htmlGuide = await openPage(desktop);
+			await htmlGuide.goto(`${origin}/${prefix}docs/dom/`);
+			const guideHtml = await htmlGuide.locator("#doc-content pre code").first().textContent();
+			assert.equal(guideHtml.trim(), landingHtml.trim(), `${locale}: guide and landing publish the same standalone HTML`);
+			assert.match(landingHtml, /https:\/\/cdn\.jsdelivr\.net\/npm\/@oddmash\/juliya@\d+\.\d+\.\d+\/dist\/dom\/index\.js\/\+esm/);
+			const readme = await readFile(new URL(readmePath, import.meta.url), "utf8");
+			const readmeHtml = readme.match(/^```html\r?\n([\s\S]+?)^```$/m)?.[1].trim();
+			assert.equal(readmeHtml, landingHtml.trim(), `${locale}: README publishes the same standalone HTML`);
+			const exampleFile = resolve(exampleDir, `${locale}.html`);
+			await writeFile(exampleFile, readmeHtml);
+			await staticPage.goto(pathToFileURL(exampleFile).href);
+			await staticPage.locator("#title > br").first().waitFor({ state: "attached" });
+			assert.equal(await staticPage.locator("html").getAttribute("lang"), lang);
+			assert.equal(await staticPage.locator("#title").textContent(), readmeHtml.match(/<p id="title"[^>]*>([^<]+)<\/p>/)?.[1]);
+			await htmlGuide.close();
+			if (locale !== "ko") await localePage.close();
+		}
 	} finally {
+		await staticPage.close();
 		await rm(exampleDir, { recursive: true, force: true });
 	}
 	// Separate entry points so a forced page unload cannot abort an active prefetch.
