@@ -71,3 +71,5 @@ Save this Korean example as `index.html` and open it in a browser with an intern
 `@oddmash/kowrap@0.4.0` is the final legacy release. All future updates and fixes are published exclusively as `@oddmash/juliya`. Existing versions remain available. Switch the package name while retaining the public API and subpath imports. Compatibility names such as `mountKowrap`, `WrapText`, and `useKowrap` remain available in Juliya.
 
 [Migration and usage](https://oddmash.github.io/juliya/en/docs/) | [Contributing](CONTRIBUTING.md) | [MIT License](LICENSE)
+
+The canonical DOM and framework names are `mountJuliya`, `observeJuliya`, `juliyaDirective`, and `juliya`. The legacy names remain equivalent aliases.

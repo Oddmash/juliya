@@ -43,11 +43,11 @@ const Heading = () => (
 | 환경 | import 경로 | 주요 API |
 | --- | --- | --- |
 | JavaScript / TypeScript | `@oddmash/juliya` | `wrap`, `splitLines`, `segmentSentences` |
-| HTML / DOM (빌드 도구 사용) | `@oddmash/juliya/dom` | `mountKowrap`, `observeKowrap` |
+| HTML / DOM (빌드 도구 사용) | `@oddmash/juliya/dom` | `mountJuliya`, `observeJuliya` |
 | React / Next.js | `@oddmash/juliya/react` | `JuliyaText`, `useJuliya`, `JuliyaProvider` (기존 이름도 지원) |
 | React Server Component | `@oddmash/juliya/react/server` | `JuliyaSentenceText`, `SentenceText` |
-| Vue 3 | `@oddmash/juliya/vue` | `kowrapDirective` |
-| Svelte | `@oddmash/juliya/svelte` | `kowrap` |
+| Vue 3 | `@oddmash/juliya/vue` | `juliyaDirective` |
+| Svelte | `@oddmash/juliya/svelte` | `juliya` |
 
 일반 HTML에서는 [CDN 예제](dom.md)처럼 `<script type="module">` 안에서 모듈 URL을 가져오면 npm 설치 없이 시작할 수 있습니다. 기존 `/browser` 진입점은 `/dom`과 동일하게 동작합니다.
 
@@ -64,8 +64,8 @@ const Heading = () => (
 
 ### 어떤 방식으로 적용할까요?
 
-- 브라우저 제목에 바로 적용하려면 일반 HTML에서는 `mountKowrap`, React와 Next.js에서는 `JuliyaText`를 사용하세요. 컴포넌트나 어댑터가 요소의 실제 폭과 글꼴을 읽습니다.
-- 직접 만든 렌더러에서 줄 목록이 필요하면 브라우저에서는 `observeKowrap`을 쓰세요. DOM 요소 없이 계산하거나 다른 곳에서 폭을 제공한다면 `wrap`을 사용하세요.
+- 브라우저 제목에 바로 적용하려면 일반 HTML에서는 `mountJuliya`, React와 Next.js에서는 `JuliyaText`를 사용하세요. 컴포넌트나 어댑터가 요소의 실제 폭과 글꼴을 읽습니다.
+- 직접 만든 렌더러에서 줄 목록이 필요하면 브라우저에서는 `observeJuliya`을 쓰세요. DOM 요소 없이 계산하거나 다른 곳에서 폭을 제공한다면 `wrap`을 사용하세요.
 - 서버와 브라우저 첫 화면을 일치시켜야 한다면 [SSR과 하이드레이션](ssr.md)의 초기 렌더링 예제를 참고하세요. 브라우저에서 측정이 끝나면 최종 줄 위치가 정해집니다.
 
 ## JavaScript 첫 예제
@@ -90,3 +90,5 @@ console.log(lines.map((line) => line.text.trimEnd()));
 - [강제 줄바꿈](forced-breaks.md)으로 의도적인 개행을 보존합니다.
 - [React와 Next.js](react.md), [Vue](vue.md), [Svelte](svelte.md) 중 환경에 맞는 예제를 확인합니다.
 - [SSR과 하이드레이션](ssr.md)에서 서버 렌더링 조건을 살펴봅니다.
+
+`mountKowrap`, `observeKowrap`, `kowrapDirective`와 `kowrap`은 기존 사용자를 위한 동일한 별칭으로 유지됩니다.

@@ -13,11 +13,11 @@ test("Svelte 5 action mounts and updates through a compiled component", async ()
   let instance;
   try {
     const source = `<script>
-      import { kowrap } from '@oddmash/juliya/svelte';
+      import { juliya } from '@oddmash/juliya/svelte';
       let text = $state('한국어 줄바꿈');
       let breaks = $state([3]);
     </script>
-    <p id="target" use:kowrap={{text, forcedBreaks: breaks}}></p>
+    <p id="target" use:juliya={{text, forcedBreaks: breaks}}></p>
     <button onclick={() => { text = '새로운 문장'; breaks = []; }}>변경</button>`;
     const file = join(directory, "component.js");
     await writeFile(file, compile(source, { generate: "client" }).js.code);

@@ -15,6 +15,7 @@ test("published entrypoints exist and the tarball excludes development files", (
     assert.ok(files.has(entry.types.slice(2)));
     assert.ok(files.has(entry.import.slice(2)));
   }
+  assert.ok(files.has("dist/juliya.schema.json"));
   assert.ok(files.has("README.md"));
   assert.ok(files.has("package.json"));
   assert.ok(files.has("LICENSE"));
