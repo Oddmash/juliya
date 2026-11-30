@@ -21,3 +21,8 @@ test("independent review packet includes every fixture with unlabeled grapheme b
     assert.equal("preferredPhrases" in item, false);
   }
 });
+
+test("review offsets never split surrogate pairs or ZWJ graphemes", () => {
+  const packet = createReviewPacket([{ id: "unicode", locale: "en", split: "development", text: "A👩‍💻B" }]);
+  assert.deepEqual(packet.fixtures[0].boundaries.map(boundary => boundary.offset), [1, 6]);
+});

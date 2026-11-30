@@ -190,6 +190,7 @@ test("React scope hydrates owned HTML, inherits config and replaces changed cont
 test("rich article HTML hydrates while interactive React siblings retain state", async () => {
   const markup = [
     '<h2>문서 제목</h2>',
+    '<p id="wrap-check">읽기 좋은 한국어 문장을 자연스럽게 표시합니다.</p>',
     '<p id="rich">한국어 <a href="#reference"><strong>강조 <em>표현</em></strong></a> 문장과 <code>Array.map</code> 예제를 읽습니다.<br>다음 문장을 읽습니다.</p>',
     '<ul><li>목록 첫 문장<ul><li>중첩 목록</li></ul></li></ul>',
     '<blockquote><p>引用文を読みます。</p></blockquote>',
@@ -223,6 +224,7 @@ test("rich article HTML hydrates while interactive React siblings retain state",
     const code = [...article.querySelectorAll("code")].map(node => node.outerHTML);
     assert.equal(article.querySelectorAll("br[data-kowrap-break]").length, 0);
     await act(async () => { root = hydrateRoot(window.document.getElementById("root"), view(markup), { onRecoverableError: error => errors.push(error.message) }); });
+    assert.ok(article.querySelector("#wrap-check br[data-kowrap-break]"));
     assert.equal(article.textContent, before);
     assert.deepEqual([...article.querySelectorAll("code")].map(node => node.outerHTML), code);
     assert.equal(article.querySelector("a strong em").textContent, "표현");
