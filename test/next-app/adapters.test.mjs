@@ -191,3 +191,57 @@ test("nested scopes and explicit mounts do not duplicate ownership", () => {
     dom.window.close();
   }
 });
+
+test("scope ownership excludes ancestors of nested scopes and explicit overlapping mounts", () => {
+  const dom = new JSDOM('<main><section><p><span>한국어 문장입니다.</span></p></section></main>');
+  const root = dom.window.document.querySelector("main");
+  const section = root.querySelector("section");
+  const paragraph = root.querySelector("p");
+  const span = root.querySelector("span");
+  const outer = mountJuliyaScope(root, { include: ["p"] });
+  const inner = mountJuliyaScope(span, { include: ["span"] });
+  try {
+    assert.equal(paragraph.style.whiteSpace, "");
+    assert.equal(span.style.whiteSpace, "pre-wrap");
+    const explicit = mountKowrap(section, { inline: true });
+    try {
+      outer.refresh();
+      inner.refresh();
+      assert.equal(span.style.whiteSpace, "");
+      assert.equal(paragraph.style.whiteSpace, "");
+    } finally { explicit.destroy(); }
+  } finally { inner.destroy(); outer.destroy(); dom.window.close(); }
+});
+
+test("moved nested scope returns ownership to its current parent", async () => {
+  const dom = new JSDOM('<main><section id="a"><div><p>Text</p></div></section><section id="b"></section></main>');
+  const a = dom.window.document.querySelector("#a");
+  const b = dom.window.document.querySelector("#b");
+  const child = a.querySelector("div");
+  const paragraph = child.querySelector("p");
+  const first = mountJuliyaScope(a, { include: ["p"] });
+  const second = mountJuliyaScope(b, { include: ["p"] });
+  const inner = mountJuliyaScope(child);
+  try {
+    b.append(child);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.equal(paragraph.style.whiteSpace, "");
+    inner.destroy();
+    assert.equal(paragraph.style.whiteSpace, "pre-wrap");
+  } finally { inner.destroy(); first.destroy(); second.destroy(); dom.window.close(); }
+});
+
+test("scope teardown restores authored inline style priorities", () => {
+  const dom = new JSDOM('<main><p style="white-space:nowrap!important;word-break:normal!important">Text</p></main>');
+  const root = dom.window.document.querySelector("main");
+  const paragraph = root.querySelector("p");
+  const scope = mountJuliyaScope(root, { include: ["p"] });
+  try { assert.equal(paragraph.style.whiteSpace, "pre-wrap"); }
+  finally {
+    scope.destroy();
+    assert.equal(paragraph.style.whiteSpace, "nowrap");
+    assert.equal(paragraph.style.getPropertyPriority("white-space"), "important");
+    assert.equal(paragraph.style.getPropertyPriority("word-break"), "important");
+    dom.window.close();
+  }
+});
