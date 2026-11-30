@@ -29,7 +29,7 @@
   "scripts": {
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix --max-warnings 0",
-    "build": "node scripts/clean-dist.mjs && tsc -p tsconfig.json",
+    "build": "node scripts/clean-dist.mjs && tsc -p tsconfig.json && node scripts/copy-config-schema.mjs",
     "test": "pnpm run build && node --test test/*.test.mjs",
     "test:next": "pnpm run build && pnpm --dir test/next-app run build",
     "test:hydration": "pnpm run build && pnpm --dir test/next-app run test:hydration",
