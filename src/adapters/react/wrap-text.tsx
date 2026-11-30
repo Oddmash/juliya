@@ -5,7 +5,7 @@ import type { CSSProperties, ReactNode, ReactElement } from "react";
 import type { WrapOptions } from "../../core/types.js";
 import type { TextProps } from "./types.js";
 import { useWrapLayout } from "./use-wrap-layout.js";
-import { useJuliyaLocale } from "./juliya-provider.js";
+import { useJuliyaDefaults } from "./juliya-provider.js";
 import { breakOffsets, inlineBreakAttribute, observeInline } from "../../dom/inline.js";
 import { manualLines } from "../../core/segmentation.js";
 
@@ -86,10 +86,10 @@ const InlineText = ({ children, as: Tag = "span", locale, strategy = "balanced",
 export type JuliyaTextProps = WrapTextProps;
 
 export const JuliyaText = (props: JuliyaTextProps) => {
-  const locale = useJuliyaLocale(props.locale);
+  const options = useJuliyaDefaults(props);
   return typeof props.children === "string"
-    ? <PlainText {...props} locale={locale} children={props.children} />
-    : <InlineText {...props} locale={locale} />;
+    ? <PlainText {...props} {...options} children={props.children} />
+    : <InlineText {...props} {...options} />;
 };
 
 export const WrapText = JuliyaText;
