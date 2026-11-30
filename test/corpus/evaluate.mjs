@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { performance } from "node:perf_hooks";
+// Use the freshly built engine candidate graph; the objective below is independent of scoring.
 import { boundariesOf, candidatesFrom } from "../../dist/core/boundaries.js";
 import { segmentsWithBreaks } from "../../dist/core/segmentation.js";
 
@@ -55,6 +56,7 @@ export const evaluate = (wrap, fixture, width, measure, strategy) => {
   const mean = slacks.reduce((sum, slack) => sum + slack, 0) / lines.length;
   const slackDeviation = Math.sqrt(slacks.reduce((sum, slack) => sum + (slack - mean) ** 2, 0) / lines.length);
   const breaks = lines.slice(0, -1).filter(line => !line.breakAfter).map(line => line.end);
+  const forcedBreaks = lines.filter(line => line.breakAfter).map(line => ({ start: line.end, end: line.end + line.breakAfter.length }));
   const words = [...new Intl.Segmenter(fixture.locale === "zh" ? "zh-Hans" : fixture.locale, { granularity: "word" }).segment(text)].filter(word => word.isWordLike);
   const wordInteriorBreaks = breaks.filter(offset => words.some(word => word.index < offset && offset < word.index + word.segment.length)).length;
   let eligiblePreferredPhrases = 0;
@@ -70,10 +72,11 @@ export const evaluate = (wrap, fixture, width, measure, strategy) => {
       const splitOffsets = breaks.filter(offset => index < offset && offset < end);
       const split = splitOffsets.length > 0;
       if (split) splitPreferredPhrases++;
-      const feasible = !split || minimumLinesKeeping(text, width, measure, fixture.locale, [{ start: index, end }]) <= lines.length;
+      const forcedOffsets = forcedBreaks.filter(range => index < range.end && range.start < end).map(range => range.start);
+      const feasible = forcedOffsets.length === 0 && (!split || minimumLinesKeeping(text, width, measure, fixture.locale, [{ start: index, end }]) <= lines.length);
       if (feasible) feasiblePreferredPhrases++;
       if (split && feasible) avoidablePhraseSplits++;
-      phraseObservations.push({ start: index, end, splitOffsets, feasible, annotationStatus: "provisional" });
+      phraseObservations.push({ start: index, end, splitOffsets, forcedOffsets, feasible, annotationStatus: "provisional" });
     }
   }
   return {

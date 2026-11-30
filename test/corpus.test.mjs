@@ -12,6 +12,20 @@ test("distinguishes feasible phrase preservation from line-budget conflicts", ()
   assert.equal(minimumLinesKeeping("가나\n다라", 10, models.monospace, "ko", [{ start: 0, end: 5 }]), Infinity);
 });
 
+test("forced source breaks make preferred phrases infeasible", () => {
+  for (const separator of ["\n", "\r\n"]) {
+    const text = `가나${separator}다라`;
+    const fixture = { id: "forced", locale: "ko", split: "development", text, preferredPhrases: [text] };
+    for (const strategy of ["balanced", "greedy"]) {
+      const result = evaluate(wrap, fixture, 10, models.monospace, strategy);
+      assert.deepEqual(result.phraseObservations[0].forcedOffsets, [2]);
+      assert.equal(result.phraseObservations[0].feasible, false);
+      assert.equal(result.feasiblePreferredPhrases, 0);
+      assert.equal(result.avoidablePhraseSplits, 0);
+    }
+  }
+});
+
 test("development: keeps the inflected predicate in ko-mill at the existing line budget", () => {
   const fixture = corpus.find(item => item.id === "ko-mill");
   const result = evaluate(wrap, fixture, 12, models.monospace, "balanced");
