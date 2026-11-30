@@ -204,7 +204,8 @@ test("rich article HTML hydrates while interactive React siblings retain state",
     return createElement("button", { id: "counter", onClick: () => setCount(value => value + 1) }, String(count));
   };
   const view = html => createElement(StrictMode, null,
-    createElement(JuliyaScope, { as: "article", html }),
+    createElement(JuliyaProvider, { config: { include: ["p"], locale: "ko" } },
+      createElement(JuliyaScope, { as: "article", html })),
     createElement(Counter));
   const dom = new JSDOM(`<div id="root">${renderToString(view(markup))}</div>`);
   const { window } = dom;
