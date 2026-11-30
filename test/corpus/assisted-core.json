@@ -1,0 +1,18 @@
+{
+  "candidate": "6060373b6a97c41eb33a71e03d12f72142d05711",
+  "coreBlobs": {
+    "src/core/boundaries.ts": "7b99cb06b6cc196ae95711d3a871542405a43e71",
+    "src/core/config.ts": "1f9a7834a21ffe63728c83bfd9fed0680fcf83e2",
+    "src/core/juliya.schema.json": "768d129d73cf016503018e4f5059e813cb985db7",
+    "src/core/layout.ts": "f89d55f5c436bba06865da3b448c43cdeba4207a",
+    "src/core/locales/create.ts": "f1c6d683c770245a3ecc74b283e7eae7bf050bed",
+    "src/core/locales/en.ts": "d8c113c0f8e28505c7021b9fbf18481865bf682a",
+    "src/core/locales/ja.ts": "2bbdab330c477c4737e0fe2d5121d187ee840652",
+    "src/core/locales/ko.ts": "6dc9f39a11c97fb989950ddc22eadd1ff480a550",
+    "src/core/locales/zh.ts": "66d038d204cabea6ace5c563f79b954395d27e68",
+    "src/core/scoring.ts": "7b9b49f7ca026062eed443f95d8ccffe697a4e77",
+    "src/core/segmentation.ts": "aa84381dfba0d95ef76dcb243282f842438a50d1",
+    "src/core/types.ts": "0ae992514d351f47ce4ea51f0f35b1af2369af7f",
+    "src/core/wrap.ts": "bf828b683d246adb26606ff24c911f9afd74e5f2"
+  }
+}

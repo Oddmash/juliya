@@ -100,3 +100,7 @@ node test/corpus/benchmark.mjs --packet=holdout-a.json --packet=holdout-b.json -
 ```
 
 Development reports never emit holdout labels or disagreement records. Holdout reports require `--holdout --candidate=FULL_FROZEN_COMMIT_SHA` (the benchmark defaults to holdout when development is not selected). Replace the placeholder with the actual frozen 40-character commit SHA, rebuild at that clean revision before evaluating, and keep an independent record of the candidate. The benchmark verifies the stated SHA against the clean tracked checkout before evaluating imported holdout annotations, but cannot attest that a binary came from that revision or that the candidate was not previously tuned on holdout results. The benchmark reports unknown, preferred, acceptable, minor and major chosen automatic breaks, plus avoidable minor/major breaks under the same line-count budget. Forced source breaks are never counted as automatic linguistic decisions. Keep results separated by locale and split; these counts do not claim gold quality in the absence of human review.
+
+### Model-assisted audit (not human gold)
+
+The [frozen v0.6.0 audit](assisted-audit.md) contains 192 explicitly model-assisted boundary annotations covering all 48 fixtures and deterministic scores for 1,152 layouts. These labels are stored separately from independent reviewer packets and cannot be treated as human consensus. Use development observations only for future investigation; the released candidate's holdout evaluation is frozen and must not be used for tuning.
