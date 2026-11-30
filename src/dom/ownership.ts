@@ -1,12 +1,13 @@
-const explicit = new WeakMap<HTMLElement, number>();
-const scoped = new WeakMap<HTMLElement, () => void>();
+const explicit = new Map<HTMLElement, number>();
+const scoped = new Map<HTMLElement, () => void>();
+const overlaps = (a: HTMLElement, b: HTMLElement) => a.contains(b) || b.contains(a);
 
-export const isExplicitlyManaged = (element: HTMLElement) => explicit.has(element);
+export const isExplicitlyManaged = (element: HTMLElement) => [...explicit.keys()].some(owner => overlaps(owner, element));
 export const isScopeManaged = (element: HTMLElement) => scoped.has(element);
 
 export const claimExplicit = (element: HTMLElement) => {
   explicit.set(element, (explicit.get(element) ?? 0) + 1);
-  scoped.get(element)?.();
+  for (const [owner, release] of scoped) if (overlaps(owner, element)) release();
   let active = true;
   return () => {
     if (!active) return;
@@ -18,7 +19,7 @@ export const claimExplicit = (element: HTMLElement) => {
 };
 
 export const claimScoped = (element: HTMLElement, release: () => void) => {
-  if (explicit.has(element) || scoped.has(element)) return false;
+  if (isExplicitlyManaged(element) || [...scoped.keys()].some(owner => overlaps(owner, element))) return false;
   scoped.set(element, release);
   return true;
 };

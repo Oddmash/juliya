@@ -11,6 +11,19 @@ const wrapStyles = {
   overflowWrap: "anywhere",
 } as const;
 
+const captureStyles = (element: HTMLElement) => {
+  const hadStyle = element.hasAttribute("style");
+  const names = ["white-space", "word-break", "overflow-wrap"];
+  const entries = names.map(name => ({ name, value: element.style.getPropertyValue(name), priority: element.style.getPropertyPriority(name) }));
+  return () => {
+    for (const { name, value, priority } of entries) {
+      if (value) element.style.setProperty(name, value, priority);
+      else element.style.removeProperty(name);
+    }
+    if (!hadStyle && !element.style.cssText) element.removeAttribute("style");
+  };
+};
+
 const renderLines = (element: HTMLElement, lines: WrappedLine[]) => {
   const doc = element.ownerDocument;
   const fragment = doc.createDocumentFragment();
@@ -26,14 +39,14 @@ const sameLines = (previous: WrappedLine[] | undefined, next: WrappedLine[]) => 
 
 export const mountElement = (element: HTMLElement, initial: MountKowrapOptions): KowrapController => {
   if (initial.inline) {
-    const previous = { whiteSpace: element.style.whiteSpace, wordBreak: element.style.wordBreak, overflowWrap: element.style.overflowWrap };
+    const restoreStyles = captureStyles(element);
     Object.assign(element.style, wrapStyles, { overflowWrap: initial.breakLongWords === false ? "normal" : "anywhere" });
     const controller = mountInline(element, initial);
-    return { ...controller, update: (next) => { if (!next.inline) throw new TypeError("Cannot change inline mode"); element.style.overflowWrap = next.breakLongWords === false ? "normal" : "anywhere"; controller.update(next); }, destroy: () => { controller.destroy(); Object.assign(element.style, previous); } };
+    return { ...controller, update: (next) => { if (!next.inline) throw new TypeError("Cannot change inline mode"); element.style.overflowWrap = next.breakLongWords === false ? "normal" : "anywhere"; controller.update(next); }, destroy: () => { controller.destroy(); restoreStyles(); } };
   }
   const initialLines = manualLines(initial.text, initial.forcedBreaks);
   const style = element.style;
-  const previousStyles = { whiteSpace: style.whiteSpace, wordBreak: style.wordBreak, overflowWrap: style.overflowWrap };
+  const restoreStyles = captureStyles(element);
   let options = initial;
   let previousLines: WrappedLine[] | undefined;
   let active = true;
@@ -59,7 +72,7 @@ export const mountElement = (element: HTMLElement, initial: MountKowrapOptions):
       if (!active) return;
       active = false;
       observer.destroy();
-      Object.assign(style, previousStyles);
+      restoreStyles();
       element.textContent = options.text;
     },
   };
