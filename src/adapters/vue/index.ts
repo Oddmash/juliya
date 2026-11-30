@@ -21,3 +21,6 @@ export const kowrapDirective = {
 };
 
 export type { KowrapOptions, InlineKowrapOptions, MountKowrapOptions } from "../../dom/types.js";
+
+export const juliyaDirective = kowrapDirective;
+export type { KowrapOptions as JuliyaOptions, InlineKowrapOptions as InlineJuliyaOptions, MountKowrapOptions as MountJuliyaOptions } from "../../dom/types.js";

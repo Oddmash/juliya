@@ -16,12 +16,12 @@ import { JuliyaText } from '@oddmash/juliya/react';
 ## 일반 HTML
 
 ```ts
-import { mountKowrap } from '@oddmash/juliya/dom';
+import { mountJuliya } from '@oddmash/juliya/dom';
 
-const controller = mountKowrap(element, { inline: true });
+const controller = mountJuliya(element, { inline: true });
 ```
 
-Vue에서는 `v-kowrap="{ inline: true }"`, Svelte에서는 `use:kowrap={{ inline: true }}`를 사용합니다.
+Vue에서는 `v-juliya="{ inline: true }"`, Svelte에서는 `use:juliya={{ inline: true }}`를 사용합니다.
 
 ## 개행과 측정
 

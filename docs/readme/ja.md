@@ -45,3 +45,5 @@ import { JuliyaProvider, JuliyaText } from '@oddmash/juliya/react';
 `@oddmash/kowrap@0.4.0` は旧パッケージの最終版です。今後の更新は `@oddmash/juliya` のみで提供します。既存バージョンは引き続き利用できます。パッケージ名を変更しても公開 API とサブパスは維持されます。
 
 [HTML と DOM](https://oddmash.github.io/juliya/ja/docs/dom/) | [利用ガイド](https://oddmash.github.io/juliya/ja/docs/) | [MIT License](../../LICENSE)
+
+DOM とフレームワークの推奨名は `mountJuliya`、`observeJuliya`、`juliyaDirective`、`juliya` です。従来の名前も同じ別名として利用できます。
