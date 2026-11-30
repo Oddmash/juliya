@@ -237,6 +237,7 @@ test("localized landing introduces project configuration and links to exported g
     const landing = read(prefix + "index.html");
     assert.match(landing, /id="configuration"/);
     assert.ok(landing.includes("juliya.json"));
+    assert.ok(landing.includes("document.querySelector") && landing.includes("mountJuliyaScope"));
     assert.ok(landing.includes(basePath + "/" + prefix + "docs/configuration/"));
     const guide = read(prefix + "docs/configuration/index.html");
     assert.ok(guide.includes("parseConfig") && guide.includes("JuliyaProvider"));

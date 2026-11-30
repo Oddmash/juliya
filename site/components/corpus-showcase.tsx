@@ -9,6 +9,7 @@ import { SelectDropdown } from "@oddmash/ui/select";
 import { corpusCopy } from "../lib/corpus-copy";
 import { engineLocale, languageNames, languagePath, languages, type SiteLocale } from "../lib/locales";
 import type { CorpusFixture } from "../lib/corpus";
+import tokens from "../theme/tokens.json";
 import "../app/corpus.css";
 
 export const CorpusShowcase = ({ locale, samples }: { locale: SiteLocale; samples: CorpusFixture[] }) => {
@@ -17,7 +18,7 @@ export const CorpusShowcase = ({ locale, samples }: { locale: SiteLocale; sample
 	const [width, setWidth] = useState(260);
 	const sample = samples.find(item => item.locale === language) ?? samples[0];
 	const lang = engineLocale(language);
-	const previewStyle = { width, maxWidth: "100%", fontSize: "1.125rem", lineHeight: 1.75, margin: 0 } as const;
+	const previewStyle = { width, maxWidth: "100%", fontSize: tokens.typography.corpusPreviewFontSize, lineHeight: tokens.typography.corpusPreviewLineHeight, margin: 0 } as const;
 	return (
 		<section id="corpus-showcase" className="landing-capabilities corpus-showcase" aria-labelledby="corpus-title">
 			<div className="landing-section-heading">
@@ -31,7 +32,7 @@ export const CorpusShowcase = ({ locale, samples }: { locale: SiteLocale; sample
 					<SelectDropdown id="corpus-language" value={language} options={languages.map(value => ({ value, label: languageNames[value] }))} onValueChange={value => setLanguage(value as SiteLocale)} />
 				</div>
 				<div className="control-range">
-					<label htmlFor="corpus-width">{copy.width} <output htmlFor="corpus-width">{width}px</output></label>
+					<div className="corpus-width-label"><label htmlFor="corpus-width">{copy.width}</label><output htmlFor="corpus-width">{width}px</output></div>
 					<Slider id="corpus-width" min="160" max="420" step="4" value={width} onChange={event => setWidth(Number(event.target.value))} />
 				</div>
 			</div>

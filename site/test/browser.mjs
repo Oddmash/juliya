@@ -305,7 +305,14 @@ try {
 	await corpusSelect.press("Enter");
 	await corpus.getByRole("option", { name: "English", exact: true }).click();
 	await corpus.waitForFunction(() => document.querySelector("#corpus-native")?.lang === "en");
-	await corpus.locator("#corpus-width").press("Home");
+	const slider = corpus.locator("#corpus-width");
+	const label = await corpus.locator('label[for="corpus-width"]').textContent();
+	assert.equal(await corpus.locator('label[for="corpus-width"] output').count(), 0);
+	await slider.press("Home");
+	assert.equal(await corpus.locator('label[for="corpus-width"]').textContent(), label);
+	assert.equal(await corpus.locator('output[for="corpus-width"]').textContent(), "160px");
+	const typography = await corpus.locator("#corpus-native, #corpus-juliya").evaluateAll(nodes => nodes.map(node => [getComputedStyle(node).fontSize, getComputedStyle(node).lineHeight]));
+	assert.deepEqual(typography[0], typography[1]);
 	await corpus.waitForFunction(() => document.querySelector("#corpus-native")?.getBoundingClientRect().width === 160);
 	assert.equal(await corpus.locator("#corpus-native").textContent(), await corpus.locator("#corpus-juliya").textContent());
 	assert.ok(await corpus.locator("#corpus-juliya").evaluate(element => Math.abs(element.getBoundingClientRect().width - 160) <= 1));
