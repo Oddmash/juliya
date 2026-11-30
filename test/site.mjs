@@ -433,3 +433,8 @@ test("escaped backticks do not hide published prose links", () => {
   ].join("\n");
   assert.equal(rewriteGuideLinks(source, slug => "https://example.org/" + slug + "/"), source.replace("[API](api.md)", "[API](https://example.org/api/)"));
 });
+
+test("published guide links preserve code starting on a list marker", () => {
+  const source = "-     [API](api.md)\n\n      [Core](core.md)\n\n  [DOM](dom.md)";
+  assert.equal(rewriteGuideLinks(source, slug => "https://example.org/" + slug + "/"), source.replace("[DOM](dom.md)", "[DOM](https://example.org/dom/)"));
+});

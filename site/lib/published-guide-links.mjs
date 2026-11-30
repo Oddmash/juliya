@@ -45,7 +45,17 @@ export const rewriteGuideLinks = (markdown, resolve) => {
         result.push(line);
         continue;
       }
-      if (item && !marker) listIndent = item[0].length;
+      if (item && !marker) {
+        const padding = item[2].replace(/\t/g, "    ").length;
+        if (padding >= 5) {
+          flush();
+          listIndent = item[0].length - item[2].length + 1;
+          indentedCode = true;
+          result.push(line);
+          continue;
+        }
+        listIndent = item[0].length;
+      }
     }
     if (fence && fence.indent >= 4 && line.trim() && line.match(/^[ \t]*/)[0].length < fence.indent) fence = undefined;
     if (!fence && marker) {
