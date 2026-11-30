@@ -1,5 +1,12 @@
 # 변경 이력
 
+## [0.6.0](docs/releases/v0.6.0.md)
+
+- Add opt-in runtime diagnostics for DOM and React wrapping and scope configuration.
+- Compare measured browser line breaks in the multilingual literature demo and report genuine differences or equality.
+- Test installed npm artifacts, real Markdown/MDX, performance and lifecycle restoration across browser engines.
+- Stabilize documentation anchors and add reproducible corpus evaluation and independent annotation tooling.
+
 ## [0.5.1](docs/releases/v0.5.1.md)
 
 - Coalesce automatic scope invalidations while preserving immediate structural updates, explicit controller operations, hidden-tab fallback and original DOM/style restoration.
