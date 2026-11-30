@@ -37,7 +37,7 @@ export const corpusCopy = {
 		"verification": "검증에 사용한 출처",
 		"widthHint": "원문과 두 방식의 폭 제한은 실제 브라우저 공간에 따라 달라질 수 있습니다.",
 		"language": "언어",
-		"results": "초기 검증: 코퍼스 테스트 58개 통과, 결정론적 레이아웃 1,152개 확인. 브라우저 Canvas 검증과 언어학적 주석 검토는 아직 완료되지 않았습니다."
+		"results": "초기 검증: 코퍼스 테스트 58개 통과, 결정론적 레이아웃 1,152개 확인. 개발용 브라우저 Canvas 레이아웃 840개를 추가로 검증했습니다. 독립적인 언어학적 주석 검토는 아직 완료되지 않았습니다."
 	},
 	"en": {
 		"noContrast": "No contrasting line breaks were found in the available width range.",
@@ -77,7 +77,7 @@ export const corpusCopy = {
 		"verification": "Verification source",
 		"widthHint": "Actual comparison width may be smaller on narrow screens.",
 		"language": "Language",
-		"results": "Initial evaluation: 58 corpus tests passed and 1,152 deterministic layouts were checked. Browser Canvas validation and independent linguistic annotation review are still pending."
+		"results": "Initial evaluation: 58 corpus tests passed and 1,152 deterministic layouts were checked. An additional 840 development browser Canvas layouts were validated. Independent linguistic annotation review is still pending."
 	},
 	"ja": {
 		"noContrast": "現在の画面で利用可能な幅には異なる改行位置が見つかりませんでした。",
@@ -117,7 +117,7 @@ export const corpusCopy = {
 		"verification": "照合した出典",
 		"widthHint": "画面が狭い場合、実際の比較幅は小さくなります。",
 		"language": "言語",
-		"results": "初期評価では58件のコーパステストが成功し、1,152件の決定論的レイアウトを確認しました。ブラウザのCanvas検証と独立した言語学的アノテーションの確認は未完了です。"
+		"results": "初期評価では58件のコーパステストが成功し、1,152件の決定論的レイアウトを確認しました。開発用ブラウザCanvasレイアウト840件を追加で検証しました。独立した言語学的アノテーションの確認は未完了です。"
 	},
 	"zh": {
 		"noContrast": "当前屏幕可用的宽度范围内没有找到不同的换行位置。",
@@ -157,6 +157,6 @@ export const corpusCopy = {
 		"verification": "验证来源",
 		"widthHint": "屏幕较窄时，实际比较宽度可能更小。",
 		"language": "语言",
-		"results": "初步评估：58项语料测试通过，检查了1,152种确定性布局。浏览器 Canvas 验证及独立语言标注审核尚未完成。"
+		"results": "初步评估：58项语料测试通过，检查了1,152种确定性布局。此外，已验证 840 个开发用浏览器 Canvas 布局。独立语言标注审核尚未完成。"
 	}
 } as const;

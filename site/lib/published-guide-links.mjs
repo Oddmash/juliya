@@ -6,11 +6,15 @@ const rewriteOutsideCodeSpans = (source, resolve) => {
   let result = "";
   for (let i = 0; i < runs.length; i++) {
     const open = runs[i];
-    const closeIndex = runs.findIndex((run, index) => index > i && run[0].length === open[0].length);
+    const escaped = (source.slice(0, open.index).match(/\\+$/)?.[0].length ?? 0) % 2;
+    const openLength = open[0].length - escaped;
+    if (!openLength) continue;
+    const closeIndex = runs.findIndex((run, index) => index > i && run[0].length === openLength);
     if (closeIndex < 0) continue;
     const close = runs[closeIndex];
     const end = close.index + close[0].length;
-    result += rewriteProse(source.slice(cursor, open.index), resolve) + source.slice(open.index, end);
+    const start = open.index + escaped;
+    result += rewriteProse(source.slice(cursor, start), resolve) + source.slice(start, end);
     cursor = end;
     i = closeIndex;
   }
@@ -19,6 +23,8 @@ const rewriteOutsideCodeSpans = (source, resolve) => {
 
 export const rewriteGuideLinks = (markdown, resolve) => {
   let fence;
+  let indentedCode = false;
+  let listIndent = 0;
   let prose = [];
   const result = [];
   const flush = () => {
@@ -27,6 +33,20 @@ export const rewriteGuideLinks = (markdown, resolve) => {
   };
   for (const line of markdown.split("\n")) {
     const marker = line.match(/^([ \t]*)(`{3,}|~{3,})(.*)$/);
+    const indentation = line.match(/^[ \t]*/)[0].replace(/\t/g, "    ").length;
+    const item = line.match(/^([ \t]*)(?:[-+*]|\d+[.)])([ \t]+)/);
+    if (!fence && line.trim()) {
+      if (indentation < 4 + listIndent) {
+        indentedCode = false;
+        if (indentation < listIndent) listIndent = 0;
+      }
+      if (!indentedCode && !prose.length && indentation >= 4 + listIndent) indentedCode = true;
+      if (indentedCode) {
+        result.push(line);
+        continue;
+      }
+      if (item && !marker) listIndent = item[0].length;
+    }
     if (fence && fence.indent >= 4 && line.trim() && line.match(/^[ \t]*/)[0].length < fence.indent) fence = undefined;
     if (!fence && marker) {
       flush();
