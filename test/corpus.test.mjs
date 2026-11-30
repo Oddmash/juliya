@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { wrap } from "@oddmash/juliya";
 import { corpus, evaluate, minimumLinesKeeping, models, validatePreferredPhrases } from "./corpus/evaluate.mjs";
+import { scoreReviewedLayout } from "./corpus/reviewed-layout.mjs";
 
 test("distinguishes feasible phrase preservation from line-budget conflicts", () => {
   const text = "가나 다라 마바 사아";
@@ -115,3 +116,34 @@ for (const locale of ["ko", "en", "ja", "zh"]) {
     });
   }
 }
+
+test("reviewed layout scoring excludes unknown and explicit source breaks from linguistic judgment", () => {
+  const fixture = { id: "synthetic-reviewed", locale: "ko", split: "development", text: "가나 다라 마바 사아\n가나" };
+  const result = evaluate(wrap, fixture, 3, models.monospace, "balanced");
+  assert.ok(result.automaticBreaks.length >= 2);
+  const [first, second] = result.automaticBreaks;
+  const records = [
+    { fixtureId: fixture.id, locale: fixture.locale, offset: first, label: "major-disruption" },
+    { fixtureId: fixture.id, locale: fixture.locale, offset: second, label: "preferred" },
+    { fixtureId: fixture.id, locale: fixture.locale, offset: fixture.text.indexOf("\n"), label: "major-disruption" },
+    { fixtureId: "unrelated", locale: fixture.locale, offset: second, label: "minor-disruption" },
+  ];
+  const score = scoreReviewedLayout(fixture, result, models.monospace, records);
+  assert.equal(score.automatic, result.automaticBreaks.length);
+  assert.equal(score.major, 1);
+  assert.equal(score.preferred, 1);
+  assert.equal(score.unknown, score.automatic - 2);
+  assert.ok(score.avoidableMajor <= score.major);
+  assert.equal(score.minor, 0);
+});
+
+test("reviewed layout scoring distinguishes an avoidable boundary from a mandatory one", () => {
+  const fixture = { id: "synthetic-feasible", locale: "en", split: "development", text: "aa bb cc" };
+  for (const width of [3, 5]) {
+    const result = evaluate(wrap, fixture, width, models.monospace, "balanced");
+    const records = result.automaticBreaks.map(offset => ({ fixtureId: fixture.id, locale: fixture.locale, offset, label: "major-disruption" }));
+    const score = scoreReviewedLayout(fixture, result, models.monospace, records);
+    assert.equal(score.major, result.automaticBreaks.length);
+    assert.equal(score.avoidableMajor, width === 3 ? 0 : 1);
+  }
+});

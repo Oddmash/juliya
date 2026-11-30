@@ -1,15 +1,29 @@
 import { createRequire } from "node:module";
+import { execFileSync } from "node:child_process";
 import { wrap } from "@oddmash/juliya";
 import { corpus, evaluate, graphemes, models } from "./evaluate.mjs";
+import { createReviewReport, parseReviewArguments } from "./review-report.mjs";
+import { scoreReviewedLayout } from "./reviewed-layout.mjs";
 
+if (process.argv.includes("--development") && process.argv.includes("--holdout")) throw new TypeError("Choose one benchmark split");
 const split = process.argv.includes("--development") ? "development" : "holdout";
 const selected = corpus.filter(item => item.split === split);
+const reviewArgs = process.argv.slice(2).filter(arg => arg !== "--development" && arg !== "--browser");
+const reviewInput = reviewArgs.length ? parseReviewArguments(reviewArgs) : null;
+const review = reviewInput && createReviewReport(corpus, reviewInput.packets, { ...reviewInput, split });
+if (review && split === "holdout") {
+  const checkout = { cwd: new URL("../../", import.meta.url), encoding: "utf8" };
+  if (execFileSync("git", ["rev-parse", "HEAD"], checkout).trim() !== review.candidate || execFileSync("git", ["status", "--porcelain", "--untracked-files=no"], checkout).trim()) {
+    throw new Error("Build and evaluate at the clean frozen holdout candidate checkout");
+  }
+}
 const results = [];
+let fontEnvironment = null;
 const record = (fixture, width, measure, model) => {
   for (const strategy of ["balanced", "greedy"]) {
     const samples = Array.from({ length: 5 }, () => evaluate(wrap, fixture, width, measure, strategy));
     const durationMs = samples.map(item => item.durationMs).sort((a, b) => a - b)[2];
-    results.push({ ...samples[0], durationMs, model });
+    results.push({ ...samples[0], durationMs, model, ...(review && { reviewedBreaks: scoreReviewedLayout(fixture, samples[0], measure, review.records) }) });
   }
 };
 
@@ -19,6 +33,15 @@ if (process.argv.includes("--browser")) {
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage();
+    fontEnvironment = {
+      browserVersion: browser.version(),
+      platform: process.platform,
+      architecture: process.arch,
+      ...await page.evaluate(async () => {
+        await document.fonts.ready;
+        return { userAgent: navigator.userAgent, devicePixelRatio: window.devicePixelRatio };
+      }),
+    };
     for (const fixture of selected) {
       const text = fixture.text;
       const offsets = [...graphemes(text).map(unit => unit.index), text.length];
@@ -55,5 +78,5 @@ if (process.argv.includes("--browser")) {
   }
 }
 
-console.log(JSON.stringify({ split, mode: process.argv.includes("--browser") ? "canvas" : "deterministic", results }, null, 2));
+console.log(JSON.stringify({ split, mode: process.argv.includes("--browser") ? "canvas" : "deterministic", ...(fontEnvironment && { fontEnvironment }), ...(review && { reviewedCoverage: review.byLocale, candidate: review.candidate }), results }, null, 2));
 if (results.some(result => !result.restored || !result.ranges || !result.graphemeSafe || result.overflow > 0)) process.exitCode = 1;

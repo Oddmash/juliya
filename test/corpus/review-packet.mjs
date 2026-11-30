@@ -17,5 +17,17 @@ export const createReviewPacket = fixtures => ({
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const fixtures = JSON.parse(readFileSync(new URL("./fixtures.json", import.meta.url), "utf8"));
-  process.stdout.write(JSON.stringify(createReviewPacket(fixtures), null, 2) + "\n");
+  let split = null;
+  let locale = null;
+  for (const arg of process.argv.slice(2)) {
+    if (arg === "--development" || arg === "--holdout") {
+      if (split !== null) throw new TypeError("Choose one review split");
+      split = arg.slice(2);
+    } else if (arg.startsWith("--locale=") && ["ko", "en", "ja", "zh"].includes(arg.slice(9))) {
+      if (locale !== null) throw new TypeError("Choose one review locale");
+      locale = arg.slice(9);
+    } else throw new TypeError(`Unknown review packet argument: ${arg}`);
+  }
+  const selected = fixtures.filter(item => (split === null || item.split === split) && (locale === null || item.locale === locale));
+  process.stdout.write(JSON.stringify(createReviewPacket(selected), null, 2) + "\n");
 }
