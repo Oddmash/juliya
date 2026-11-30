@@ -4,6 +4,7 @@ import type { SiteLocale } from "./locales";
 const descriptions = {
 	en: [
 		["Getting started", "Install Juliya, select a language, and wrap text using actual layout measurements. Future updates are published only as @oddmash/juliya; Kowrap 0.4.0 is the final legacy version. Korean remains the default when locale is omitted."],
+		["Project configuration", "Import juliya.json and validate it with parseConfig. JuliyaProvider shares defaults; explicit options override them. Selectors are reserved for scoped DOM integration. The packaged JSON Schema supports editor validation."],
 		["Core engine", "Pass a positive width and a non-negative measurement function in matching units. Balanced wrapping minimizes line count first, then considers remaining space and language boundaries; greedy selects the furthest fitting boundary."],
 		["Forced breaks", "Offsets are UTF-16 positions at internal grapheme boundaries. Forced breaks do not alter the original text; explicit newlines remain in breakAfter."],
 		["Inline markup", "Use inline mode for plain text elements with links or emphasis. Existing nested text markup is preserved. Late client mounting can show native wrapping first. Mount visible text early, and allow enough margin for lazy mounts before entering the viewport. Preload necessary fonts and choose a fallback; waiting for document.fonts.ready may reduce font-related reflows but delays enhancement. Keep fallback text accessible."],
@@ -17,6 +18,7 @@ const descriptions = {
 	],
 	ja: [
 		["はじめる", "Juliyaをインストールし、言語を指定して実際の画面幅に合わせて改行します。今後の更新は@oddmash/juliyaのみで提供します。Kowrap 0.4.0は最後の旧パッケージ版です。localeを省略すると従来どおり韓国語が選択されます。"],
+		["プロジェクト設定", "juliya.jsonを読み込みparseConfigで検証します。Providerの既定値より個別のオプションが優先されます。JSON Schemaでエディターの入力を検証できます。"],
 		["コアエンジン", "正の幅と同じ単位の測定関数を指定します。balancedは行数を優先し、余白や言語ごとの境界を考慮します。greedyは入る範囲で最も遠い境界を選びます。"],
 		["強制改行", "文字列内部の書記素境界に対応するUTF-16位置を指定します。原文を変更せず、明示的な改行はbreakAfterに保持されます。"],
 		["インラインマークアップ", "リンクや強調を含むテキスト要素にはinlineモードを使用します。入れ子のテキストマークアップを保持します。クライアントでのマウントが遅い場合、先にブラウザー標準の改行が表示されます。画面内のテキストは早めにマウントし、遅延マウントは表示領域に入る前に余裕を持って行います。必要なフォントをプリロードし、代替フォントを指定してください。document.fonts.readyを待つと再計算を減らせますが、適用が遅れます。代替テキストを隠さないでください。"],
@@ -30,6 +32,7 @@ const descriptions = {
 	],
 	zh: [
 		["快速开始", "安装 Juliya，选择语言，并根据实际排版宽度计算换行。今后的更新仅通过 @oddmash/juliya 发布。Kowrap 0.4.0 是最后一个旧软件包版本。省略 locale 时仍使用原来的韩语规则。"],
+		["项目配置", "导入 juliya.json 并通过 parseConfig 验证。Provider 共享默认值，显式选项优先。使用 JSON Schema 在编辑器内验证配置。"],
 		["核心引擎", "传入正数宽度和相同单位的测量函数。balanced 优先最小化行数，再考虑剩余空间与语言边界；greedy 选择当前行最远的可用边界。"],
 		["强制换行", "使用字符串内部字素边界对应的 UTF-16 偏移量。强制换行不修改原文，显式换行保存在 breakAfter 中。"],
 		["内联标记", "含有链接和强调的文本元素使用 inline 模式，保留现有嵌套文本标记。客户端延迟挂载时可能先显示浏览器默认换行。可见文本应尽早挂载，延迟挂载应在进入视口前留出足够时间。预加载必要字体并指定备用字体；等待 document.fonts.ready 可以减少字体变化引起的重新计算，但会延迟增强。请保持备用文本可访问。"],
@@ -42,13 +45,14 @@ const descriptions = {
 		["问题排查", "检查所选语言、容器实际宽度、字体加载和原文。极窄宽度下，单个字素或受保护的标点组合可能超出容器。"],
 	],
 } as const;
-const slugs = ["start", "core", "forced-breaks", "inline", "dom", "react", "vue", "svelte", "ssr", "api", "troubleshooting"] as const;
+const slugs = ["start", "configuration", "core", "forced-breaks", "inline", "dom", "react", "vue", "svelte", "ssr", "api", "troubleshooting"] as const;
 export const translatedGuideSlugs = slugs;
 export const translatedGuides = (locale: Exclude<SiteLocale, "ko">) => {
 	const lang = engineLocale(locale);
 	const sample = { en: "Read every line naturally.", ja: "文章を自然に読みやすく。", zh: "让每一行自然易读。" }[locale];
 	const code = {
 		start: ["bash", "pnpm add @oddmash/juliya"],
+		configuration: ["tsx", `import { parseConfig } from '@oddmash/juliya';\nimport { JuliyaProvider } from '@oddmash/juliya/react';\nimport config from './juliya.json';\n\n<JuliyaProvider config={parseConfig(config)}><App /></JuliyaProvider>`],
 		core: ["ts", `import { wrap } from '@oddmash/juliya/${locale}';\n\nconst lines = wrap(${JSON.stringify(sample)}, {\n  width: 12,\n  measure: text => [...text].length,\n});`],
 		"forced-breaks": ["ts", "import { splitLines } from '@oddmash/juliya';\n\nconst lines = splitLines('A👩‍💻B', [1]);"],
 		inline: ["ts", `import { mountJuliya } from '@oddmash/juliya/dom';\n\nconst controller = mountJuliya(element, { inline: true, locale: '${lang}' });`],

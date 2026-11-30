@@ -531,7 +531,7 @@ try {
 	await page.getByRole("tab", { name: "Vue", exact: true }).click();
 	assert.ok(
 		(await page.getByRole("tabpanel").textContent()).includes(
-			"kowrapDirective",
+			"juliyaDirective",
 		),
 	);
 	await page.getByRole("tab", { name: "Core", exact: true }).click();
