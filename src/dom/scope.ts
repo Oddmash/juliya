@@ -4,6 +4,16 @@ import { mountElement } from "./render.js";
 import { claimScoped, isExplicitlyManaged, isScopeManaged, releaseScoped } from "./ownership.js";
 import type { KowrapController } from "./types.js";
 
+export interface JuliyaScopeDecision {
+  status: "mounted" | "updated" | "skipped" | "unmounted";
+  reason?: "excluded" | "nested-scope" | "managed" | "unsupported-markup" | "empty" | "no-longer-matches";
+  options?: JuliyaDefaults;
+}
+
+export interface JuliyaScopeDiagnostics {
+  onDecision: (element: HTMLElement, decision: JuliyaScopeDecision) => void;
+}
+
 export interface JuliyaScopeController {
   refresh: () => void;
   update: (config: JuliyaConfig) => void;
@@ -43,7 +53,7 @@ const cssOptions = (element: HTMLElement): JuliyaDefaults => {
   return parseElementOptions(style?.getPropertyValue("--juliya-locale").trim() ?? null, style?.getPropertyValue("--juliya-strategy").trim() ?? null, style?.getPropertyValue("--juliya-break-long-words").trim() ?? null);
 };
 
-export const mountJuliyaScope = (root: HTMLElement, initial: JuliyaConfig = {}): JuliyaScopeController => {
+export const mountJuliyaScope = (root: HTMLElement, initial: JuliyaConfig = {}, diagnostics?: JuliyaScopeDiagnostics): JuliyaScopeController => {
   if (scopes.has(root)) throw new TypeError("A Juliya scope is already mounted on this root");
   let config = parseConfig(initial);
   validateSelectors(root, config);
@@ -54,6 +64,9 @@ export const mountJuliyaScope = (root: HTMLElement, initial: JuliyaConfig = {}):
   let observer: MutationObserver | undefined;
   const parent = closestScope(root.parentElement);
   const view = root.ownerDocument.defaultView;
+  const emit = diagnostics && ((element: HTMLElement, decision: JuliyaScopeDecision) => {
+    try { diagnostics.onDecision(element, decision); } catch { /* Diagnostic observers must not interrupt wrapping. */ }
+  });
 
   const detach = (element: HTMLElement) => {
     const item = mounted.get(element);
@@ -61,6 +74,7 @@ export const mountJuliyaScope = (root: HTMLElement, initial: JuliyaConfig = {}):
     mounted.delete(element);
     releaseScoped(element);
     item.controller.destroy();
+    emit?.(element, { status: "unmounted", reason: "no-longer-matches" });
   };
 
   const refresh = () => {
@@ -70,15 +84,15 @@ export const mountJuliyaScope = (root: HTMLElement, initial: JuliyaConfig = {}):
       const include = ["[data-juliya]", ...(config.include ?? [])].join(",");
       const exclude = [...(config.exclude ?? []), hardExclusions].join(",");
       const elements = [...(root.matches(include) ? [root] : []), ...Array.from(root.querySelectorAll<HTMLElement>(include))];
-      const wanted = new Set(elements.filter(element =>
-        element.namespaceURI === "http://www.w3.org/1999/xhtml" &&
-        closestScope(element) === controller &&
-        !element.closest(exclude) &&
-        !element.querySelector(exclude + "," + blockDescendants) &&
-        !isExplicitlyManaged(element) &&
-        (!isScopeManaged(element) || mounted.has(element)) &&
-        Boolean(element.textContent?.trim())
-      ));
+      const wanted = new Set(elements.filter(element => {
+        const reason = element.namespaceURI !== "http://www.w3.org/1999/xhtml" || element.querySelector(exclude + "," + blockDescendants) ? "unsupported-markup"
+          : closestScope(element) !== controller ? "nested-scope"
+          : element.closest(exclude) ? "excluded"
+          : isExplicitlyManaged(element) || (isScopeManaged(element) && !mounted.has(element)) ? "managed"
+          : !element.textContent?.trim() ? "empty" : undefined;
+        if (reason) emit?.(element, { status: "skipped", reason });
+        return !reason;
+      }));
       for (const element of [...wanted]) {
         for (let ancestor = element.parentElement; ancestor && root.contains(ancestor); ancestor = ancestor.parentElement) wanted.delete(ancestor);
       }
@@ -91,11 +105,15 @@ export const mountJuliyaScope = (root: HTMLElement, initial: JuliyaConfig = {}):
           if (item.key !== key) {
             item.key = key;
             item.controller.update({ inline: true, ...options });
+            emit?.(element, { status: "updated", options });
           }
           continue;
         }
         if (!claimScoped(element, () => detach(element))) continue;
-        try { mounted.set(element, { controller: mountElement(element, { inline: true, ...options }), key }); }
+        try {
+          mounted.set(element, { controller: mountElement(element, { inline: true, ...options }), key });
+          emit?.(element, { status: "mounted", options });
+        }
         catch (error) { releaseScoped(element); throw error; }
       }
     } finally {

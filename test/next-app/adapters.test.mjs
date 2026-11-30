@@ -211,3 +211,18 @@ test("CSS custom properties override selector rules and data attributes override
     dom.window.close();
   }
 });
+
+test("scope diagnostics report eligible and ignored elements only when requested", () => {
+  const dom = new JSDOM('<main><p data-juliya>Text</p><p data-juliya data-juliya-ignore>Skip</p></main>');
+  const root = dom.window.document.querySelector("main");
+  const observed = [];
+  const controller = mountJuliyaScope(root, {}, { onDecision: (_, event) => observed.push(event) });
+  try {
+    assert.ok(observed.some(event => event.status === "mounted"));
+    assert.ok(observed.some(event => event.status === "skipped" && event.reason === "excluded"));
+    assert.ok(observed.every(event => !("text" in event)));
+  } finally {
+    controller.destroy();
+    dom.window.close();
+  }
+});
