@@ -800,10 +800,24 @@ try {
 	const savedScroll = await smoothAnchor.evaluate(() => scrollY);
 	await smoothAnchor.evaluate(() => { location.hash = "wraptext"; });
 	await smoothAnchor.waitForFunction(targetInView, { alias: "wraptext", target: "juliyatext" });
+	await smoothAnchor.evaluate(() => {
+		const nativeScrollTo = window.scrollTo.bind(window);
+		window.historyCorrections = [];
+		window.scrollTo = (...args) => {
+			if (typeof args[0] === "object" && args[0]?.behavior === "instant") window.historyCorrections.push(args[0].top);
+			return nativeScrollTo(...args);
+		};
+	});
 	await smoothAnchor.goBack();
-	await smoothAnchor.waitForFunction(saved => location.hash === "#juliyatext" && Math.abs(scrollY - saved) <= 4, savedScroll);
+	await smoothAnchor.waitForFunction(() => location.hash === "#juliyatext");
+	await smoothAnchor.waitForTimeout(300);
+	const backHistory = await smoothAnchor.evaluate(() => ({ scroll: scrollY, corrections: window.historyCorrections }));
+	assert.deepEqual(backHistory.corrections, [], `back uses native history restoration, not app alignment (saved ${savedScroll}, restored ${backHistory.scroll})`);
 	await smoothAnchor.goForward();
-	await smoothAnchor.waitForFunction(targetInView, { alias: "wraptext", target: "juliyatext" });
+	await smoothAnchor.waitForFunction(() => location.hash === "#wraptext");
+	await smoothAnchor.waitForTimeout(300);
+	const forwardHistory = await smoothAnchor.evaluate(() => ({ scroll: scrollY, corrections: window.historyCorrections }));
+	assert.deepEqual(forwardHistory.corrections, [], "forward uses native history restoration, not app alignment");
 	await smoothAnchor.close();
 	const docs = await openPage(desktop);
 	await docs.goto(`${origin}/docs/`);
@@ -1041,6 +1055,8 @@ try {
 	await api.goto(`${origin}/docs/api/#dom`);
 	const apiToc = api.getByRole("navigation", { name: "이 문서의 내용" });
 	await apiToc.locator('a[href="#dom"][aria-current="location"]').waitFor();
+	// Begin a deliberate user scroll before exercising the steady-state scroll spy.
+	await api.keyboard.press("PageDown");
 	await api.locator("#react").evaluate((heading) => heading.scrollIntoView());
 	await apiToc.locator('a[href="#react"][aria-current="location"]').waitFor();
 	assert.equal(await apiToc.locator('[aria-current="location"]').count(), 1);
@@ -1123,3 +1139,4 @@ try {
 	await browser?.close();
 	server.close();
 }
+

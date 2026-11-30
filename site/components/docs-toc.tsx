@@ -149,7 +149,7 @@ export const DocsToc = ({ headings, locale = "ko" }: { headings: Guide["headings
 			schedule();
 			scheduleAlignment();
 		};
-		const inputEvents = ["wheel", "pointerdown", "touchstart", "keydown"] as const;
+		const inputEvents = ["wheel", "pointerdown", "touchstart", "keydown", "click"] as const;
 		const resize = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(onLayoutChange);
 		resize?.observe(content);
 		for (const event of inputEvents) window.addEventListener(event, cancelForInput, { capture: true, passive: true });
