@@ -85,7 +85,7 @@ for (const name of names) {
             const activeObservers = observers.size;
             CanvasRenderingContext2D.prototype.measureText = originalMeasure;
             window.ResizeObserver = NativeResizeObserver;
-            return { mountMs, settleMs, resizeMs, disposeMs, mutations, longTasks, layoutShift, measurements, resizeDeliveries, activeObservers, textPreserved, fits, restored: root.innerHTML === original };
+            return { mountMs, settleMs, resizeMs, disposeMs, mutations, longTasks, layoutShift, measurements, resizeDeliveries, activeObservers, textPreserved, fits, restored: root.innerHTML === original, ...(root.innerHTML !== original ? { expected: original.slice(0, 350), actual: root.innerHTML.slice(0, 350) } : {}) };
           }, { count, mode });
           assert.ok(sample.textPreserved && sample.fits && sample.restored && sample.activeObservers === 0, JSON.stringify({ count, mode, sample }));
           samples.push(sample);

@@ -310,13 +310,13 @@ try {
       const { root, paragraph, original, controller, style } = window.scopeCssFixture;
       paragraph.removeAttribute("data-juliya-break-long-words");
       controller.destroy();
-      const restored = root.innerHTML === original;
+      const restored = { matches: root.innerHTML === original, original, actual: root.innerHTML };
       root.remove();
       style.remove();
       delete window.scopeCssFixture;
       return restored;
     });
-    assert.ok(cssScopeRestored);
+    assert.ok(cssScopeRestored.matches, JSON.stringify(cssScopeRestored));
     const authorStyle = await page.evaluate(async () => {
       const { mountKowrap } = await import("/__juliya-dist/dom/index.js");
       const stylesheet = document.createElement("style");

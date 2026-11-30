@@ -12,7 +12,8 @@ const wrapStyles = {
 } as const;
 
 const captureStyles = (element: HTMLElement) => {
-  const hadStyle = element.hasAttribute("style");
+  const originalStyle = element.getAttribute("style");
+  const originalCssText = element.style.cssText;
   const names = ["white-space", "word-break", "overflow-wrap"];
   const entries = names.map(name => ({ name, value: element.style.getPropertyValue(name), priority: element.style.getPropertyPriority(name) }));
   return () => {
@@ -20,7 +21,10 @@ const captureStyles = (element: HTMLElement) => {
       if (value) element.style.setProperty(name, value, priority);
       else element.style.removeProperty(name);
     }
-    if (!hadStyle && !element.style.cssText) element.removeAttribute("style");
+    if (element.style.cssText === originalCssText) {
+      if (originalStyle === null) element.removeAttribute("style");
+      else element.setAttribute("style", originalStyle);
+    }
   };
 };
 
