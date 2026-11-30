@@ -40,7 +40,7 @@ export const observeElementLayout = (element: HTMLElement, onLayout: (layout: El
       if (!active) return;
       const diagnostic = getDiagnostic?.();
       if (diagnostic) emitDiagnostic(diagnostic, { phase: "measurement", cause, status: "unavailable", measureCache: "unavailable", reason: "no-window", durationMs: 0 });
-      onLayout(undefined, false);
+      if (active) onLayout(undefined, false);
     };
     unavailable("initial");
     return { refresh: () => unavailable("refresh"), destroy: () => { active = false; } };
@@ -88,7 +88,7 @@ export const observeElementLayout = (element: HTMLElement, onLayout: (layout: El
     }
     const unchanged = skipUnchangedResize && fromObserver && published && layout?.width === lastLayout?.width && layout?.measure === lastLayout?.measure;
     if (diagnostic) emitDiagnostic(diagnostic, { phase: "measurement", cause, status: unchanged ? "unchanged" : layout ? "ready" : "unavailable", width: layout?.width, measureCache, reason, durationMs: performance.now() - started });
-    if (unchanged) return;
+    if (!active || unchanged) return;
     published = true;
     lastLayout = layout;
     onLayout(layout, fromWindowResize);

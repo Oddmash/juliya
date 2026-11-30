@@ -130,8 +130,8 @@ test("runtime diagnostics distinguish canvas reuse, duplicate resize, font inval
     controller.refresh();
     assert.equal(events.at(-2).cause, "refresh");
     assert.equal(events.at(-2).measureCache, "created");
-    controller.update({ text, locale: "en" });
     const previous = events.length;
+    controller.update({ text, locale: "en" });
     controller.refresh();
     assert.equal(events.length, previous, "removing the callback disables runtime tracing");
   } finally {
@@ -141,6 +141,9 @@ test("runtime diagnostics distinguish canvas reuse, duplicate resize, font inval
 
 test("disabled runtime diagnostics do not read performance clock or log", () => {
   const original = Object.getOwnPropertyDescriptor(globalThis, "performance");
+  const methods = ["log", "debug", "info", "warn", "error"];
+  const originalLogs = methods.map(method => [method, console[method]]);
+  let logs = 0;
   const view = { getComputedStyle: () => ({ width: "100px", font: "16px sans-serif" }), addEventListener() {}, removeEventListener() {} };
   const element = {
     clientWidth: 100,
@@ -148,13 +151,34 @@ test("disabled runtime diagnostics do not read performance clock or log", () => 
     ownerDocument: { defaultView: view, createElement: () => ({ getContext: () => ({ measureText: text => ({ width: text.length * 8 }) }) }) },
   };
   Object.defineProperty(globalThis, "performance", { configurable: true, value: { now: () => { throw new Error("disabled tracing read the clock"); } } });
+  for (const method of methods) console[method] = () => { logs++; };
   let controller;
   try {
     controller = observeKowrap(element, { text: "No tracing" }, result => assert.ok(result.measured));
     controller.refresh();
+    assert.equal(logs, 0);
   } finally {
     controller?.destroy();
+    for (const [method, fn] of originalLogs) console[method] = fn;
     if (original) Object.defineProperty(globalThis, "performance", original);
     else delete globalThis.performance;
+  }
+});
+
+test("destroying from a measurement callback prevents publishing another layout", () => {
+  for (const defaultView of [null, { getComputedStyle: () => ({ width: "100px", font: "16px sans-serif" }), addEventListener() {}, removeEventListener() {} }]) {
+    const element = {
+      clientWidth: 100,
+      closest: () => null,
+      ownerDocument: { defaultView, createElement: () => ({ getContext: () => ({ measureText: text => ({ width: text.length * 8 }) }) }) },
+    };
+    const layouts = [];
+    let controller;
+    controller = observeKowrap(element, { text: "Stop on refresh", onDiagnostic: event => {
+      if (event.phase === "measurement" && event.cause === "refresh") controller.destroy();
+    } }, layout => layouts.push(layout));
+    assert.equal(layouts.length, 1);
+    controller.refresh();
+    assert.equal(layouts.length, 1);
   }
 });

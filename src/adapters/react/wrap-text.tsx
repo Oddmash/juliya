@@ -72,7 +72,7 @@ const renderInline = (children: ReactNode, offsets: number[]) => {
 const InlineText = ({ children, as: Tag = "span", locale, strategy = "balanced", breakLongWords = true, forcedBreaks, style, className, onDiagnostic, ...props }: WrapTextProps) => {
   const ref = useRef<HTMLElement | null>(null);
   const diagnosticRef = useRef(onDiagnostic);
-  diagnosticRef.current = onDiagnostic;
+  useEffect(() => { diagnosticRef.current = onDiagnostic; }, [onDiagnostic]);
   const diagnosticsEnabled = !!onDiagnostic;
   const text = inlineText(children);
   const key = `${text}:${locale ?? "ko"}:${forcedBreaks?.join(",") ?? ""}`;

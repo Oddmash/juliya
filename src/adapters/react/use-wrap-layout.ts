@@ -40,7 +40,7 @@ const sameBreaks = (previous: WrappedLine[], next: WrappedLine[]) =>
 export const useWrapLayout = (options: LayoutOptions) => {
   const { text, locale, strategy, breakLongWords, forcedBreaks, style, className, tag, onDiagnostic } = options;
   const diagnosticRef = useRef(onDiagnostic);
-  diagnosticRef.current = onDiagnostic;
+  useEffect(() => { diagnosticRef.current = onDiagnostic; }, [onDiagnostic]);
   const diagnosticsEnabled = !!onDiagnostic;
   const breakKey = keyOf(forcedBreaks);
   const fallback = useMemo(() => manualLines(text, forcedBreaks), [text, breakKey]);

@@ -12,9 +12,11 @@ export const useJuliyaScope = (config?: JuliyaConfig, diagnostics?: JuliyaScopeD
   const [element, setElement] = useState<HTMLElement | null>(null);
   const controller = useRef<JuliyaScopeController | undefined>(undefined);
   const latest = useRef(resolved);
-  latest.current = resolved;
   const latestDiagnostics = useRef(diagnostics);
-  latestDiagnostics.current = diagnostics;
+  useEffect(() => {
+    latest.current = resolved;
+    latestDiagnostics.current = diagnostics;
+  }, [resolved, diagnostics]);
   const decisionsEnabled = !!diagnostics;
   const runtimeDiagnosticsEnabled = !!diagnostics?.onDiagnostic;
   const ref = useCallback((next: HTMLElement | null) => { setElement(next); }, []);

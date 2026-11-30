@@ -30,7 +30,7 @@ const scope = root && mountJuliyaScope(root, { include: ['p'], locale: 'ko' }, {
 
 이 예제의 로그는 호출자가 명시적으로 작성한 것이며 Juliya는 기본 로그를 출력하지 않습니다. `sources`는 마운트와 옵션 또는 우선순위 출처 변경 시 각 옵션의 실제 승자(`library`, `scope`, `rule`, `css`, `attribute`)를 나타내며, `resolvedOptions`는 라이브러리 기본값까지 적용한 실제 옵션을 제공합니다.
 
-런타임 콜백은 `mountJuliya`, `observeJuliya`, React의 `JuliyaText`와 `useJuliya`에 `onDiagnostic` 옵션으로도 전달할 수 있습니다. `JuliyaScope`와 `useJuliyaScope`는 범위 진단 객체를 받습니다.
+런타임 콜백은 `mountJuliya`, `observeJuliya`, React의 `JuliyaText`와 `useJuliya`에 `onDiagnostic` 옵션으로도 전달할 수 있습니다. `JuliyaScope`와 `useJuliyaScope`는 범위 진단 객체를 받습니다. React에서는 클라이언트에 커밋된 렌더링의 콜백만 호출하며 콜백 참조 변경만으로 측정기를 다시 생성하지 않습니다.
 
 ```tsx
 import { JuliyaText } from '@oddmash/juliya/react';
