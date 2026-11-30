@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { JSDOM } from "jsdom";
-import { mountKowrap, observeKowrap } from "@oddmash/juliya/browser";
+import { mountKowrap, observeKowrap, mountJuliyaScope } from "@oddmash/juliya/browser";
 import { kowrapDirective } from "@oddmash/juliya/vue";
 import { kowrap } from "@oddmash/juliya/svelte";
 
@@ -133,4 +133,115 @@ test("inline DOM preserves nested element identities and handlers across resize 
   controller.destroy();
   assert.equal(element.innerHTML, original);
   dom.window.close();
+});
+
+test("scope mounts existing prose, excludes controls, and restores author markup", async () => {
+  const dom = new JSDOM('<main><p id="title">한국어 <a href="#docs">문서</a>를 읽습니다</p><p data-juliya-ignore>skip me</p><pre><code data-juliya>code</code></pre><button data-juliya>button</button></main>');
+  const root = dom.window.document.querySelector("main");
+  Object.defineProperty(dom.window.HTMLElement.prototype, "clientWidth", { get: () => 45 });
+  dom.window.HTMLCanvasElement.prototype.getContext = () => ({ font: "", measureText: value => ({ width: [...value].length * 10 }) });
+  const title = root.querySelector("#title");
+  const link = title.querySelector("a");
+  const original = title.innerHTML;
+  const scope = mountJuliyaScope(root, { include: ["p"], rules: [{ selector: "#title", locale: "ko" }] });
+  try {
+    assert.equal(title.querySelector("a"), link);
+    assert.ok(title.querySelector("br[data-kowrap-break]"));
+    assert.equal(root.querySelector("[data-juliya-ignore]").style.whiteSpace, "");
+    assert.equal(root.querySelector("code").style.whiteSpace, "");
+    assert.equal(root.querySelector("button").style.whiteSpace, "");
+    const dynamic = dom.window.document.createElement("p");
+    dynamic.textContent = "추가 텍스트입니다";
+    root.append(dynamic);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.equal(dynamic.style.whiteSpace, "pre-wrap");
+    dynamic.setAttribute("data-juliya-ignore", "");
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.equal(dynamic.style.whiteSpace, "");
+    assert.throws(() => scope.update({ include: ["["] }), /Invalid Juliya selector/);
+  } finally {
+    scope.destroy();
+    assert.equal(title.innerHTML, original);
+    assert.equal(title.querySelector("a"), link);
+    dom.window.close();
+  }
+});
+
+test("nested scopes and explicit mounts do not duplicate ownership", () => {
+  const dom = new JSDOM('<main><section><p data-juliya>한국어 문장입니다</p></section></main>');
+  const root = dom.window.document.querySelector("main");
+  const section = root.querySelector("section");
+  const paragraph = root.querySelector("p");
+  Object.defineProperty(dom.window.HTMLElement.prototype, "clientWidth", { get: () => 50 });
+  dom.window.HTMLCanvasElement.prototype.getContext = () => ({ font: "", measureText: value => ({ width: [...value].length * 10 }) });
+  const parent = mountJuliyaScope(root);
+  const count = paragraph.querySelectorAll("br").length;
+  const child = mountJuliyaScope(section);
+  try {
+    assert.equal(paragraph.querySelectorAll("br").length, count);
+    const explicit = mountKowrap(paragraph, { inline: true });
+    assert.equal(paragraph.querySelectorAll("br").length, count);
+    explicit.destroy();
+    child.refresh();
+    assert.equal(paragraph.querySelectorAll("br").length, count);
+  } finally {
+    child.destroy();
+    parent.destroy();
+    assert.equal(paragraph.innerHTML, "한국어 문장입니다");
+    dom.window.close();
+  }
+});
+
+test("scope ownership excludes ancestors of nested scopes and explicit overlapping mounts", () => {
+  const dom = new JSDOM('<main><section><p><span>한국어 문장입니다.</span></p></section></main>');
+  const root = dom.window.document.querySelector("main");
+  const section = root.querySelector("section");
+  const paragraph = root.querySelector("p");
+  const span = root.querySelector("span");
+  const outer = mountJuliyaScope(root, { include: ["p"] });
+  const inner = mountJuliyaScope(span, { include: ["span"] });
+  try {
+    assert.equal(paragraph.style.whiteSpace, "");
+    assert.equal(span.style.whiteSpace, "pre-wrap");
+    const explicit = mountKowrap(section, { inline: true });
+    try {
+      outer.refresh();
+      inner.refresh();
+      assert.equal(span.style.whiteSpace, "");
+      assert.equal(paragraph.style.whiteSpace, "");
+    } finally { explicit.destroy(); }
+  } finally { inner.destroy(); outer.destroy(); dom.window.close(); }
+});
+
+test("moved nested scope returns ownership to its current parent", async () => {
+  const dom = new JSDOM('<main><section id="a"><div><p>Text</p></div></section><section id="b"></section></main>');
+  const a = dom.window.document.querySelector("#a");
+  const b = dom.window.document.querySelector("#b");
+  const child = a.querySelector("div");
+  const paragraph = child.querySelector("p");
+  const first = mountJuliyaScope(a, { include: ["p"] });
+  const second = mountJuliyaScope(b, { include: ["p"] });
+  const inner = mountJuliyaScope(child);
+  try {
+    b.append(child);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.equal(paragraph.style.whiteSpace, "");
+    inner.destroy();
+    assert.equal(paragraph.style.whiteSpace, "pre-wrap");
+  } finally { inner.destroy(); first.destroy(); second.destroy(); dom.window.close(); }
+});
+
+test("scope teardown restores authored inline style priorities", () => {
+  const dom = new JSDOM('<main><p style="white-space:nowrap!important;word-break:normal!important">Text</p></main>');
+  const root = dom.window.document.querySelector("main");
+  const paragraph = root.querySelector("p");
+  const scope = mountJuliyaScope(root, { include: ["p"] });
+  try { assert.equal(paragraph.style.whiteSpace, "pre-wrap"); }
+  finally {
+    scope.destroy();
+    assert.equal(paragraph.style.whiteSpace, "nowrap");
+    assert.equal(paragraph.style.getPropertyPriority("white-space"), "important");
+    assert.equal(paragraph.style.getPropertyPriority("word-break"), "important");
+    dom.window.close();
+  }
 });
