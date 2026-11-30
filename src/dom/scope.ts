@@ -10,7 +10,7 @@ export interface JuliyaScopeController {
   destroy: () => void;
 }
 
-const hardExclusions = "pre,code,button,input,select,textarea,option,script,style,svg,math,[contenteditable]:not([contenteditable='false']),[data-juliya-ignore],[data-juliya-managed]";
+const hardExclusions = "pre,button,input,select,textarea,option,script,style,svg,math,[contenteditable]:not([contenteditable='false']),[data-juliya-ignore],[data-juliya-managed]";
 const blockDescendants = "address,article,aside,blockquote,div,dl,fieldset,figure,footer,form,h1,h2,h3,h4,h5,h6,header,hr,main,nav,ol,p,section,table,ul";
 const scopes = new WeakMap<HTMLElement, JuliyaScopeController>();
 
@@ -68,7 +68,7 @@ export const mountJuliyaScope = (root: HTMLElement, initial: JuliyaConfig = {}):
       const wanted = new Set(elements.filter(element =>
         element.namespaceURI === "http://www.w3.org/1999/xhtml" &&
         closestScope(element) === controller &&
-        !element.closest(exclude) &&
+        !element.closest(exclude + ",code") &&
         !element.querySelector(exclude + "," + blockDescendants) &&
         !isExplicitlyManaged(element) &&
         (!isScopeManaged(element) || mounted.has(element)) &&
@@ -85,12 +85,12 @@ export const mountJuliyaScope = (root: HTMLElement, initial: JuliyaConfig = {}):
         if (item) {
           if (item.key !== key) {
             item.key = key;
-            item.controller.update({ inline: true, ...options });
+            item.controller.update({ inline: true, protectInlineCode: true, ...options });
           }
           continue;
         }
         if (!claimScoped(element, () => detach(element))) continue;
-        try { mounted.set(element, { controller: mountElement(element, { inline: true, ...options }), key }); }
+        try { mounted.set(element, { controller: mountElement(element, { inline: true, protectInlineCode: true, ...options }), key }); }
         catch (error) { releaseScoped(element); throw error; }
       }
     } finally {

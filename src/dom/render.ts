@@ -26,10 +26,11 @@ const sameLines = (previous: WrappedLine[] | undefined, next: WrappedLine[]) => 
 
 export const mountElement = (element: HTMLElement, initial: MountKowrapOptions): KowrapController => {
   if (initial.inline) {
+    const hadStyle = element.hasAttribute("style");
     const previous = { whiteSpace: element.style.whiteSpace, wordBreak: element.style.wordBreak, overflowWrap: element.style.overflowWrap };
     Object.assign(element.style, wrapStyles, { overflowWrap: initial.breakLongWords === false ? "normal" : "anywhere" });
     const controller = mountInline(element, initial);
-    return { ...controller, update: (next) => { if (!next.inline) throw new TypeError("Cannot change inline mode"); element.style.overflowWrap = next.breakLongWords === false ? "normal" : "anywhere"; controller.update(next); }, destroy: () => { controller.destroy(); Object.assign(element.style, previous); } };
+    return { ...controller, update: (next) => { if (!next.inline) throw new TypeError("Cannot change inline mode"); element.style.overflowWrap = next.breakLongWords === false ? "normal" : "anywhere"; controller.update(next); }, destroy: () => { controller.destroy(); Object.assign(element.style, previous); if (!hadStyle && !element.style.cssText) element.removeAttribute("style"); } };
   }
   const initialLines = manualLines(initial.text, initial.forcedBreaks);
   const style = element.style;

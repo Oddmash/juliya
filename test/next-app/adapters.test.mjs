@@ -191,3 +191,53 @@ test("nested scopes and explicit mounts do not duplicate ownership", () => {
     dom.window.close();
   }
 });
+
+test("scope preserves inline code while mounting surrounding prose", () => {
+  const dom = new JSDOM('<article><p>한국어 문장 <code>identifier</code> 뒤에 자연스러운 문장이 있습니다.</p><pre><code><span>const</span> value = 1;\n  value;</code></pre></article>');
+  const root = dom.window.document.querySelector("article");
+  const p = root.querySelector("p");
+  const code = p.querySelector("code");
+  const original = root.innerHTML;
+  const codeHtml = code.innerHTML;
+  const block = root.querySelector("pre");
+  const blockHtml = block.outerHTML;
+  Object.defineProperty(dom.window.HTMLElement.prototype, "clientWidth", { get: () => 110 });
+  dom.window.HTMLCanvasElement.prototype.getContext = () => ({ font: "", measureText: value => ({ width: [...value].length * 10 }) });
+  const scope = mountJuliyaScope(root, { include: ["p", "code", "pre"] });
+  try {
+    assert.equal(p.style.whiteSpace, "pre-wrap");
+    assert.equal(code.innerHTML, codeHtml);
+    assert.equal(block.outerHTML, blockHtml);
+    assert.equal(p.querySelector("code"), code);
+  } finally {
+    scope.destroy();
+    assert.equal(root.innerHTML, original);
+    dom.window.close();
+  }
+});
+
+test("rendered documentation Markdown protects code examples and link identity", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { renderMarkdown } = await import("../../site/lib/markdown.mjs");
+  const markdown = readFileSync(new URL("../fixtures/markdown-scope.md", import.meta.url), "utf8");
+  const dom = new JSDOM(`<article>${renderMarkdown(markdown).html}</article>`);
+  const root = dom.window.document.querySelector("article");
+  const original = root.innerHTML;
+  const blocks = [...root.querySelectorAll("pre, code")].map(node => ({ node, html: node.outerHTML }));
+  const link = root.querySelector("a");
+  const text = root.textContent;
+  Object.defineProperty(dom.window.HTMLElement.prototype, "clientWidth", { get: () => 130 });
+  dom.window.HTMLCanvasElement.prototype.getContext = () => ({ font: "", measureText: value => ({ width: [...value].length * 10 }) });
+  const scope = mountJuliyaScope(root, { include: ["h1", "p", "li", "td", "th"] });
+  try {
+    assert.equal(root.textContent, text);
+    assert.equal(root.querySelector("a"), link);
+    assert.equal(root.querySelector("p").style.whiteSpace, "pre-wrap");
+    for (const { node, html } of blocks) assert.equal(node.outerHTML, html);
+    assert.ok(root.querySelector("ol") && root.querySelector("ul") && root.querySelector("table") && root.querySelector("blockquote"));
+  } finally {
+    scope.destroy();
+    assert.equal(root.innerHTML, original);
+    dom.window.close();
+  }
+});
