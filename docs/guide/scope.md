@@ -1,0 +1,19 @@
+# DOM 범위 적용
+
+기존 HTML에서 줄바꿈 대상만 선택적으로 지정할 수 있습니다. 직접 소유하는 DOM 또는 Markdown에서 렌더링한 정적인 글에 적합합니다.
+
+```ts
+import { parseConfig } from '@oddmash/juliya';
+import { mountJuliyaScope } from '@oddmash/juliya/dom';
+import config from './juliya.json';
+
+const scope = mountJuliyaScope(document.querySelector('article')!, parseConfig(config));
+// 필요 시 scope.refresh(), scope.update(nextConfig)
+// 제거 시 scope.destroy()
+```
+
+`include` 선택자 또는 `data-juliya` 속성으로 지정한 요소에만 적용합니다. `data-juliya-ignore`와 `exclude`를 사용해 제외할 수 있습니다. `data-juliya-locale`, `data-juliya-strategy`, `data-juliya-break-long-words`는 유효한 값일 때 선택자 규칙보다 우선합니다.
+
+중첩 범위에서는 가장 가까운 범위가 소유권을 가집니다. 이미 명시적인 DOM 컨트롤러나 Juliya React 컴포넌트가 관리 중인 요소는 중복 처리하지 않습니다. 폼 컨트롤, 코드, 편집 가능한 요소 또는 해당 요소를 포함한 문단은 자동 마운트에서 제외합니다. 복잡한 블록 자식이 있는 컨테이너 대신 실제 텍스트 요소를 지정하세요.
+
+프레임워크가 직접 소유하는 동적 DOM은 전용 컴포넌트와 훅을 이용하세요. 범위 컨트롤러는 인라인 마크업과 링크의 노드 정체성을 유지하며, 해제 시 생성된 개행과 적용했던 스타일을 복원합니다.
