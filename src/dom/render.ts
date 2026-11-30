@@ -22,8 +22,9 @@ const captureStyles = (element: HTMLElement) => {
       else element.style.removeProperty(name);
     }
     if (element.style.cssText === originalCssText) {
+      // Flush pending CSSOM serialization before removing an originally absent attribute.
+      element.setAttribute("style", originalStyle ?? "");
       if (originalStyle === null) element.removeAttribute("style");
-      else element.setAttribute("style", originalStyle);
     }
   };
 };
