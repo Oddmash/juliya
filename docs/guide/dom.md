@@ -1,6 +1,6 @@
 # 일반 HTML과 DOM
 
-HTML 요소의 줄바꿈을 화면에 적용할 때는 `mountKowrap`을 사용합니다. DOM 어댑터가 요소의 폭과 글꼴을 측정하고, 코어 엔진으로 줄을 계산해 화면에 적용합니다. 요소 크기가 바뀌면 다시 계산합니다. 폭을 직접 측정하고 줄 데이터만 받으려면 [코어 엔진](core.md)을 사용하세요.
+HTML 요소의 줄바꿈을 화면에 적용할 때는 `mountJuliya`을 사용합니다. DOM 어댑터가 요소의 폭과 글꼴을 측정하고, 코어 엔진으로 줄을 계산해 화면에 적용합니다. 요소 크기가 바뀌면 다시 계산합니다. 폭을 직접 측정하고 줄 데이터만 받으려면 [코어 엔진](core.md)을 사용하세요.
 
 ## 번들러 없는 정적 HTML
 
@@ -32,12 +32,12 @@ Vite 같은 빌드 도구를 사용한다면 패키지 이름으로 가져올 �
 ```
 
 ```ts
-import { mountKowrap } from '@oddmash/juliya/dom';
+import { mountJuliya } from '@oddmash/juliya/dom';
 
 const element = document.querySelector<HTMLElement>('#title');
 if (!element) throw new Error('Title not found');
 
-const controller = mountKowrap(element, {
+const controller = mountJuliya(element, {
   text: element.textContent ?? '',
 });
 ```
@@ -61,14 +61,14 @@ controller.update({ text: '文章を自然に読みやすく。', locale: 'ja' }
 ```
 
 ```ts
-const controller = mountKowrap(document.getElementById('rich')!, { inline: true });
+const controller = mountJuliya(document.getElementById('rich')!, { inline: true });
 ```
 
 `strong`, `em`, `span`, `a` 등 텍스트를 포함하는 중첩 인라인 요소의 실제 계산된 글꼴로 폭을 측정합니다. 기존 요소, 속성, 이벤트는 유지하고 필요한 위치에만 개행을 삽입합니다. `destroy()`로 추가한 개행을 제거합니다.
 
 ## 옵션
 
-`mountKowrap`은 요소와 옵션 객체가 필수입니다. 문자열 모드와 인라인 모드 중 하나를 선택하세요.
+`mountJuliya`은 요소와 옵션 객체가 필수입니다. 문자열 모드와 인라인 모드 중 하나를 선택하세요.
 
 | 옵션 | 필수 여부 | 기본값 | 설명 |
 | --- | --- | --- | --- |
@@ -79,7 +79,7 @@ const controller = mountKowrap(document.getElementById('rich')!, { inline: true 
 | `breakLongWords` | 선택 | `true` | 긴 어절 분리 |
 | `forcedBreaks` | 선택 | 없음 | 강제 경계 |
 
-`observeKowrap`은 문자열 모드 전용이므로 요소, `text`가 포함된 옵션, 레이아웃 콜백이 모두 필수입니다.
+`observeJuliya`은 문자열 모드 전용이므로 요소, `text`가 포함된 옵션, 레이아웃 콜백이 모두 필수입니다.
 
 ## 업데이트와 해제
 
@@ -112,12 +112,12 @@ controller.destroy();
 
 ## DOM을 직접 관리하지 않는 관찰 API
 
-Angular, Solid 또는 자체 렌더러에서는 `observeKowrap`으로 줄 데이터만 받을 수 있습니다. 이 함수는 요소의 자식을 수정하지 않습니다.
+Angular, Solid 또는 자체 렌더러에서는 `observeJuliya`으로 줄 데이터만 받을 수 있습니다. 이 함수는 요소의 자식을 수정하지 않습니다.
 
 ```ts
-import { observeKowrap } from '@oddmash/juliya/dom';
+import { observeJuliya } from '@oddmash/juliya/dom';
 
-const controller = observeKowrap(element, { text }, ({ lines, measured }) => {
+const controller = observeJuliya(element, { text }, ({ lines, measured }) => {
   renderMyLines(lines);
   console.log(measured);
 });
