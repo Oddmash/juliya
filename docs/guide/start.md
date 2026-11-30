@@ -45,7 +45,7 @@ const Heading = () => (
 | Vue 3 | `@oddmash/juliya/vue` | `juliyaDirective` |
 | Svelte | `@oddmash/juliya/svelte` | `juliya` |
 
-일반 HTML에서는 [CDN 예제](dom.md)처럼 `<script type="module">` 안에서 모듈 URL을 가져오면 npm 설치 없이 시작할 수 있습니다. 
+일반 HTML에서는 [CDN 예제](dom.md)처럼 `<script type="module">` 안에서 모듈 URL을 가져오면 npm 설치 없이 시작할 수 있습니다.
 
 ### 어떤 방식으로 적용할까요?
 

@@ -191,4 +191,3 @@ export default Page;
 ```
 
 `JuliyaSentenceText`는 브라우저 API나 React 훅을 필요로 하지 않습니다. 서버 전용 진입점은 클라이언트 Provider의 언어를 읽지 않으므로 한국어 이외의 언어는 `locale`을 명시하세요. 자세한 동작은 [SSR 문서](ssr.md)를 확인하세요.
-
