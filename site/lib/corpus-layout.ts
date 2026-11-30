@@ -43,6 +43,9 @@ const availableWidth = (element: HTMLElement) => {
 	return parent.clientWidth - Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight);
 };
 
+export const contrastWidthLimit = (native: HTMLElement, juliya: HTMLElement) =>
+	Math.min(availableWidth(native), availableWidth(juliya), corpusWidths.max);
+
 const createProbe = (element: HTMLElement, text: string) => {
 	const probe = element.cloneNode(false) as HTMLElement;
 	probe.removeAttribute("id");
@@ -55,7 +58,7 @@ const createProbe = (element: HTMLElement, text: string) => {
 };
 
 export const findContrastWidth = (native: HTMLElement, juliya: HTMLElement, text: string, locale: WrapLocale, preferred: number): number | undefined => {
-	const cap = Math.min(availableWidth(native), availableWidth(juliya), corpusWidths.max);
+	const cap = contrastWidthLimit(native, juliya);
 	const widths = Array.from({ length: Math.floor((cap - corpusWidths.min) / corpusWidths.step) + 1 }, (_, index) => corpusWidths.min + index * corpusWidths.step);
 	widths.sort((left, right) => Math.abs(left - preferred) - Math.abs(right - preferred));
 	if (!widths.length) return undefined;
@@ -68,7 +71,9 @@ export const findContrastWidth = (native: HTMLElement, juliya: HTMLElement, text
 		for (const width of widths) {
 			left.style.width = right.style.width = `${width}px`;
 			controller.refresh();
-			if (!sameLineStarts(renderedLineStarts(left), renderedLineStarts(right))) return width;
+			const leftStarts = renderedLineStarts(left);
+			const rightStarts = renderedLineStarts(right);
+			if (leftStarts.length && rightStarts.length && !sameLineStarts(leftStarts, rightStarts)) return width;
 		}
 		return undefined;
 	} finally {

@@ -384,3 +384,52 @@ test("agent-readable export rewrites prose links but preserves inline and fenced
   assert.ok(result.includes("    ```md\n    [Core](core.md)\n    ```"));
   assert.ok(result.endsWith("[DOM](https://oddmash.github.io/juliya/en/docs/dom/)"));
 });
+
+test("published guide links preserve indented code and rewrite heading and list prose", () => {
+  const source = [
+    "# [Core](core.md)",
+    "- [DOM](dom.md)",
+    "",
+    "    [DOM](dom.md)",
+    "",
+    "        [API](api.md)",
+    "",
+    "[Core](core.md)",
+    "",
+    "    [API](api.md)",
+    "    ```md",
+    "    [Core](core.md)",
+    "",
+    "[DOM](dom.md)",
+  ].join("\n");
+  const result = rewriteGuideLinks(source, (slug, hash) => "https://example.org/" + slug + "/" + hash);
+  assert.equal(result, [
+    "# [Core](https://example.org/core/)",
+    "- [DOM](https://example.org/dom/)",
+    "",
+    "    [DOM](https://example.org/dom/)",
+    "",
+    "        [API](api.md)",
+    "",
+    "[Core](https://example.org/core/)",
+    "",
+    "    [API](api.md)",
+    "    ```md",
+    "    [Core](core.md)",
+    "",
+    "[DOM](https://example.org/dom/)",
+  ].join("\n"));
+});
+
+test("escaped backticks do not hide published prose links", () => {
+  const source = [
+    "\\` [API](api.md) \\`",
+    "",
+    "`[API](api.md)`",
+    "",
+    "\\``[Core](core.md)`",
+    "",
+    "\\\\`[DOM](dom.md)`",
+  ].join("\n");
+  assert.equal(rewriteGuideLinks(source, slug => "https://example.org/" + slug + "/"), source.replace("[API](api.md)", "[API](https://example.org/api/)"));
+});
