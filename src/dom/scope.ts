@@ -128,8 +128,13 @@ export const mountJuliyaScope = (root: HTMLElement, initial: JuliyaConfig = {}, 
     }
   };
 
-  const schedule = () => {
-    if (pending || !active) return;
+  const schedule = (immediate = false) => {
+    if (!active) return;
+    if (pending) {
+      if (!immediate || pendingFrame === undefined) return;
+      view?.cancelAnimationFrame(pendingFrame);
+      pendingFrame = undefined;
+    }
     pending = true;
     const flush = () => {
       pendingFrame = undefined;
@@ -137,9 +142,22 @@ export const mountJuliyaScope = (root: HTMLElement, initial: JuliyaConfig = {}, 
       refresh();
     };
     // Coalesce mutations from independently scheduled paragraph layouts into one scan.
-    if (view?.requestAnimationFrame && root.ownerDocument.visibilityState !== "hidden") pendingFrame = view.requestAnimationFrame(flush);
+    if (!immediate && view?.requestAnimationFrame && root.ownerDocument.visibilityState !== "hidden") pendingFrame = view.requestAnimationFrame(flush);
     else queueMicrotask(flush);
   };
+
+  const belongsToMounted = (target: Node) => {
+    for (let element = target.nodeType === 1 ? target as HTMLElement : target.parentElement; element && root.contains(element); element = element.parentElement) {
+      if (mounted.has(element)) return true;
+    }
+    return false;
+  };
+  const isLayoutMutation = (record: MutationRecord) => {
+    if (record.type === "characterData" && !root.contains(record.target)) return true;
+    if (!belongsToMounted(record.target) || record.type === "attributes") return false;
+    return record.type === "characterData" || [...record.addedNodes, ...record.removedNodes].every(node => node.nodeType === 3 || (node.nodeType === 1 && (node as Element).matches("br[data-kowrap-break]")));
+  };
+  const onResize = () => schedule();
 
   const controller: JuliyaScopeController = {
     refresh: () => { refresh(); for (const item of mounted.values()) item.controller.refresh(); },
@@ -155,7 +173,7 @@ export const mountJuliyaScope = (root: HTMLElement, initial: JuliyaConfig = {}, 
       active = false;
       if (pendingFrame !== undefined) view?.cancelAnimationFrame(pendingFrame);
       observer?.disconnect();
-      view?.removeEventListener("resize", schedule);
+      view?.removeEventListener("resize", onResize);
       for (const element of mounted.keys()) detach(element, "destroyed");
       scopes.delete(root);
       closestScope(root.parentElement)?.refresh();
@@ -166,10 +184,10 @@ export const mountJuliyaScope = (root: HTMLElement, initial: JuliyaConfig = {}, 
   try {
     parent?.refresh();
     refresh();
-    view?.addEventListener("resize", schedule);
+    view?.addEventListener("resize", onResize);
     const Mutation = view?.MutationObserver;
     if (Mutation) {
-      observer = new Mutation(schedule);
+      observer = new Mutation(records => schedule(records.some(record => !isLayoutMutation(record))));
       observer.observe(root, { subtree: true, attributes: true, childList: true, characterData: true });
     }
   } catch (error) {
