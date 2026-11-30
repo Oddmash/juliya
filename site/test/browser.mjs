@@ -385,7 +385,12 @@ try {
 		await localized.locator(`.docs-sidebar a[href="${basePath}/${language}/docs/core/"]`).click();
 		await localized.waitForURL(`${origin}/${language}/docs/core/`);
 		assert.equal(await localized.evaluate(() => window.sharedCtaNavigation), true, "shared documentation links preserve client navigation");
-		assert.ok((await localized.locator(".docs-content code").textContent()).includes(`@oddmash/juliya/${language}`));
+		assert.ok((await localized.locator(".docs-content").textContent()).includes(`@oddmash/juliya/${language}`));
+		assert.ok(await localized.locator("#doc-content h2").count() > 1);
+		assert.ok(await localized.locator(".toc a").count() > 1);
+		assert.equal(await localized.locator(".docs-bottom a").count(), 2);
+		const tocLabel = { en: "On this page", ja: "このページの内容", zh: "本页内容" }[language];
+		await localized.getByRole("navigation", { name: tocLabel }).waitFor();
 		await localized.waitForLoadState("networkidle");
 		await localized.locator(".footer .brand").click();
 		await localized.waitForURL(`${origin}/${language}/`);
@@ -579,7 +584,7 @@ try {
 	// Separate entry points so a forced page unload cannot abort an active prefetch.
 	const docs = await openPage(desktop);
 	await docs.goto(`${origin}/docs/`);
-	await docs.locator("#doc-content h1[data-kowrap-prose]").waitFor({ state: "attached" });
+	await docs.locator("#doc-content h1[data-juliya-prose]").waitFor({ state: "attached" });
 	const installTabs = docs.getByRole("tablist", { name: "패키지 매니저" });
 	const docCopy = docs.locator("[data-package-tabs] [data-copy-target]");
 	await docs.evaluate(() => Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (value) => { window.copiedText = value; } } }));
@@ -850,7 +855,7 @@ try {
 	await inlineDocs.addInitScript(() => { window.ResizeObserver = undefined; });
 	await inlineDocs.goto(`${origin}/docs/inline/`);
 	if (engine.name() === "chromium") await inlineDocs.screenshot({ path: "test-results/renewal/guide-mobile.png", fullPage: true, animations: "disabled" });
-	const inlineProse = inlineDocs.locator("#doc-content > p[data-kowrap-prose]").first();
+	const inlineProse = inlineDocs.locator("#doc-content > p[data-juliya-prose]").first();
 	await inlineProse.locator("br[data-kowrap-break]").first().waitFor({ state: "attached" });
 	const [kowrapHeight, cssHeight, sameTypography] = await inlineProse.evaluate(async (paragraph) => {
 		await document.fonts.ready;
@@ -877,7 +882,7 @@ try {
 		const guide = await openPage(mobileViewport);
 		const response = await guide.goto(`${origin}/docs/${path}`);
 		assert.ok(response.ok(), `Guide loads: ${path}`);
-		await guide.locator("#doc-content h1[data-kowrap-prose]").waitFor();
+		await guide.locator("#doc-content h1[data-juliya-prose]").waitFor();
 		assert.equal(await guide.locator(".doc-code br[data-kowrap-break], .doc-table br[data-kowrap-break]").count(), 0);
 		await guide.evaluate(async () => {
 			await document.fonts.ready;

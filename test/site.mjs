@@ -139,14 +139,14 @@ test("all Markdown guides are prerendered and have base-path-safe navigation", (
 test("Markdown escapes raw HTML and disallowed URLs and generates headings and code", () => {
 	const result = renderMarkdown(
 		"# 시작\n\n## 사용법\n\n<script>alert(1)</script> [코어](core.md) [bad](javascript://alert)\n\n```ts\nconst value = '<tag>';\n```",
-		"/kowrap",
+		"/juliya",
 	);
 	assert.equal(result.title, "시작");
 	assert.deepEqual(result.headings, [
 		{ level: 2, text: "사용법", id: "사용법" },
 	]);
 	assert.match(result.html, /&lt;script&gt;/);
-	assert.match(result.html, /href="\/kowrap\/docs\/core\/"/);
+	assert.match(result.html, /href="\/juliya\/docs\/core\/"/);
 	assert.doesNotMatch(result.html, /href="javascript:/);
 	assert.match(result.html, /&lt;tag&gt;/);
 	assert.match(result.html, /data-copy-target="code-1"/);
@@ -264,4 +264,33 @@ test("agent-readable index points to exported public localized guides", () => {
   const configuration = readFileSync(new URL("../docs/guide/configuration.md", import.meta.url), "utf8").trim();
   assert.ok(full.includes(configuration));
   assert.ok(full.includes("juliyaScopeDirective") && full.includes("use:juliyaScope"));
+});
+
+
+test("localized documentation shares section anchors, navigation and content structure", () => {
+	const slugs = ["", "configuration/", "scope/", "react-scope/", "framework-scopes/", "diagnostics/", "performance/", "core/", "forced-breaks/", "inline/", "dom/", "react/", "vue/", "svelte/", "ssr/", "api/", "troubleshooting/"];
+	const content = html => html.slice(html.indexOf('id="doc-content"'), html.indexOf('class="docs-bottom"'));
+	const sections = html => [...content(html).matchAll(/<h([23]) id="([^"]+)"/g)].map(([, level, id]) => [level, id]);
+	for (const slug of slugs) {
+		const reference = read("docs/" + slug + "index.html");
+		const expected = sections(reference);
+		for (const prefix of ["", "en/", "ja/", "zh/"]) {
+			const path = prefix + "docs/" + slug + "index.html";
+			const html = read(path);
+			assert.ok(html.includes('id="doc-content"'), path);
+			assert.match(html, /om-docs-navigation/);
+			if (expected.length || prefix) assert.match(html, /om-table-of-contents/);
+			assert.match(html, /class="docs-bottom"/);
+			assert.match(html, /class="docs-breadcrumb"/);
+			assert.doesNotMatch(content(html), /@oddmash\/kowrap|Kowrap 0\.4\.0/i);
+			if (expected.length) assert.deepEqual(sections(html), expected, path);
+			if (!slug) {
+				assert.match(content(html), /data-package-tabs/);
+				assert.doesNotMatch(content(html), /https:\/\/oddmash\.github\.io\/juliya\/(?:en|ja|zh)\/docs\//);
+				assert.ok(content(html).includes(basePath + "/" + prefix + "docs/core/"));
+			}
+		}
+	}
+	const full = read("llms-full.txt");
+	for (const heading of ["## Installation", "## インストール", "## 安装"]) assert.ok(full.includes(heading));
 });

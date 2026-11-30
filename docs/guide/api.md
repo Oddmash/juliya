@@ -1,6 +1,6 @@
 # API 레퍼런스
 
-줄이야(Juliya)는 기존 Kowrap 0.4.0의 공개 API를 유지합니다. 코어의 `locale` 옵션은 `ko`, `en`, `ja`, `zh`, `zh-Hans`를 지원하며, `/ko`, `/en`, `/ja`, `/zh` 진입점으로도 선택할 수 있습니다. React의 `JuliyaProvider`로 공통 언어를 설정할 수 있고, `JuliyaText`, `useJuliya` 및 DOM·Vue·Svelte 옵션에는 개별 `locale`을 전달할 수 있습니다.
+코어의 `locale` 옵션은 `ko`, `en`, `ja`, `zh`, `zh-Hans`를 지원하며, `/ko`, `/en`, `/ja`, `/zh` 진입점으로도 선택할 수 있습니다. React의 `JuliyaProvider`로 공통 언어를 설정할 수 있고, `JuliyaText`, `useJuliya` 및 DOM·Vue·Svelte 옵션에는 개별 `locale`을 전달할 수 있습니다.
 
 줄이야는 필요한 환경의 진입점만 불러올 수 있도록 분리되어 있습니다. 공식 패키지 `@oddmash/juliya`는 아래 공개 API를 제공합니다.
 
@@ -76,9 +76,7 @@ interface JuliyaController {
 
 `useJuliya`는 `ref`, `lines`, `measured`, `forcedBreaks`, 결정된 `locale`, `setForcedBreaks`, `clearForcedBreaks`를 반환합니다. `locale`을 직접 생략하면 가장 가까운 `JuliyaProvider`의 언어를 사용하고, Provider가 없으면 `ko`로 동작합니다. 서버 전용 `JuliyaSentenceText`는 Provider를 읽지 않습니다.
 
-기존 `WrapText`, `useKowrap`, `SentenceText`와 `WrapTextProps`, `UseKowrapOptions`, `SentenceTextProps`는 동일한 API 및 타입의 별칭으로 유지됩니다.
-
-Provider와 컨텍스트를 사용하는 컴포넌트 및 훅은 모두 동일한 패키지명에서 import하세요. 두 npm 패키지를 함께 설치하면 Provider 컨텍스트가 서로 공유되지 않습니다.
+Provider와 컨텍스트를 사용하는 컴포넌트 및 훅은 모두 `@oddmash/juliya/react`에서 import하세요.
 
 ## Vue와 Svelte
 

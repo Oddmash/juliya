@@ -2,7 +2,7 @@
 
 모든 환경에서 같은 `juliya.json`을 가져오고 `parseConfig`로 검증합니다. 일반 HTML은 `mountJuliyaScope(root, config)`를 사용합니다.
 
-Vue 3:
+## Vue 3
 
 ```vue
 <script setup>
@@ -21,7 +21,7 @@ const config = parseConfig(rawConfig);
 
 디렉티브는 Vue의 업데이트 전에 이전 DOM 변형을 해제하고 업데이트 후 다시 적용합니다.
 
-Svelte:
+## Svelte
 
 ```svelte
 <script>
