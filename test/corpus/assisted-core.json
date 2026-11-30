@@ -1,0 +1,32 @@
+{
+  "candidate": "6060373b6a97c41eb33a71e03d12f72142d05711",
+  "coreBlobs": {
+    "src/core/boundaries.ts": "7b99cb06b6cc196ae95711d3a871542405a43e71",
+    "src/core/config.ts": "1f9a7834a21ffe63728c83bfd9fed0680fcf83e2",
+    "src/core/juliya.schema.json": "768d129d73cf016503018e4f5059e813cb985db7",
+    "src/core/layout.ts": "f89d55f5c436bba06865da3b448c43cdeba4207a",
+    "src/core/locales/create.ts": "f1c6d683c770245a3ecc74b283e7eae7bf050bed",
+    "src/core/locales/en.ts": "d8c113c0f8e28505c7021b9fbf18481865bf682a",
+    "src/core/locales/ja.ts": "2bbdab330c477c4737e0fe2d5121d187ee840652",
+    "src/core/locales/ko.ts": "6dc9f39a11c97fb989950ddc22eadd1ff480a550",
+    "src/core/locales/zh.ts": "66d038d204cabea6ace5c563f79b954395d27e68",
+    "src/core/scoring.ts": "7b9b49f7ca026062eed443f95d8ccffe697a4e77",
+    "src/core/segmentation.ts": "aa84381dfba0d95ef76dcb243282f842438a50d1",
+    "src/core/types.ts": "0ae992514d351f47ce4ea51f0f35b1af2369af7f",
+    "src/core/wrap.ts": "bf828b683d246adb26606ff24c911f9afd74e5f2"
+  },
+  "coreBuildBlobs": {
+    "dist/core/boundaries.js": "cddd4ee5177a7980a149f303fbfe87e72a3203a9",
+    "dist/core/config.js": "783cba578e7cdb0c50342cf650fdb58e74614378",
+    "dist/core/layout.js": "51ad4ede68a02f740200072233dccc79d3584ca7",
+    "dist/core/locales/create.js": "3727830cab9420846a146c556a6d0e465a0d64e0",
+    "dist/core/locales/en.js": "8015672a3cad35a4878d63a9fa6f9b64dfb961d8",
+    "dist/core/locales/ja.js": "2d0382a97595446e274e66ea3f9ff2fdd3e5f8a9",
+    "dist/core/locales/ko.js": "22ca668680dc25832186a30f33edd4ca53c2bcaa",
+    "dist/core/locales/zh.js": "e6505a410dfbb8e7291c8bdca3f4d43ba016fb03",
+    "dist/core/scoring.js": "aed13a46f1d550a1c1ed8512b9c8f61db46d5975",
+    "dist/core/segmentation.js": "4d0362886635fdca7e28cecf518ffc61974a1791",
+    "dist/core/types.js": "cb0ff5c3b541f646105198ee23ac0fc3d805023e",
+    "dist/core/wrap.js": "b0200fe894c00f6fe80953c4ed8217e6ea947ba2"
+  }
+}

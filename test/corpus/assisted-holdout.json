@@ -1,0 +1,650 @@
+{
+  "schemaVersion": 1,
+  "kind": "model-assisted",
+  "candidate": "6060373b6a97c41eb33a71e03d12f72142d05711",
+  "reviewedAt": "2026-11-30",
+  "reviewer": "chatgpt-assisted-audit",
+  "split": "holdout",
+  "records": [
+    {
+      "fixtureId": "en-alice",
+      "locale": "en",
+      "offset": 20,
+      "label": "minor-disruption",
+      "reason": "Verb and infinitival complement",
+      "context": "beginning |to get"
+    },
+    {
+      "fixtureId": "en-alice",
+      "locale": "en",
+      "offset": 32,
+      "label": "minor-disruption",
+      "reason": "Degree adverb and adjective",
+      "context": "very |tired"
+    },
+    {
+      "fixtureId": "en-alice",
+      "locale": "en",
+      "offset": 56,
+      "label": "major-disruption",
+      "reason": "Possessive and noun",
+      "context": "her |sister"
+    },
+    {
+      "fixtureId": "en-alice",
+      "locale": "en",
+      "offset": 76,
+      "label": "preferred",
+      "reason": "Coordinate clause boundary",
+      "context": "bank, |and"
+    },
+    {
+      "fixtureId": "en-dracula",
+      "locale": "en",
+      "offset": 15,
+      "label": "acceptable",
+      "reason": "Verb and proper-name object",
+      "context": "Left |Munich"
+    },
+    {
+      "fixtureId": "en-dracula",
+      "locale": "en",
+      "offset": 30,
+      "label": "major-disruption",
+      "reason": "Time and abbreviation",
+      "context": "at 8.35 |p.m."
+    },
+    {
+      "fixtureId": "en-dracula",
+      "locale": "en",
+      "offset": 47,
+      "label": "preferred",
+      "reason": "Participial clause boundary",
+      "context": "May, |arriving"
+    },
+    {
+      "fixtureId": "en-dracula",
+      "locale": "en",
+      "offset": 77,
+      "label": "minor-disruption",
+      "reason": "Attributive modifier and noun",
+      "context": "next |morning"
+    },
+    {
+      "fixtureId": "en-expectations",
+      "locale": "en",
+      "offset": 3,
+      "label": "major-disruption",
+      "reason": "Possessive and noun modifier",
+      "context": "my |infant"
+    },
+    {
+      "fixtureId": "en-expectations",
+      "locale": "en",
+      "offset": 10,
+      "label": "minor-disruption",
+      "reason": "Attributive adjective and noun",
+      "context": "infant |tongue"
+    },
+    {
+      "fixtureId": "en-expectations",
+      "locale": "en",
+      "offset": 23,
+      "label": "minor-disruption",
+      "reason": "Modal and main verb",
+      "context": "could |make"
+    },
+    {
+      "fixtureId": "en-expectations",
+      "locale": "en",
+      "offset": 74,
+      "label": "acceptable",
+      "reason": "Comparative complement boundary",
+      "context": "explicit |than"
+    },
+    {
+      "fixtureId": "en-moby-dick",
+      "locale": "en",
+      "offset": 5,
+      "label": "acceptable",
+      "reason": "Verb and short object",
+      "context": "Call |me"
+    },
+    {
+      "fixtureId": "en-moby-dick",
+      "locale": "en",
+      "offset": 17,
+      "label": "preferred",
+      "reason": "Sentence boundary",
+      "context": "Ishmael. |Some"
+    },
+    {
+      "fixtureId": "en-moby-dick",
+      "locale": "en",
+      "offset": 82,
+      "label": "major-disruption",
+      "reason": "Determiner and noun",
+      "context": "no |money"
+    },
+    {
+      "fixtureId": "en-moby-dick",
+      "locale": "en",
+      "offset": 101,
+      "label": "preferred",
+      "reason": "Coordinate clause boundary",
+      "context": "purse, |and"
+    },
+    {
+      "fixtureId": "en-tom-sawyer",
+      "locale": "en",
+      "offset": 13,
+      "label": "acceptable",
+      "reason": "Verb and adverb",
+      "context": "listened |intently"
+    },
+    {
+      "fixtureId": "en-tom-sawyer",
+      "locale": "en",
+      "offset": 23,
+      "label": "preferred",
+      "reason": "Coordinate clause boundary",
+      "context": "intently, |but"
+    },
+    {
+      "fixtureId": "en-tom-sawyer",
+      "locale": "en",
+      "offset": 40,
+      "label": "major-disruption",
+      "reason": "Determiner and noun",
+      "context": "no |answer"
+    },
+    {
+      "fixtureId": "en-tom-sawyer",
+      "locale": "en",
+      "offset": 48,
+      "label": "preferred",
+      "reason": "Sentence boundary",
+      "context": "answer. |She"
+    },
+    {
+      "fixtureId": "ja-maihime",
+      "locale": "ja",
+      "offset": 7,
+      "label": "major-disruption",
+      "reason": "Place name",
+      "context": "ブリンヂ|イシイ"
+    },
+    {
+      "fixtureId": "ja-maihime",
+      "locale": "ja",
+      "offset": 12,
+      "label": "minor-disruption",
+      "reason": "Noun and object particle",
+      "context": "港|を"
+    },
+    {
+      "fixtureId": "ja-maihime",
+      "locale": "ja",
+      "offset": 19,
+      "label": "preferred",
+      "reason": "Clause boundary",
+      "context": "より、|はや"
+    },
+    {
+      "fixtureId": "ja-maihime",
+      "locale": "ja",
+      "offset": 23,
+      "label": "minor-disruption",
+      "reason": "Numeral and counter",
+      "context": "二十|日"
+    },
+    {
+      "fixtureId": "ja-nose",
+      "locale": "ja",
+      "offset": 2,
+      "label": "major-disruption",
+      "reason": "Proper designation",
+      "context": "禅智|内供"
+    },
+    {
+      "fixtureId": "ja-nose",
+      "locale": "ja",
+      "offset": 6,
+      "label": "minor-disruption",
+      "reason": "Noun and quotative particle",
+      "context": "鼻|と"
+    },
+    {
+      "fixtureId": "ja-nose",
+      "locale": "ja",
+      "offset": 11,
+      "label": "preferred",
+      "reason": "Clause boundary",
+      "context": "云えば、|池"
+    },
+    {
+      "fixtureId": "ja-nose",
+      "locale": "ja",
+      "offset": 34,
+      "label": "major-disruption",
+      "reason": "Lexical unit",
+      "context": "上|唇"
+    },
+    {
+      "fixtureId": "ja-rashomon",
+      "locale": "ja",
+      "offset": 5,
+      "label": "major-disruption",
+      "reason": "Lexical unit",
+      "context": "暮|方"
+    },
+    {
+      "fixtureId": "ja-rashomon",
+      "locale": "ja",
+      "offset": 12,
+      "label": "preferred",
+      "reason": "Sentence boundary",
+      "context": "である。|一人"
+    },
+    {
+      "fixtureId": "ja-rashomon",
+      "locale": "ja",
+      "offset": 21,
+      "label": "major-disruption",
+      "reason": "Proper name",
+      "context": "羅生|門"
+    },
+    {
+      "fixtureId": "ja-rashomon",
+      "locale": "ja",
+      "offset": 28,
+      "label": "minor-disruption",
+      "reason": "Noun and object particle",
+      "context": "雨やみ|を"
+    },
+    {
+      "fixtureId": "ja-spider",
+      "locale": "ja",
+      "offset": 14,
+      "label": "major-disruption",
+      "reason": "Honorific proper designation",
+      "context": "御釈|迦様"
+    },
+    {
+      "fixtureId": "ja-spider",
+      "locale": "ja",
+      "offset": 18,
+      "label": "major-disruption",
+      "reason": "Lexical unit",
+      "context": "極|楽"
+    },
+    {
+      "fixtureId": "ja-spider",
+      "locale": "ja",
+      "offset": 27,
+      "label": "preferred",
+      "reason": "Phrase boundary",
+      "context": "ふちを、|独り"
+    },
+    {
+      "fixtureId": "ja-spider",
+      "locale": "ja",
+      "offset": 37,
+      "label": "minor-disruption",
+      "reason": "Honorific verbal construction",
+      "context": "御歩き|になって"
+    },
+    {
+      "fixtureId": "ja-toshishun",
+      "locale": "ja",
+      "offset": 4,
+      "label": "major-disruption",
+      "reason": "Lexical unit",
+      "context": "日|暮"
+    },
+    {
+      "fixtureId": "ja-toshishun",
+      "locale": "ja",
+      "offset": 13,
+      "label": "major-disruption",
+      "reason": "Place name",
+      "context": "洛|陽"
+    },
+    {
+      "fixtureId": "ja-toshishun",
+      "locale": "ja",
+      "offset": 22,
+      "label": "preferred",
+      "reason": "Phrase boundary",
+      "context": "下に、|ぼんやり"
+    },
+    {
+      "fixtureId": "ja-toshishun",
+      "locale": "ja",
+      "offset": 39,
+      "label": "minor-disruption",
+      "reason": "Noun and subject particle",
+      "context": "若者|が"
+    },
+    {
+      "fixtureId": "ko-bincheo",
+      "locale": "ko",
+      "offset": 5,
+      "label": "major-disruption",
+      "reason": "Inside an eojeol",
+      "context": "장|문을"
+    },
+    {
+      "fixtureId": "ko-bincheo",
+      "locale": "ko",
+      "offset": 24,
+      "label": "minor-disruption",
+      "reason": "Adverbial and direct predicate",
+      "context": "입안말로 |중얼거린다"
+    },
+    {
+      "fixtureId": "ko-bincheo",
+      "locale": "ko",
+      "offset": 51,
+      "label": "acceptable",
+      "reason": "Intervening location",
+      "context": "우두커니 |책상머리에"
+    },
+    {
+      "fixtureId": "ko-bincheo",
+      "locale": "ko",
+      "offset": 76,
+      "label": "minor-disruption",
+      "reason": "Main and auxiliary verb",
+      "context": "물어 |보았다"
+    },
+    {
+      "fixtureId": "ko-escape",
+      "locale": "ko",
+      "offset": 7,
+      "label": "minor-disruption",
+      "reason": "Numeral and counter",
+      "context": "수삼 |차"
+    },
+    {
+      "fixtureId": "ko-escape",
+      "locale": "ko",
+      "offset": 17,
+      "label": "minor-disruption",
+      "reason": "Adverbial and direct predicate",
+      "context": "반갑게 |받았다"
+    },
+    {
+      "fixtureId": "ko-escape",
+      "locale": "ko",
+      "offset": 22,
+      "label": "preferred",
+      "reason": "Sentence boundary",
+      "context": "받았다. |그러나"
+    },
+    {
+      "fixtureId": "ko-escape",
+      "locale": "ko",
+      "offset": 39,
+      "label": "minor-disruption",
+      "reason": "Predicate and negative auxiliary",
+      "context": "회답하지 |못하였다"
+    },
+    {
+      "fixtureId": "ko-hometown",
+      "locale": "ko",
+      "offset": 11,
+      "label": "major-disruption",
+      "reason": "Inside an eojeol",
+      "context": "올라|오는"
+    },
+    {
+      "fixtureId": "ko-hometown",
+      "locale": "ko",
+      "offset": 19,
+      "label": "acceptable",
+      "reason": "Locative argument and predicate",
+      "context": "차중에서 |생긴"
+    },
+    {
+      "fixtureId": "ko-hometown",
+      "locale": "ko",
+      "offset": 27,
+      "label": "preferred",
+      "reason": "Sentence boundary",
+      "context": "일이다. |나는"
+    },
+    {
+      "fixtureId": "ko-hometown",
+      "locale": "ko",
+      "offset": 49,
+      "label": "minor-disruption",
+      "reason": "Adverbial and direct predicate",
+      "context": "흥미있게 |바라보고"
+    },
+    {
+      "fixtureId": "ko-lucky-day",
+      "locale": "ko",
+      "offset": 5,
+      "label": "minor-disruption",
+      "reason": "Adverbial and direct predicate",
+      "context": "새침하게 |흐린"
+    },
+    {
+      "fixtureId": "ko-lucky-day",
+      "locale": "ko",
+      "offset": 16,
+      "label": "minor-disruption",
+      "reason": "Attributive construction",
+      "context": "올 |듯하더니"
+    },
+    {
+      "fixtureId": "ko-lucky-day",
+      "locale": "ko",
+      "offset": 27,
+      "label": "minor-disruption",
+      "reason": "Negative adverb and predicate",
+      "context": "아니 |오고"
+    },
+    {
+      "fixtureId": "ko-lucky-day",
+      "locale": "ko",
+      "offset": 44,
+      "label": "minor-disruption",
+      "reason": "Adverbial and direct predicate",
+      "context": "추적추적 |내리었다"
+    },
+    {
+      "fixtureId": "ko-society",
+      "locale": "ko",
+      "offset": 3,
+      "label": "minor-disruption",
+      "reason": "Attributive and dependent noun",
+      "context": "보일 |듯"
+    },
+    {
+      "fixtureId": "ko-society",
+      "locale": "ko",
+      "offset": 21,
+      "label": "minor-disruption",
+      "reason": "Compound nominal expression",
+      "context": "좁쌀 |낟"
+    },
+    {
+      "fixtureId": "ko-society",
+      "locale": "ko",
+      "offset": 34,
+      "label": "minor-disruption",
+      "reason": "Adverbial and direct predicate",
+      "context": "송송 |솟는다"
+    },
+    {
+      "fixtureId": "ko-society",
+      "locale": "ko",
+      "offset": 39,
+      "label": "preferred",
+      "reason": "Sentence boundary",
+      "context": "솟는다. |또"
+    },
+    {
+      "fixtureId": "zh-jinghua",
+      "locale": "zh",
+      "offset": 9,
+      "label": "major-disruption",
+      "reason": "Proper designation",
+      "context": "王|母"
+    },
+    {
+      "fixtureId": "zh-jinghua",
+      "locale": "zh",
+      "offset": 13,
+      "label": "major-disruption",
+      "reason": "Place name",
+      "context": "昆|仑"
+    },
+    {
+      "fixtureId": "zh-jinghua",
+      "locale": "zh",
+      "offset": 17,
+      "label": "preferred",
+      "reason": "Clause boundary",
+      "context": "之外，|海岛"
+    },
+    {
+      "fixtureId": "zh-jinghua",
+      "locale": "zh",
+      "offset": 23,
+      "label": "minor-disruption",
+      "reason": "Numeral-classifier and noun",
+      "context": "三座|名山"
+    },
+    {
+      "fixtureId": "zh-journey",
+      "locale": "zh",
+      "offset": 3,
+      "label": "major-disruption",
+      "reason": "Lexical unit",
+      "context": "天|地"
+    },
+    {
+      "fixtureId": "zh-journey",
+      "locale": "zh",
+      "offset": 11,
+      "label": "minor-disruption",
+      "reason": "Numerical expression",
+      "context": "十二万|九千"
+    },
+    {
+      "fixtureId": "zh-journey",
+      "locale": "zh",
+      "offset": 20,
+      "label": "preferred",
+      "reason": "Sentence boundary",
+      "context": "一元。|将"
+    },
+    {
+      "fixtureId": "zh-journey",
+      "locale": "zh",
+      "offset": 27,
+      "label": "minor-disruption",
+      "reason": "Numeral and counter",
+      "context": "十二|会"
+    },
+    {
+      "fixtureId": "zh-rulin",
+      "locale": "zh",
+      "offset": 2,
+      "label": "major-disruption",
+      "reason": "Proper name",
+      "context": "王|冕"
+    },
+    {
+      "fixtureId": "zh-rulin",
+      "locale": "zh",
+      "offset": 5,
+      "label": "acceptable",
+      "reason": "Subject and predicate",
+      "context": "天性|聪明"
+    },
+    {
+      "fixtureId": "zh-rulin",
+      "locale": "zh",
+      "offset": 14,
+      "label": "minor-disruption",
+      "reason": "Numeral and unit",
+      "context": "二十|岁"
+    },
+    {
+      "fixtureId": "zh-rulin",
+      "locale": "zh",
+      "offset": 16,
+      "label": "preferred",
+      "reason": "Clause boundary",
+      "context": "二十岁，|就"
+    },
+    {
+      "fixtureId": "zh-twenty-years",
+      "locale": "zh",
+      "offset": 5,
+      "label": "major-disruption",
+      "reason": "Lexical unit",
+      "context": "册|子"
+    },
+    {
+      "fixtureId": "zh-twenty-years",
+      "locale": "zh",
+      "offset": 11,
+      "label": "major-disruption",
+      "reason": "Lexical unit",
+      "context": "汉|子"
+    },
+    {
+      "fixtureId": "zh-twenty-years",
+      "locale": "zh",
+      "offset": 15,
+      "label": "preferred",
+      "reason": "Clause boundary",
+      "context": "之托，|要"
+    },
+    {
+      "fixtureId": "zh-twenty-years",
+      "locale": "zh",
+      "offset": 44,
+      "label": "preferred",
+      "reason": "Clause boundary",
+      "context": "办不到，|也"
+    },
+    {
+      "fixtureId": "zh-water",
+      "locale": "zh",
+      "offset": 12,
+      "label": "major-disruption",
+      "reason": "Temple name",
+      "context": "神|宗"
+    },
+    {
+      "fixtureId": "zh-water",
+      "locale": "zh",
+      "offset": 20,
+      "label": "major-disruption",
+      "reason": "Lexical unit",
+      "context": "名|儒"
+    },
+    {
+      "fixtureId": "zh-water",
+      "locale": "zh",
+      "offset": 22,
+      "label": "preferred",
+      "reason": "Clause boundary",
+      "context": "名儒，|姓"
+    },
+    {
+      "fixtureId": "zh-water",
+      "locale": "zh",
+      "offset": 32,
+      "label": "major-disruption",
+      "reason": "Honorific name",
+      "context": "康|节"
+    }
+  ]
+}
