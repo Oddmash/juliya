@@ -7,12 +7,13 @@ const output = new URL("../site/out/", import.meta.url);
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const read = (path) => readFileSync(new URL(path, output), "utf8");
 
-test("Next export includes actual native and kowrap examples and synchronized code", () => {
+test("Next export includes actual native and Juliya examples and synchronized code", () => {
 	const html = read("index.html");
 	assert.match(html, /id="native-preview"/);
 	assert.match(html, /id="kowrap-preview"/);
 	assert.doesNotMatch(html, /id="inline-preview"/);
-	assert.match(html, /class="text-link inline-guide-link"/);
+	assert.match(html, /class="integration-links"/);
+	assert.ok(html.includes(`${basePath}/docs/inline/`));
 	assert.match(html, /<section id="editor"/);
 	assert.match(html, /id="demo-width"/);
 	assert.match(html, /id="demo-text"/);
