@@ -64,8 +64,8 @@ export const observeInline = (element: HTMLElement, getOptions: () => InlineKowr
       onBreaks(breakOffsets(manualLines(readInline(element).text, options.forcedBreaks)));
       return;
     }
-    const { locale, strategy, breakLongWords, forcedBreaks } = options;
-    const signatureOf = ({ text, styled }: ReturnType<typeof readStyledRuns>) => JSON.stringify([text, layout.width, locale, strategy, breakLongWords, forcedBreaks, styled]);
+    const { locale, strategy, breakLongWords, forcedBreaks, protectInlineCode } = options;
+    const signatureOf = ({ text, styled }: ReturnType<typeof readStyledRuns>) => JSON.stringify([text, layout.width, locale, strategy, breakLongWords, forcedBreaks, protectInlineCode, styled]);
     const rendered = readStyledRuns(element);
     const signature = signatureOf(rendered);
     // Generated breaks can mask structural CSS changes during a viewport resize.
@@ -90,7 +90,19 @@ export const observeInline = (element: HTMLElement, getOptions: () => InlineKowr
       const right = Math.min(end, run.end);
       return left < right ? width + measures.get(run.key)!(text.slice(left, right)) : width;
     }, 0);
-    const offsets = breakOffsets(wrap(text, { ...options, ...layout, measureRange }));
+    let offsets = breakOffsets(wrap(text, { ...options, ...layout, measureRange }));
+    if (protectInlineCode) {
+      const ranges = new Map<Element, { start: number; end: number }>();
+      for (const run of readInline(element).runs) {
+        const code = run.node.parentElement?.closest("code");
+        if (!code || !element.contains(code)) continue;
+        const range = ranges.get(code);
+        if (range) range.end = run.end;
+        else ranges.set(code, { start: run.start, end: run.end });
+      }
+      // If the planner chose a protected boundary, retain native wrapping for this paragraph.
+      if (offsets.some(offset => [...ranges.values()].some(range => range.start < offset && offset <= range.end))) offsets = [];
+    }
     onBreaks(offsets);
     previous = { signature: readAuthorMarkup ? signatureOf(readStyledRuns(element)) : signature, authorSignature, measure: layout.measure, offsets };
   });

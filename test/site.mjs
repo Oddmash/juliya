@@ -200,7 +200,7 @@ test("sitemap lists every public localized route and only exported pages", () =>
 	const expected = ["comparison/"];
 	for (const prefix of ["", "en/", "ja/", "zh/"]) {
 		expected.push(prefix, prefix + "docs/", prefix + "corpus/");
-		for (const slug of ["core", "forced-breaks", "inline", "dom", "react", "vue", "svelte", "ssr", "api", "troubleshooting"]) {
+		for (const slug of ["configuration", "scope", "react-scope", "framework-scopes", "diagnostics", "performance", "core", "forced-breaks", "inline", "dom", "react", "vue", "svelte", "ssr", "api", "troubleshooting"]) {
 			expected.push(prefix + "docs/" + slug + "/");
 		}
 	}
@@ -230,4 +230,15 @@ test("localized literature showcase and corpus routes preserve source fixtures",
 		}
 		assert.ok(corpus.includes("https://creativecommons.org/licenses/by-sa/4.0/"));
 	}
+});
+
+test("localized landing introduces project configuration and links to exported guides", () => {
+  for (const prefix of ["", "en/", "ja/", "zh/"]) {
+    const landing = read(prefix + "index.html");
+    assert.match(landing, /id="configuration"/);
+    assert.ok(landing.includes("juliya.json"));
+    assert.ok(landing.includes(basePath + "/" + prefix + "docs/configuration/"));
+    const guide = read(prefix + "docs/configuration/index.html");
+    assert.ok(guide.includes("parseConfig") && guide.includes("JuliyaProvider"));
+  }
 });

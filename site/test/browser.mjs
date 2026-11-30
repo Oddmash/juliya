@@ -531,7 +531,7 @@ try {
 	await page.getByRole("tab", { name: "Vue", exact: true }).click();
 	assert.ok(
 		(await page.getByRole("tabpanel").textContent()).includes(
-			"kowrapDirective",
+			"juliyaDirective",
 		),
 	);
 	await page.getByRole("tab", { name: "Core", exact: true }).click();
@@ -545,7 +545,7 @@ try {
 	assert.equal(await page.evaluate(() => window.copiedText), coreSnippet);
 	assert.equal(await page.locator(".code-toolbar .copy-code").evaluate(button => document.activeElement === button), true);
 	assert.equal(await page.locator(".copy-toast-region .om-toast").count(), 1);
-	assert.ok(await page.locator(".code-body:visible").evaluate(body => parseFloat(getComputedStyle(body).paddingTop) <= 20), "code starts close to the toolbar");
+	assert.ok(await page.locator("#install .code-body:visible").evaluate(body => parseFloat(getComputedStyle(body).paddingTop) <= 20), "code starts close to the toolbar");
 	await page.locator(".copy-toast-region").getByRole("button", { name: "알림 닫기" }).click();
 	await page.locator(".copy-toast-region .om-toast").waitFor({ state: "hidden" });
 	await page.locator(".code-toolbar").getByRole("button", { name: "복사", exact: true }).waitFor();

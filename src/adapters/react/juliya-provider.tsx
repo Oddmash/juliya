@@ -10,7 +10,19 @@ export interface JuliyaProviderProps extends JuliyaDefaults {
   children: ReactNode;
 }
 
-const DefaultsContext = createContext<JuliyaDefaults>({});
+const DefaultsContext = createContext<JuliyaConfig>({});
+
+const mergeConfig = (inherited: JuliyaConfig, local: JuliyaConfig | undefined, overrides?: JuliyaDefaults): JuliyaConfig => ({
+  ...resolveJuliyaDefaults(inherited, local, overrides),
+  include: local?.include ?? inherited.include,
+  exclude: [...(inherited.exclude ?? []), ...(local?.exclude ?? [])],
+  rules: [...(inherited.rules ?? []), ...(local?.rules ?? [])],
+});
+
+export const useJuliyaConfig = (config?: JuliyaConfig) => {
+  const inherited = useContext(DefaultsContext);
+  return useMemo(() => mergeConfig(inherited, config && parseConfig(config)), [inherited, config]);
+};
 
 export const useJuliyaDefaults = (options: JuliyaDefaults = {}) => {
   const inherited = useContext(DefaultsContext);
@@ -19,6 +31,6 @@ export const useJuliyaDefaults = (options: JuliyaDefaults = {}) => {
 
 export const JuliyaProvider = ({ locale, strategy, breakLongWords, config, children }: JuliyaProviderProps) => {
   const inherited = useContext(DefaultsContext);
-  const resolved = useMemo(() => resolveJuliyaDefaults(inherited, config && parseConfig(config), { locale, strategy, breakLongWords }), [inherited, config, locale, strategy, breakLongWords]);
+  const resolved = useMemo(() => mergeConfig(inherited, config && parseConfig(config), { locale, strategy, breakLongWords }), [inherited, config, locale, strategy, breakLongWords]);
   return <DefaultsContext.Provider value={resolved}>{children}</DefaultsContext.Provider>;
 };

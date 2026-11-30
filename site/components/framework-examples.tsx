@@ -19,13 +19,13 @@ const examples = [
 		tab: "Vue",
 		label: "Vue 3",
 		doc: "vue",
-		code: `<script setup>\nimport { kowrapDirective as vKowrap } from '@oddmash/juliya/vue';\nconst text = ${JSON.stringify(specimenText)};\n</script>\n\n<template>\n  <p v-kowrap="{ text }"></p>\n</template>`,
+		code: `<script setup>\nimport { juliyaDirective as vJuliya } from '@oddmash/juliya/vue';\nconst text = ${JSON.stringify(specimenText)};\n</script>\n\n<template>\n  <p v-juliya="{ text }"></p>\n</template>`,
 	},
 	{
 		tab: "Svelte",
 		label: "Svelte 5",
 		doc: "svelte",
-		code: `<script>\n  import { kowrap } from '@oddmash/juliya/svelte';\n  let text = $state(${JSON.stringify(specimenText)});\n</script>\n\n<p use:kowrap={{ text }}></p>`,
+		code: `<script>\n  import { juliya } from '@oddmash/juliya/svelte';\n  let text = $state(${JSON.stringify(specimenText)});\n</script>\n\n<p use:juliya={{ text }}></p>`,
 	},
 	{
 		tab: "HTML",
@@ -59,7 +59,7 @@ export const FrameworkExamples = ({ locale = "ko" }: { locale?: SiteLocale }) =>
 		...example,
 		label: example.tab,
 		code: example.tab === "HTML"
-			? `import { mountKowrap } from '@oddmash/juliya/dom';\n\nconst title = document.getElementById('title');\nmountKowrap(title, { text: title.textContent, locale: '${engineLocale(locale)}' });`
+			? `import { mountJuliya } from '@oddmash/juliya/dom';\n\nconst title = document.getElementById('title');\nmountJuliya(title, { text: title.textContent, locale: '${engineLocale(locale)}' });`
 			: example.code.replaceAll(specimenText, samples[locale]).replace('<JuliyaProvider locale="ko">', `<JuliyaProvider locale="${engineLocale(locale)}">`).replace("{ text }", `{ text, locale: '${engineLocale(locale)}' }`).replace("{{ text }}", `{{ text, locale: '${engineLocale(locale)}' }}`).replace("  width: 280,", `  locale: '${engineLocale(locale)}',\n  width: 280,`),
 	}));
 	const selected = localized.find(example => example.tab === active) ?? localized[0];

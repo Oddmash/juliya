@@ -7,4 +7,4 @@ export type { KowrapController as JuliyaController, KowrapLayout as JuliyaLayout
 export { observeKowrap as observeJuliya } from "./observe.js";
 export { mountKowrap as mountJuliya } from "./render.js";
 export { mountJuliyaScope } from "./scope.js";
-export type { JuliyaScopeController } from "./scope.js";
+export type { JuliyaScopeController, JuliyaScopeDecision, JuliyaScopeDiagnostics } from "./scope.js";
