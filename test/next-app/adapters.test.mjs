@@ -245,3 +245,104 @@ test("scope teardown restores authored inline style priorities", () => {
     dom.window.close();
   }
 });
+
+test("CSS custom properties override selector rules and data attributes override CSS", async () => {
+  const dom = new JSDOM('<main><p data-juliya style="--juliya-break-long-words: false">LongTextWithoutSpaces</p></main>');
+  const root = dom.window.document.querySelector("main");
+  const paragraph = root.querySelector("p");
+  const scope = mountJuliyaScope(root, { breakLongWords: true });
+  try {
+    assert.equal(paragraph.style.overflowWrap, "normal");
+    paragraph.setAttribute("data-juliya-break-long-words", "true");
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.equal(paragraph.style.overflowWrap, "anywhere");
+    paragraph.removeAttribute("data-juliya-break-long-words");
+    paragraph.style.setProperty("--juliya-break-long-words", "invalid");
+    scope.refresh();
+    assert.equal(paragraph.style.overflowWrap, "anywhere");
+  } finally {
+    scope.destroy();
+    dom.window.close();
+  }
+});
+
+test("scope preserves inline code while mounting surrounding prose", () => {
+  const dom = new JSDOM('<article><p>한국어 문장 <code>identifier</code> 뒤에 자연스러운 문장이 있습니다.</p><pre><code><span>const</span> value = 1;\n  value;</code></pre></article>');
+  const root = dom.window.document.querySelector("article");
+  const p = root.querySelector("p");
+  const code = p.querySelector("code");
+  const original = root.innerHTML;
+  const codeHtml = code.innerHTML;
+  const block = root.querySelector("pre");
+  const blockHtml = block.outerHTML;
+  Object.defineProperty(dom.window.HTMLElement.prototype, "clientWidth", { get: () => 110 });
+  dom.window.HTMLCanvasElement.prototype.getContext = () => ({ font: "", measureText: value => ({ width: [...value].length * 10 }) });
+  const scope = mountJuliyaScope(root, { include: ["p", "code", "pre"] });
+  try {
+    assert.equal(p.style.whiteSpace, "pre-wrap");
+    assert.equal(code.innerHTML, codeHtml);
+    assert.equal(block.outerHTML, blockHtml);
+    assert.equal(p.querySelector("code"), code);
+  } finally {
+    scope.destroy();
+    assert.equal(root.innerHTML, original);
+    dom.window.close();
+  }
+});
+
+test("rendered documentation Markdown protects code examples and link identity", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { renderMarkdown } = await import("../../site/lib/markdown.mjs");
+  const markdown = readFileSync(new URL("../fixtures/markdown-scope.md", import.meta.url), "utf8");
+  const dom = new JSDOM(`<article>${renderMarkdown(markdown).html}</article>`);
+  const root = dom.window.document.querySelector("article");
+  const original = root.innerHTML;
+  const blocks = [...root.querySelectorAll("pre, code")].map(node => ({ node, html: node.outerHTML }));
+  const link = root.querySelector("a");
+  const text = root.textContent;
+  Object.defineProperty(dom.window.HTMLElement.prototype, "clientWidth", { get: () => 130 });
+  dom.window.HTMLCanvasElement.prototype.getContext = () => ({ font: "", measureText: value => ({ width: [...value].length * 10 }) });
+  const scope = mountJuliyaScope(root, { include: ["h1", "p", "li", "td", "th"] });
+  try {
+    assert.equal(root.textContent, text);
+    assert.equal(root.querySelector("a"), link);
+    assert.equal(root.querySelector("p").style.whiteSpace, "pre-wrap");
+    for (const { node, html } of blocks) assert.equal(node.outerHTML, html);
+    assert.ok(root.querySelector("ol") && root.querySelector("ul") && root.querySelector("table") && root.querySelector("blockquote"));
+  } finally {
+    scope.destroy();
+    assert.equal(root.innerHTML, original);
+    dom.window.close();
+  }
+});
+
+test("scope diagnostics report eligible and ignored elements only when requested", () => {
+  const dom = new JSDOM('<main><p data-juliya>Text</p><p data-juliya data-juliya-ignore>Skip</p></main>');
+  const root = dom.window.document.querySelector("main");
+  const observed = [];
+  const controller = mountJuliyaScope(root, {}, { onDecision: (_, event) => observed.push(event) });
+  try {
+    assert.ok(observed.some(event => event.status === "mounted"));
+    assert.ok(observed.some(event => event.status === "skipped" && event.reason === "excluded"));
+    assert.ok(observed.every(event => !("text" in event)));
+  } finally {
+    controller.destroy();
+    dom.window.close();
+  }
+});
+
+test("destroy during diagnostic callback stops the refresh and restores matching elements", () => {
+  const dom = new JSDOM('<main></main>');
+  const root = dom.window.document.querySelector("main");
+  const events = [];
+  const scope = mountJuliyaScope(root, { include: ["p"] }, { onDecision: (_, event) => {
+    events.push(event);
+    if (event.status === "mounted") scope.destroy();
+  } });
+  root.innerHTML = "<p>First</p><p>Second</p>";
+  scope.refresh();
+  assert.deepEqual([...root.querySelectorAll("p")].map(node => node.style.whiteSpace), ["", ""]);
+  assert.equal(events.filter(event => event.status === "mounted").length, 1);
+  assert.ok(events.some(event => event.status === "unmounted" && event.reason === "destroyed"));
+  dom.window.close();
+});

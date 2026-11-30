@@ -37,3 +37,35 @@ test("Svelte 5 action mounts and updates through a compiled component", async ()
     dom.window.close();
   }
 });
+
+test("Svelte scope action mounts and handles replaced owned HTML", async () => {
+  const dom = initDOM();
+  const { mount, unmount, flushSync } = await import("svelte");
+  const directory = await mkdtemp(join(process.cwd(), ".svelte-scope-"));
+  let instance;
+  try {
+    const source = `<script>
+      import { juliyaScope } from '@oddmash/juliya/svelte';
+      let html = $state('<p id="scope-text">한국어 문장입니다.</p>');
+      const config = { include: ['p'] };
+    </script>
+    <article use:juliyaScope={config}>{@html html}</article>
+    <button onclick={() => { html = '<p id="scope-text">새 문장입니다.</p>'; }}>변경</button>`;
+    const file = join(directory, "component.js");
+    await writeFile(file, compile(source, { generate: "client" }).js.code);
+    const { default: Component } = await import(pathToFileURL(file).href);
+    instance = mount(Component, { target: document.getElementById("root") });
+    flushSync();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.equal(document.getElementById("scope-text").style.whiteSpace, "pre-wrap");
+    document.querySelector("button").click();
+    flushSync();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.equal(document.getElementById("scope-text").textContent, "새 문장입니다.");
+    assert.equal(document.getElementById("scope-text").style.whiteSpace, "pre-wrap");
+  } finally {
+    if (instance) await unmount(instance);
+    await rm(directory, { recursive: true, force: true });
+    dom.window.close();
+  }
+});
