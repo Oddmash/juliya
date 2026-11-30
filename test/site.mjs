@@ -278,3 +278,16 @@ test("every landing follows the same product-to-integration flow and grouped nav
 		assert.ok(html.includes(`href="${basePath}/${prefix}docs/inline/"`) && html.includes(`href="${basePath}/${prefix}docs/dom/"`) && html.includes(`href="${basePath}/${prefix}docs/ssr/"`));
 	}
 });
+
+
+test("header documentation link declares the current page only at the localized index", () => {
+	for (const prefix of ["", "en/", "ja/", "zh/"]) {
+		const current = (route) => read(prefix + route).match(/<a\b[^>]*class="nav-docs-link"[^>]*>/)?.[0];
+		assert.match(current("docs/index.html") ?? "", /aria-current="page"/);
+		for (const route of ["index.html", "docs/inline/index.html"]) {
+			const link = current(route);
+			assert.ok(link, prefix + route);
+			assert.doesNotMatch(link, /aria-current="page"/);
+		}
+	}
+});

@@ -39,7 +39,7 @@ export const SiteNavigation = ({ items, locale, brand }: { items: Item[]; locale
 	return <SiteNav className="nav-links" aria-label={locale === "ko" ? "주 메뉴" : copy.docs}>
 		<div className="nav-primary">
 			{brand}
-			<Link className="nav-docs-link" href={`${prefix}/docs/`} aria-current={pathname.startsWith(`${prefix}/docs`) ? "page" : undefined}>{copy.docs}</Link>
+			<Link className="nav-docs-link" href={`${prefix}/docs/`} aria-current={pathname.replace(/\/$/, "") === `${prefix}/docs` ? "page" : undefined}>{copy.docs}</Link>
 		</div>
 		<div className="nav-search"><HeaderSearch items={locale === "ko" ? items : translatedGuides(locale)} locale={locale} /></div>
 		<div className="nav-actions">

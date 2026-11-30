@@ -264,6 +264,7 @@ const verifyHeaderGeometry = async (page) => {
 		const search = nav.querySelector(".header-search-trigger");
 		const picker = nav.querySelector(".language-select");
 		if (!primary?.contains(nav.querySelector(".nav-docs-link")) || !search || !picker) return false;
+		if (primary.scrollWidth > primary.clientWidth + 1 || nav.scrollWidth > nav.clientWidth + 1) return false;
 		const { left, right } = nav.getBoundingClientRect();
 		const searchBox = search.getBoundingClientRect();
 		const pickerBox = picker.getBoundingClientRect();
@@ -375,6 +376,11 @@ try {
 		assert.equal(await localized.locator("#hero-title").textContent(), "Juliya");
 		await verifyBrand(localized, language);
 		await verifyLandingGeometry(localized);
+		for (const width of [759, 760, 761, 899, 900, 901, 1039, 1040, 1041]) {
+			await localized.setViewportSize({ width, height: 900 });
+			await verifyHeaderGeometry(localized);
+		}
+		await localized.setViewportSize(desktop);
 		const verifyLanguage = async () => {
 			assert.equal(await localized.locator(".specimen-panels").getAttribute("lang"), language === "zh" ? "zh-Hans" : language);
 			const sample = await localized.locator(".specimen-applied .specimen-text").textContent();
@@ -398,10 +404,12 @@ try {
 		await localized.evaluate(() => { window.sharedCtaNavigation = true; });
 		await localized.locator(".hero-actions .button-primary").click();
 		await localized.waitForURL(`${origin}/${language}/docs/`);
+		await localized.locator('.nav-docs-link[aria-current="page"]').waitFor();
 		await verifyBrand(localized, language);
 		assert.equal(await localized.evaluate(() => window.sharedCtaNavigation), true, "shared CTA preserves client navigation");
 		await localized.locator(`.docs-sidebar a[href="${basePath}/${language}/docs/core/"]`).click();
 		await localized.waitForURL(`${origin}/${language}/docs/core/`);
+		assert.equal(await localized.locator(".nav-docs-link").getAttribute("aria-current"), null);
 		assert.equal(await localized.evaluate(() => window.sharedCtaNavigation), true, "shared documentation links preserve client navigation");
 		assert.ok((await localized.locator(".docs-content code").textContent()).includes(`@oddmash/juliya/${language}`));
 		await localized.waitForLoadState("networkidle");
@@ -475,6 +483,11 @@ try {
 	assert.equal(await page.getByRole("navigation", { name: "주 메뉴" }).getByRole("link", { name: "체험하기", exact: true }).count(), 0);
 	assert.ok(await page.locator(".landing-intro").evaluate(hero => hero.getBoundingClientRect().height >= innerHeight - 80), "desktop hero fills the first view");
 	await verifyLandingGeometry(page);
+	for (const width of [759, 760, 761, 899, 900, 901, 1039, 1040, 1041]) {
+		await page.setViewportSize({ width, height: 900 });
+		await verifyHeaderGeometry(page);
+	}
+	await page.setViewportSize(desktop);
 	assert.equal(await page.locator(".integration-links a").count(), 3);
 	assert.equal(await page.locator(".landing a[href$='/comparison/']").count(), 0);
 	assert.equal(await page.locator(".case-comparison").count(), 0);
