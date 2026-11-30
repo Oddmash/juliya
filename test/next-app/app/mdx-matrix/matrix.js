@@ -16,4 +16,3 @@ export const Matrix = ({ html, children }) => {
     <section id="interactive-mdx">{children}</section>
   </section>;
 };
-

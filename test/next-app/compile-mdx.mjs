@@ -38,4 +38,3 @@ assert.match(markdown, /data-footnote-ref/);
 assert.match(markdown, /code>const indented/);
 assert.match(mdx, /actual compiled MDX expression is 5/);
 await writeFile(new URL("owned.json", output), JSON.stringify({ html: markdown + mdx }));
-

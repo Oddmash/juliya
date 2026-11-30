@@ -20,7 +20,7 @@ A footnote reference[^matrix] should retain its destination and backlink.
 
 [^matrix]: A footnote with readable prose and a [guide link](#destination).
 
-First authored line.  
+First authored line.\
 Second authored line.
 
 ```ts
@@ -30,4 +30,3 @@ const value = 42;
 
     const indented = "preserve two spaces";
       console.log(indented);
-
