@@ -22,6 +22,12 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+      - name: Checkout pinned 0.4.4 comparison
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: 1f90a0aa60a05ce80d76b1346f08ced87b377763
+          path: .benchmark-baseline
+          persist-credentials: false
       - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
@@ -30,9 +36,13 @@ jobs:
           cache-dependency-path: |
             pnpm-lock.yaml
             test/next-app/pnpm-lock.yaml
+            .benchmark-baseline/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+      - name: Build pinned 0.4.4 comparison
+        run: pnpm --dir .benchmark-baseline install --frozen-lockfile && pnpm --dir .benchmark-baseline build
       - run: pnpm --dir test/next-app install --frozen-lockfile
       - run: pnpm --dir test/next-app test:scope-benchmark
         env:
           HOME: /root
+          JULIYA_BASELINE_DIST: ${{ github.workspace }}/.benchmark-baseline/dist
