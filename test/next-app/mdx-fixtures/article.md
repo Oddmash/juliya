@@ -1,6 +1,8 @@
 # Developer documentation
 
-Actual Markdown combines **bold *nested emphasis***, a [guide link](#destination), and `wrap` in a paragraph. It also discusses reliable typography across many screens and realistic documentation layouts.
+Actual Markdown combines **bold *nested emphasis*** and a [guide link](#destination) in a paragraph. It also discusses reliable typography across many screens and realistic documentation layouts.
+
+The `wrap` identifier in this second paragraph stays intact while the surrounding technical prose wraps.
 
 > 한국어 문장과 링크가 있는 문단도 원문과 문서 구조를 보존합니다.
 

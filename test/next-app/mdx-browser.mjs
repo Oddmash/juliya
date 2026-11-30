@@ -87,6 +87,10 @@ try {
     assert.ok(before.languages.includes("ko") && before.languages.includes("en") && before.languages.includes("ja") && before.languages.includes("zh-Hans"));
     assert.match(before.text, /actual compiled MDX expression is 5/);
     assert.equal(await plain.locator("#mdx-counter").textContent(), "Count: 0");
+    const tableWidth = await plain.locator("#owned-article table").evaluate(table => table.getBoundingClientRect().width);
+    await plain.setViewportSize({ width: 1200, height: 800 });
+    assert.equal((await plain.locator("#owned-article").evaluate(snapshot)).html, before.html);
+    assert.equal(await plain.locator("#owned-article br[data-kowrap-break]").count(), 0);
     await plain.locator("#other-route").click();
     await plain.waitForURL(origin + "/mdx-matrix/other");
     await plain.locator("#back-route").click();
@@ -102,10 +106,18 @@ try {
     const article = page.locator("#owned-article");
     const nested = article.locator("[data-kind=nested]");
     const safe = article.locator("[data-kind=safe]");
+    const markdown = article.locator("[data-source=markdown] > p").first();
     await nested.locator("br[data-kowrap-break]").first().waitFor({ state: "attached" });
+    await markdown.locator("br[data-kowrap-break]").first().waitFor({ state: "attached" });
     await settle(page);
     const narrow = await nested.locator("br[data-kowrap-break]").count();
     assert.ok(narrow > 0);
+    assert.match(await markdown.textContent(), /^Actual Markdown combines/);
+    assert.equal(await markdown.locator("strong em").textContent(), "nested emphasis");
+    assert.equal(await markdown.locator("a").getAttribute("href"), "#destination");
+    assert.ok(await markdown.locator("br[data-kowrap-break]").count() > 0, "compiled Markdown prose must wrap");
+    const table = await article.locator("table").evaluate(element => ({ width: element.getBoundingClientRect().width, overflow: element.scrollWidth - element.clientWidth }));
+    assert.ok(Math.abs(table.width - tableWidth) <= 1 && table.overflow <= 2, JSON.stringify(table));
     assertPreserved(before, await article.evaluate(snapshot));
     await assertFits(page);
     const inlineCodeWraps = [];
@@ -127,19 +139,37 @@ try {
     await page.waitForFunction(beforeCount => document.querySelectorAll("#owned-article [data-kind=nested] br[data-kowrap-break]").length !== beforeCount, beforeFont);
     await article.evaluate(element => element.style.removeProperty("font-size"));
     await settle(page);
-    const focus = await nested.locator("a").evaluate(async link => {
+    const beforeFocusResize = await nested.locator("br[data-kowrap-break]").count();
+    const selected = await nested.locator("a").evaluate(link => {
       const text = link.firstChild;
       link.focus();
       const selection = document.getSelection();
       selection.setBaseAndExtent(text, 0, text, 1);
-      const selected = selection.toString();
-      window.dispatchEvent(new Event("resize"));
-      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-      const preserved = document.activeElement === link && selection.toString() === selected && selection.anchorNode === text;
-      selection.removeAllRanges();
-      return { preserved, selected };
+      window.selectedMdxLink = link;
+      window.selectedMdxText = text;
+      return selection.toString();
     });
-    assert.ok(focus.preserved && focus.selected.length === 1);
+    await page.setViewportSize({ width: 1200, height: 800 });
+    await page.waitForFunction(beforeCount =>
+      document.querySelectorAll("#owned-article [data-kind=nested] br[data-kowrap-break]").length !== beforeCount,
+    beforeFocusResize);
+    const focus = await page.evaluate(expected => {
+      const selection = document.getSelection();
+      const preserved = document.activeElement === window.selectedMdxLink &&
+        selection.toString() === expected && selection.anchorNode === window.selectedMdxText;
+      selection.removeAllRanges();
+      return preserved;
+    }, selected);
+    assert.ok(focus && selected.length === 1, "focus and selection survive an actual break layout rewrite");
+    const copiedCode = await article.locator("pre code").evaluateAll(elements =>
+      elements.map(element => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return range.toString();
+      }));
+    assert.deepEqual(copiedCode, before.codeText, "native selection retains exact code copy text");
+    await page.setViewportSize({ width: 320, height: 800 });
+    await settle(page);
     await page.locator("#mdx-counter").click();
     assert.equal(await page.locator("#mdx-counter").textContent(), "Count: 1");
     await article.evaluate(root => { window.previousMdxArticle = root; });
@@ -179,11 +209,22 @@ try {
     const packedArticle = artifact.locator("#owned-article");
     const packedBefore = await packedArticle.evaluate(snapshot);
     assert.equal(packedBefore.html, before.html);
+    // The positive Markdown assertion below must distinguish the deliberately
+    // excluded fixture from a scope covering both rendered input formats.
+    await packedArticle.evaluate(async (root, cfg) => {
+      const { mountJuliyaScope } = await import("/__mdx-artifact/dom/index.js");
+      window.packedMdxScope = mountJuliyaScope(root, { ...cfg, exclude: ["[data-source=markdown]"] });
+    }, config);
+    await packedArticle.locator("[data-kind=nested] br[data-kowrap-break]").first().waitFor({ state: "attached" });
+    assert.equal(await packedArticle.locator("[data-source=markdown] br[data-kowrap-break]").count(), 0);
+    await artifact.evaluate(() => window.packedMdxScope.destroy());
+    assert.equal((await packedArticle.evaluate(snapshot)).html, packedBefore.html);
     await packedArticle.evaluate(async (root, cfg) => {
       const { mountJuliyaScope } = await import("/__mdx-artifact/dom/index.js");
       window.packedMdxScope = mountJuliyaScope(root, cfg);
     }, config);
     await packedArticle.locator("[data-kind=nested] br[data-kowrap-break]").first().waitFor({ state: "attached" });
+    await packedArticle.locator("[data-source=markdown] > p").first().locator("br[data-kowrap-break]").first().waitFor({ state: "attached" });
     assertPreserved(packedBefore, await packedArticle.evaluate(snapshot));
     await artifact.setViewportSize({ width: 1200, height: 800 });
     await settle(artifact);
