@@ -59,6 +59,12 @@ const runSample = async ({ count, mode, workload }) => {
   const verifyFits = () => paragraphs().every(node => node.scrollWidth <= node.clientWidth + 1);
   const checks = [];
   const check = phase => checks.push({ phase, textPreserved: verifyText(), fits: verifyFits() });
+  const breakPositions = paragraph => [...paragraph.querySelectorAll("br[data-kowrap-break]")].map(br => {
+    const range = document.createRange();
+    range.selectNodeContents(paragraph);
+    range.setEndBefore(br);
+    return range.toString().length;
+  });
 
   await document.fonts.ready;
   await frames();
@@ -179,7 +185,10 @@ const runSample = async ({ count, mode, workload }) => {
     phases.mount = delta(start);
     check("mount");
     const mountedResources = resources();
+    const initialBreaks = !long && mode === "scope" ? breakPositions(paragraphs()[0]) : null;
     await runPhase("resize", () => { root.style.width = "420px"; });
+    const resizedBreaks = initialBreaks ? breakPositions(paragraphs()[0]) : null;
+    const resizedWidth = root.style.width;
     const resizeMs = phases.resize.ms;
     const resizeScans = scopeScans;
     if (long) {
@@ -231,6 +240,27 @@ const runSample = async ({ count, mode, workload }) => {
     document.fonts.dispatchEvent(new Event("loadingdone"));
     await frames();
     const afterDestroy = delta(beforeIdle);
+    const observedPerformance = { longTasks, layoutShift };
+
+    let resizeReference = null;
+    if (initialBreaks) {
+      // A fresh scope at the new width is an independent correctness reference,
+      // deliberately outside both the timed phases and their cost counters.
+      const referenceRoot = document.createElement("article");
+      referenceRoot.style.width = resizedWidth;
+      referenceRoot.append(expectedParagraphs()[0].cloneNode(true));
+      document.body.append(referenceRoot);
+      const reference = mountJuliyaScope(referenceRoot, { include: ["p"], locale: "ko" });
+      try {
+        await frames();
+        resizeReference = { initial: initialBreaks, resized: resizedBreaks, fresh: breakPositions(referenceRoot.querySelector("p")) };
+      } finally {
+        reference.destroy();
+        referenceRoot.remove();
+      }
+      await frames();
+      Object.assign(resizeReference, resources());
+    }
 
     let remount = null;
     if (long) {
@@ -246,13 +276,13 @@ const runSample = async ({ count, mode, workload }) => {
       controllers.forEach(controller => controller.destroy());
       controllers = [];
       await frames();
-      remount = { measurements: fresh.measurements, canvasAllocations: fresh.canvasAllocations, reusedMeasurements: reused.measurements, ...resources(), restored: root.innerHTML === expected.innerHTML };
+      remount = { measurements: fresh.measurements, canvasAllocations: fresh.canvasAllocations, reusedMeasurements: reused.measurements, reusedCanvasAllocations: reused.canvasAllocations, ...resources(), restored: root.innerHTML === expected.innerHTML };
     }
     return {
-      mountMs, settleMs, resizeMs, disposeMs, ...measuredCounters, longTasks, layoutShift,
+      mountMs, settleMs, resizeMs, disposeMs, ...measuredCounters, ...observedPerformance,
       scopeScans: measuredScans, resizeScans, phases, checks, mountedResources, ...cleaned,
       heap: { before: heapBefore, mounted: heapMounted, destroyed: heapDestroyed },
-      afterDestroy, remount, restored, ...restoredMarkup,
+      afterDestroy, remount, resizeReference, restored, ...restoredMarkup,
       loadedFont: font?.status ?? null,
     };
   } finally {
@@ -266,6 +296,68 @@ const runSample = async ({ count, mode, workload }) => {
     CanvasRenderingContext2D.prototype.measureText = originalMeasure;
     window.ResizeObserver = NativeResizeObserver;
     window.MutationObserver = NativeMutationObserver;
+  }
+};
+
+
+const runMemoryCycles = async count => {
+  const { mountJuliyaScope } = await import("/dist/dom/index.js");
+  const frames = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  const sources = [
+    ["ko", "실제 화면 크기에 맞추어 문장이 자연스럽게 줄바꿈되는지 확인합니다. "],
+    ["en", "Readable technical documentation preserves the original words and inline markup while responding to measured width. "],
+    ["ja", "画面幅に合わせて自然な改行を測定し、元の文章とマークアップを維持します。 "],
+    ["zh", "根据实际页面宽度重新计算自然换行，同时保留原文和行内标记。 "],
+  ];
+  for (let cycle = 0; cycle < count; cycle++) {
+    const root = document.createElement("article");
+    for (let i = 0; i < 24; i++) {
+      const [locale, text] = sources[i % sources.length];
+      const paragraph = document.createElement("p");
+      paragraph.lang = locale;
+      paragraph.dataset.juliyaLocale = locale;
+      const emphasis = document.createElement("em");
+      emphasis.textContent = text;
+      paragraph.append(text.repeat(2), emphasis, text.repeat(2));
+      root.append(paragraph);
+    }
+    const original = root.innerHTML;
+    document.body.append(root);
+    const scope = mountJuliyaScope(root, { include: ["p"] });
+    await frames();
+    root.style.width = "420px";
+    await frames();
+    if (!root.querySelector("br[data-kowrap-break]")) throw new Error("Memory workload did not generate any breaks");
+    scope.destroy();
+    if (root.innerHTML !== original) throw new Error("Memory workload did not restore author markup");
+    root.remove();
+    await frames();
+  }
+};
+const collectChromiumMemory = async (page) => {
+  await page.goto(origin);
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    const snapshot = async () => {
+      await cdp.send("HeapProfiler.collectGarbage");
+      const heap = await cdp.send("Runtime.getHeapUsage");
+      const dom = await cdp.send("Memory.getDOMCounters");
+      return { ...heap, ...dom };
+    };
+    const warmupCycles = 3;
+    const measuredCycles = 10;
+    // Warm module and font caches before establishing the reference snapshot.
+    await page.evaluate(runMemoryCycles, warmupCycles);
+    const before = await snapshot();
+    await page.evaluate(runMemoryCycles, measuredCycles);
+    const after = await snapshot();
+    return {
+      browser: "chromium", warmupCycles, measuredCycles, before, after,
+      delta: Object.fromEntries(Object.entries(after).filter(([key, value]) => typeof value === "number" && typeof before[key] === "number").map(([key, value]) => [key, value - before[key]])),
+      note: "Explicit GC and Chromium CDP counters provide a bounded observation, not a universal retained-memory guarantee.",
+    };
+  } finally {
+    await cdp.detach();
   }
 };
 
@@ -290,6 +382,13 @@ const verifySample = (sample, mode, workload) => {
     // Leave double that observed budget for delivery-order differences, not O(n) scans.
     assert.ok(sample.resizeScans > 0 && (workload !== "short" || sample.resizeScans <= 8), JSON.stringify({ resizeScans: sample.resizeScans }));
   }
+  if (mode === "scope" && workload === "short") {
+    assert.ok(sample.phases.resize.measurements > 0);
+    assert.ok(sample.resizeReference.resized.length > 0);
+    assert.notDeepEqual(sample.resizeReference.resized, sample.resizeReference.initial, "The resize must change the generated break positions");
+    assert.deepEqual(sample.resizeReference.resized, sample.resizeReference.fresh, "Resize must match a fresh scope at the same width");
+    assertClean(sample.resizeReference);
+  }
   if (workload === "long-mixed") {
     assert.equal(sample.loadedFont, "loaded");
     assert.equal(sample.phases.unchangedRefresh.measurements, 0);
@@ -297,6 +396,7 @@ const verifySample = (sample, mode, workload) => {
     for (const phase of ["font", "style", "locale", "content"]) assert.ok(sample.phases[phase].measurements > 0, JSON.stringify({ mode, workload, phase, counters: sample.phases[phase] }));
     assert.ok(sample.remount.measurements > 0 && sample.remount.canvasAllocations > 0 && sample.remount.restored);
     assert.equal(sample.remount.reusedMeasurements, 0);
+    assert.equal(sample.remount.reusedCanvasAllocations, 0);
     assertClean(sample.remount);
   }
 };
@@ -309,6 +409,7 @@ const medianFields = (samples, keys) => Object.fromEntries(keys.map(key => [key,
 const results = [];
 const comparisons = [];
 const historicalComparisons = [];
+const memoryAudits = [];
 for (const name of names) {
   const engine = engines[name];
   if (!engine) throw new TypeError("Unknown browser: " + name);
@@ -364,8 +465,9 @@ for (const name of names) {
           heap: medianFields(samples.map(sample => sample.heap), ["before", "mounted", "destroyed"]),
           mountedResources: medianFields(samples.map(sample => sample.mountedResources), ["activeResizeObservers", "activeMutationObservers", "activeListeners"]),
           afterDestroy: medianFields(samples.map(sample => sample.afterDestroy), Object.keys(samples[0].afterDestroy)),
-          remount: samples[0].remount ? medianFields(samples.map(sample => sample.remount), ["measurements", "canvasAllocations", "reusedMeasurements", "activeResizeObservers", "activeMutationObservers", "activeListeners"]) : null,
+          remount: samples[0].remount ? medianFields(samples.map(sample => sample.remount), ["measurements", "canvasAllocations", "reusedMeasurements", "reusedCanvasAllocations", "activeResizeObservers", "activeMutationObservers", "activeListeners"]) : null,
           verifiedSamples: samples.length,
+          resizeReference: samples[0].resizeReference,
         });
       }
       if (historicalSamples.length) {
@@ -391,7 +493,7 @@ for (const name of names) {
       const measurementRatio = relative("measurements");
       // Previous 500-paragraph measurements showed equal Canvas measurements.
       // This deterministic budget permits 10% headroom but rejects repeated planning.
-      if (workload === "short") assert.ok(Number.isFinite(measurementRatio) && measurementRatio <= 1.1, JSON.stringify({ browser: name, count, measurementRatio }));
+      if (workload === "short") assert.ok(Number.isFinite(measurementRatio) && measurementRatio > 0 && measurementRatio <= 1.1, JSON.stringify({ browser: name, count, measurementRatio }));
       comparisons.push({
         browser: name, workload, count,
         resizeTimeRatio: ratio,
@@ -400,8 +502,9 @@ for (const name of names) {
         exceedsObservedTimeBudget: workload === "short" && count === 500 ? ratio > 2 : null,
       });
     }
+    if (name === "chromium") memoryAudits.push(await collectChromiumMemory(page));
   } finally {
     await browser.close();
   }
 }
-console.log(JSON.stringify({ results, comparisons, historicalComparisons, timingNote: "2x median paired resize time is an observational large-workload budget, not a wall-clock CI gate.", heapNote: "Heap values are optional nonstandard browser snapshots, not retained-heap or GC evidence." }, null, 2));
+console.log(JSON.stringify({ results, comparisons, historicalComparisons, memoryAudits, timingNote: "2x median paired resize time is an observational large-workload budget, not a wall-clock CI gate.", heapNote: "Heap values are optional nonstandard browser snapshots, not retained-heap or GC evidence." }, null, 2));
