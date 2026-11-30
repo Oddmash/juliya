@@ -163,7 +163,14 @@ const runSample = async ({ count, mode, workload }) => {
   const heapBefore = heap();
   let controllers = [];
   let font;
+  let fontLoading;
   try {
+    if (long) {
+      font = new FontFace("JuliyaBenchmark", "url(/benchmark-font.woff2)");
+      document.fonts.add(font);
+      fontLoading = font.load();
+      if (font.status !== "loading") throw new Error("The font fixture must remain pending until the font phase");
+    }
     const start = snapshot();
     controllers = mount();
     const mountMs = performance.now() - start.time;
@@ -178,9 +185,8 @@ const runSample = async ({ count, mode, workload }) => {
     if (long) {
       await runPhase("unchangedRefresh", () => controllers.forEach(controller => controller.refresh()));
       await runPhase("font", async () => {
-        font = new FontFace("JuliyaBenchmark", "url(/benchmark-font.woff2)");
-        document.fonts.add(font);
-        await font.load();
+        await window.releaseBenchmarkFont();
+        await fontLoading;
         await document.fonts.ready;
       });
       await runPhase("style", () => {
@@ -288,7 +294,7 @@ const verifySample = (sample, mode, workload) => {
     assert.equal(sample.loadedFont, "loaded");
     assert.equal(sample.phases.unchangedRefresh.measurements, 0);
     assert.equal(sample.phases.unchangedRefresh.canvasAllocations, 0);
-    for (const phase of ["font", "style", "locale", "content"]) assert.ok(sample.phases[phase].measurements > 0, phase);
+    for (const phase of ["font", "style", "locale", "content"]) assert.ok(sample.phases[phase].measurements > 0, JSON.stringify({ mode, workload, phase, counters: sample.phases[phase] }));
     assert.ok(sample.remount.measurements > 0 && sample.remount.canvasAllocations > 0 && sample.remount.restored);
     assert.equal(sample.remount.reusedMeasurements, 0);
     assertClean(sample.remount);
@@ -310,7 +316,13 @@ for (const name of names) {
   try {
     const page = await browser.newPage({ viewport: { width: 1100, height: 800 } });
     await page.route(origin + "/", route => route.fulfill({ contentType: "text/html; charset=utf-8", body: '<!doctype html><meta charset="utf-8"><style>article{width:700px} p{font:17px/1.8 sans-serif}.long p{font-family:JuliyaBenchmark,sans-serif}</style><article></article>' }));
-    await page.route(origin + "/benchmark-font.woff2", async route => route.fulfill({ contentType: "font/woff2", body: await readFile(new URL("../../site/app/fonts/geist-mono-ascii.woff2", import.meta.url)) }));
+    let releaseFont;
+    let fontGate = Promise.resolve();
+    await page.exposeFunction("releaseBenchmarkFont", () => releaseFont?.());
+    await page.route(origin + "/benchmark-font.woff2", async route => {
+      await fontGate;
+      await route.fulfill({ contentType: "font/woff2", body: await readFile(new URL("../../site/app/fonts/geist-mono-ascii.woff2", import.meta.url)) });
+    });
     await page.route(origin + "/dist/**", async route => {
       const path = new URL(route.request().url()).pathname.slice("/dist/".length);
       await route.fulfill({ contentType: "text/javascript", body: await readFile(new URL("../../dist/" + path, import.meta.url)) });
@@ -332,6 +344,7 @@ for (const name of names) {
           else modes.push("legacy");
         }
         for (const mode of modes) {
+          fontGate = workload === "long-mixed" ? new Promise(resolve => { releaseFont = resolve; }) : Promise.resolve();
           await page.goto(origin);
           const sample = await page.evaluate(runSample, { count, mode, workload });
           if (mode === "legacy") historicalSamples.push(sample);
