@@ -320,10 +320,45 @@ try {
 	const corpus = await openPage(desktop);
 	await corpus.emulateMedia({ reducedMotion: "reduce" });
 	await corpus.goto(origin + "/");
+	const corpusRenderedLines = () => corpus.locator("#corpus-native, #corpus-juliya").evaluateAll(nodes => nodes.map(element => {
+		const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+		const range = document.createRange();
+		const lines = [];
+		let lastTop = Number.NEGATIVE_INFINITY;
+		const lineHeight = parseFloat(getComputedStyle(element).lineHeight);
+		while (walker.nextNode()) {
+			const node = walker.currentNode;
+			for (const { index, segment } of new Intl.Segmenter(element.lang, { granularity: "grapheme" }).segment(node.textContent)) {
+				if (/^\s+$/u.test(segment)) continue;
+				range.setStart(node, index);
+				range.setEnd(node, index + segment.length);
+				const rect = range.getBoundingClientRect();
+				if (!rect.width || !rect.height) continue;
+				if (rect.top > lastTop + lineHeight / 2) {
+					lines.push(segment);
+					lastTop = rect.top;
+				} else {
+					lines[lines.length - 1] += segment;
+				}
+			}
+		}
+		return lines;
+	}));
+	await corpus.waitForFunction(() => document.querySelector("#corpus-juliya br") && document.querySelector("#corpus-layout-status")?.getAttribute("data-layout-match") === "different");
+	const defaultLines = await corpusRenderedLines();
+	assert.notDeepEqual(defaultLines[0], defaultLines[1], "the default literature example must visibly contrast line boundaries");
+	console.log(`corpus default Korean width: ${await corpus.locator('output[for="corpus-width"]').textContent()}; ${JSON.stringify(defaultLines)}`);
 	const corpusSelect = corpus.locator("#corpus-language");
-	await corpusSelect.press("Enter");
-	await corpus.getByRole("option", { name: "English", exact: true }).click();
-	await corpus.waitForFunction(() => document.querySelector("#corpus-native")?.lang === "en");
+	for (const [label, language] of [["日本語", "ja"], ["简体中文", "zh-Hans"], ["English", "en"]]) {
+		await corpusSelect.press("Enter");
+		await corpus.getByRole("option", { name: label, exact: true }).click();
+		await corpus.waitForFunction(language => document.querySelector("#corpus-native")?.lang === language && document.querySelector("#corpus-juliya")?.lang === language && document.querySelector("#corpus-layout-status")?.getAttribute("data-layout-match") !== "pending", language);
+		const localeLines = await corpusRenderedLines();
+		const mode = await corpus.locator("#corpus-layout-status").getAttribute("data-layout-match");
+		assert.equal(mode, JSON.stringify(localeLines[0]) === JSON.stringify(localeLines[1]) ? "same" : "different");
+		console.log(`corpus ${language} width: ${await corpus.locator('output[for="corpus-width"]').textContent()}; ${mode}`);
+	}
+
 	const slider = corpus.locator("#corpus-width");
 	const label = await corpus.locator('label[for="corpus-width"]').textContent();
 	assert.equal(await corpus.locator('label[for="corpus-width"] output').count(), 0);
@@ -335,6 +370,9 @@ try {
 	await corpus.waitForFunction(() => document.querySelector("#corpus-native")?.getBoundingClientRect().width === 160);
 	assert.equal(await corpus.locator("#corpus-native").textContent(), await corpus.locator("#corpus-juliya").textContent());
 	assert.ok(await corpus.locator("#corpus-juliya").evaluate(element => Math.abs(element.getBoundingClientRect().width - 160) <= 1));
+	await corpus.locator("#corpus-layout-status:not([data-layout-match=pending])").waitFor();
+	const sliderLines = await corpusRenderedLines();
+	assert.equal(await corpus.locator("#corpus-layout-status").getAttribute("data-layout-match"), JSON.stringify(sliderLines[0]) === JSON.stringify(sliderLines[1]) ? "same" : "different");
 	await corpus.locator("#corpus-showcase a[href$='/corpus/']").click();
 	await corpus.waitForURL(origin + "/corpus/");
 	assert.equal(await corpus.locator(".corpus-entry").count(), 48);
