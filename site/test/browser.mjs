@@ -779,9 +779,23 @@ try {
 		return observation.shifted && performance.now() - observation.lastScroll > 200 && bounds && bounds.top < innerHeight && bounds.bottom > 0;
 	}, canonicalTarget.target);
 	if (engine.name() === "chromium") assert.ok(await smoothAnchor.evaluate(() => window.anchorSmoothObservation.offscreen), "stale smooth destination displaced the heading before recovery");
-	// A different hash supersedes the pending canonical anchor, even before fonts settle.
-	await smoothAnchor.evaluate(() => { location.hash = "juliyatext"; });
-	await smoothAnchor.waitForFunction(targetInView, { alias: "juliyatext", target: "juliyatext" });
+	// A real canonical TOC link supersedes the pending anchor and recovers its own delayed layout shift.
+	await smoothAnchor.getByRole("navigation", { name: "이 문서의 내용" }).locator('a[href="#juliyatext"]').click();
+	await smoothAnchor.waitForFunction(() => location.hash === "#juliyatext");
+	const clickedTarget = { alias: "juliyatext", target: "juliyatext" };
+	await smoothAnchor.waitForFunction(targetInView, clickedTarget);
+	const clickedDisplacement = await smoothAnchor.evaluate(() => {
+		const heading = document.getElementById("juliyatext");
+		const oldScroll = scrollY;
+		const spacer = document.createElement("div");
+		spacer.id = "clicked-anchor-shift";
+		spacer.style.height = `${innerHeight * 2}px`;
+		heading.before(spacer);
+		window.scrollTo({ top: oldScroll, behavior: "instant" });
+		return heading.getBoundingClientRect().top;
+	});
+	assert.ok(clickedDisplacement >= desktop.height, "ordinary canonical link target is displaced after navigation");
+	await smoothAnchor.waitForFunction(targetInView, clickedTarget);
 	await smoothAnchor.evaluate(() => {
 		document.getElementById("smooth-anchor-shift").style.height = `${innerHeight * 2}px`;
 		window.releaseAnchorFonts();

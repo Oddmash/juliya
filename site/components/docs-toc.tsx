@@ -22,7 +22,8 @@ export const DocsToc = ({ headings, locale = "ko" }: { headings: Guide["headings
 		let alignmentTimeout: ReturnType<typeof setTimeout> | undefined;
 		let historyTimer: ReturnType<typeof setTimeout> | undefined;
 		let restoringHistory = false;
-		let pendingAnchor: { heading: HTMLHeadingElement; hash: string; fontsReady: boolean; force: boolean } | undefined;
+		let requestedHash: { value: string; at: number } | undefined;
+		let pendingAnchor: { heading: HTMLHeadingElement; hash: string; fontsReady: boolean; force: boolean; waitForScroll: boolean } | undefined;
 
 		const update = () => {
 			const atBottom = scrollY > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
@@ -48,7 +49,7 @@ export const DocsToc = ({ headings, locale = "ko" }: { headings: Guide["headings
 			clearTimeout(alignmentTimeout);
 		};
 		const scheduleAlignment = () => {
-			if (!pendingAnchor || alignmentFrame) return;
+			if (!pendingAnchor || alignmentFrame || (pendingAnchor.waitForScroll && scrolling)) return;
 			alignmentFrame = requestAnimationFrame(() => {
 				alignmentFrame = 0;
 				const anchor = pendingAnchor;
@@ -78,9 +79,21 @@ export const DocsToc = ({ headings, locale = "ko" }: { headings: Guide["headings
 				}
 			});
 		};
-		const beginAlignment = (heading: HTMLHeadingElement, force: boolean) => {
+		const deferScrollAlignment = () => {
+			scrolling = true;
+			clearTimeout(quietTimer);
+			clearTimeout(scrollSettleTimer);
+			// A target can be visible during a native animation that ends at stale geometry.
+			// Recheck once scrolling settles instead of fighting every animation frame.
+			scrollSettleTimer = setTimeout(() => {
+				scrolling = false;
+				if (pendingAnchor) pendingAnchor.waitForScroll = false;
+				scheduleAlignment();
+			}, 120);
+		};
+		const beginAlignment = (heading: HTMLHeadingElement, force: boolean, waitForScroll = false) => {
 			stopAlignment();
-			const anchor = { heading, hash: location.hash, fontsReady: false, force };
+			const anchor = { heading, hash: location.hash, fontsReady: false, force, waitForScroll };
 			pendingAnchor = anchor;
 			alignmentTimeout = setTimeout(() => {
 				if (pendingAnchor === anchor) {
@@ -88,7 +101,8 @@ export const DocsToc = ({ headings, locale = "ko" }: { headings: Guide["headings
 					schedule();
 				}
 			}, 4000);
-			scheduleAlignment();
+			if (waitForScroll) deferScrollAlignment();
+			else scheduleAlignment();
 			void Promise.resolve(document.fonts?.ready).then(() => {
 				if (pendingAnchor !== anchor) return;
 				anchor.fontsReady = true;
@@ -109,6 +123,8 @@ export const DocsToc = ({ headings, locale = "ko" }: { headings: Guide["headings
 		};
 		const syncHash = (initial = false) => {
 			stopAlignment();
+			const clickedFragment = requestedHash?.value === location.hash && performance.now() - requestedHash.at < 1500;
+			requestedHash = undefined;
 			const target = identifyHash();
 			if (!target) {
 				schedule();
@@ -116,11 +132,25 @@ export const DocsToc = ({ headings, locale = "ko" }: { headings: Guide["headings
 			}
 			setActiveId(target.heading.id);
 			const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
-			if (restoringHistory || (initial && navigation?.type === "back_forward")) return;
-			if (initial || target.alias) beginAlignment(target.heading, target.alias);
+			if ((restoringHistory && !clickedFragment) || (initial && navigation?.type === "back_forward")) return;
+			beginAlignment(target.heading, target.alias, !initial && !target.alias);
 		};
 		const cancelForInput = (event: Event) => {
-			if (!event.isTrusted || !pendingAnchor) return;
+			if (!event.isTrusted) return;
+			requestedHash = undefined;
+			// Some browsers emit popstate for a newly clicked fragment as well as traversal.
+			// Remember ordinary same-document link intent before the default navigation.
+			if (event.type === "click" && event instanceof MouseEvent && event.button === 0 &&
+				!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && !event.defaultPrevented) {
+				const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href]") : null;
+				if (link && (!link.target || link.target === "_self") && !link.hasAttribute("download")) {
+					if (link.origin === location.origin && link.pathname === location.pathname &&
+						link.search === location.search && link.hash) {
+						requestedHash = { value: link.hash, at: performance.now() };
+					}
+				}
+			}
+			if (!pendingAnchor) return;
 			stopAlignment();
 			schedule();
 		};
@@ -135,15 +165,7 @@ export const DocsToc = ({ headings, locale = "ko" }: { headings: Guide["headings
 		const onScroll = () => {
 			schedule();
 			if (!pendingAnchor) return;
-			scrolling = true;
-			clearTimeout(quietTimer);
-			clearTimeout(scrollSettleTimer);
-			// A target can be visible during a native animation that ends at stale geometry.
-			// Recheck once scrolling settles instead of fighting every animation frame.
-			scrollSettleTimer = setTimeout(() => {
-				scrolling = false;
-				scheduleAlignment();
-			}, 120);
+			deferScrollAlignment();
 		};
 		const onLayoutChange = () => {
 			schedule();
