@@ -76,7 +76,7 @@ interface JuliyaController {
 
 `useJuliya`는 `ref`, `lines`, `measured`, `forcedBreaks`, 결정된 `locale`, `setForcedBreaks`, `clearForcedBreaks`를 반환합니다. `locale`을 직접 생략하면 가장 가까운 `JuliyaProvider`의 언어를 사용하고, Provider가 없으면 `ko`로 동작합니다. 서버 전용 `JuliyaSentenceText`는 Provider를 읽지 않습니다.
 
-기존 `WrapText`, `useKowrap`, `SentenceText`와 `WrapTextProps`, `UseJuliyaOptions`, `SentenceTextProps`는 동일한 API 및 타입의 별칭으로 유지됩니다.
+기존 `WrapText`, `useKowrap`, `SentenceText`와 `WrapTextProps`, `UseKowrapOptions`, `SentenceTextProps`는 동일한 API 및 타입의 별칭으로 유지됩니다.
 
 Provider와 컨텍스트를 사용하는 컴포넌트 및 훅은 모두 동일한 패키지명에서 import하세요. 두 npm 패키지를 함께 설치하면 Provider 컨텍스트가 서로 공유되지 않습니다.
 
