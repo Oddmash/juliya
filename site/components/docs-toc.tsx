@@ -30,7 +30,14 @@ export const DocsToc = ({ headings, locale = "ko" }: { headings: Guide["headings
 			frame = requestAnimationFrame(update);
 		};
 		const syncHash = () => {
-			const heading = sections.find(({ id }) => `#${encodeURIComponent(id)}` === location.hash || `#${id}` === location.hash);
+			let heading = sections.find(({ id }) => `#${encodeURIComponent(id)}` === location.hash || `#${id}` === location.hash);
+			if (!heading && location.hash) {
+				try {
+					const alias = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+					const section = alias?.closest<HTMLHeadingElement>("h2[id], h3[id]");
+					if (section && sections.includes(section)) heading = section;
+				} catch { /* A malformed URL fragment is not a section. */ }
+			}
 			if (heading) setActiveId(heading.id);
 			else schedule();
 		};

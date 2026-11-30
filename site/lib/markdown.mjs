@@ -83,7 +83,7 @@ const slugOf = (value) =>
 		.trim()
 		.replace(/\s+/g, "-") || "section";
 
-export const renderMarkdown = (markdown, basePath = "", locale = "ko", sectionIds = []) => {
+export const renderMarkdown = (markdown, basePath = "", locale = "ko", sectionIds = [], sectionAliases = {}) => {
 	const labels = markdownLabels[locale] ?? markdownLabels.ko;
 	const lines = markdown.replace(/\r\n?/g, "\n").split("\n");
 	const headings = [];
@@ -116,8 +116,10 @@ export const renderMarkdown = (markdown, basePath = "", locale = "ko", sectionId
 			const id = (tocEntry ? sectionIds[headings.length] : undefined) ?? (count === 1 ? base : `${base}-${count}`);
 			if (level === 1 && title === "문서") title = text;
 			if (tocEntry) headings.push({ level, text, id });
+			const aliases = Object.hasOwn(sectionAliases, id) ? sectionAliases[id] : [];
+			const aliasMarkup = aliases.map(alias => `<span id="${escapeHtml(alias)}" aria-hidden="true"></span>`).join("");
 			blocks.push(
-				`<h${level} id="${escapeHtml(id)}"${tocEntry ? ' tabindex="-1"' : ""}>${inline(text, basePath)}</h${level}>`,
+				`<h${level} id="${escapeHtml(id)}"${tocEntry ? ' tabindex="-1"' : ""}>${aliasMarkup}${inline(text, basePath)}</h${level}>`,
 			);
 			index++;
 			continue;

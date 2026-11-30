@@ -582,6 +582,20 @@ try {
 		await rm(exampleDir, { recursive: true, force: true });
 	}
 	// Separate entry points so a forced page unload cannot abort an active prefetch.
+	const legacyAnchors = await openPage(desktop);
+	for (const [route, alias, target] of [
+		["docs/", "패키지-이름-전환", "어떤-진입점을-사용하나요"],
+		["docs/react/", "기존-api에서-이전하기", "juliyatext"],
+		["docs/react/", "wraptext", "juliyatext"],
+		["docs/react/", "usekowrap-사용법", "usejuliya-사용법"],
+	]) {
+		await legacyAnchors.goto(`${origin}/${route}#${encodeURIComponent(alias)}`);
+		await legacyAnchors.waitForFunction(({ alias, target }) => {
+			const heading = document.getElementById(alias)?.closest("h2[id], h3[id]");
+			return heading?.id === target && heading.getBoundingClientRect().top < innerHeight && heading.getBoundingClientRect().bottom > 0;
+		}, { alias, target });
+	}
+	await legacyAnchors.close();
 	const docs = await openPage(desktop);
 	await docs.goto(`${origin}/docs/`);
 	await docs.locator("#doc-content h1[data-juliya-prose]").waitFor({ state: "attached" });

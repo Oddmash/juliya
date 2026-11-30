@@ -283,6 +283,8 @@ test("localized documentation shares section anchors, navigation and content str
 			assert.match(html, /class="docs-bottom"/);
 			assert.match(html, /class="docs-breadcrumb"/);
 			assert.doesNotMatch(content(html), /@oddmash\/kowrap|Kowrap 0\.4\.0/i);
+			if (slug === "api/") assert.match(content(html), /useKowrap/);
+			else assert.doesNotMatch(content(html), /\buseKowrap\b/);
 			if (expected.length) assert.deepEqual(sections(html), expected, path);
 			if (!slug) {
 				assert.match(content(html), /data-package-tabs/);
@@ -293,4 +295,22 @@ test("localized documentation shares section anchors, navigation and content str
 	}
 	const full = read("llms-full.txt");
 	for (const heading of ["## Installation", "## インストール", "## 安装"]) assert.ok(full.includes(heading));
+});
+
+
+test("explicit section IDs remain attached to their topic when headings move and preserve former fragments", () => {
+	const aliases = { alpha: ["old-alpha"] };
+	const first = renderMarkdown("# Guide\n\n## Alpha\n\n## Beta", "", "en", ["alpha", "beta"], aliases);
+	const reordered = renderMarkdown("# Guide\n\n## Beta\n\n## Alpha", "", "en", ["beta", "alpha"], aliases);
+	for (const result of [first, reordered]) {
+		assert.match(result.html, /<h2 id="alpha" tabindex="-1"><span id="old-alpha" aria-hidden="true"><\/span>Alpha<\/h2>/);
+		assert.match(result.html, /<h2 id="beta" tabindex="-1">Beta<\/h2>/);
+	}
+	for (const prefix of ["", "en/", "ja/", "zh/"]) {
+		const start = read(prefix + "docs/index.html");
+		const react = read(prefix + "docs/react/index.html");
+		assert.match(start, /<h2 id="어떤-진입점을-사용하나요"[^>]*><span id="패키지-이름-전환"/);
+		assert.match(react, /<h2 id="juliyatext"[^>]*><span id="기존-api에서-이전하기"[^>]*><\/span><span id="wraptext"/);
+		assert.match(react, /<h2 id="usejuliya-사용법"[^>]*><span id="usekowrap-사용법"/);
+	}
 });
