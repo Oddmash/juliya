@@ -30,6 +30,7 @@ test("model-assisted audit rejects inconsistent context, split and duplicated of
     copy => { copy.records[0].context = "absent|text"; },
     copy => { copy.records[0].reason = ""; },
     copy => { copy.records.push(copy.records[0]); },
+    copy => { copy.records.shift(); },
     copy => { copy.records = copy.records.filter(item => item.fixtureId !== copy.records[0].fixtureId); },
   ]) {
     const copy = structuredClone(manifest);
