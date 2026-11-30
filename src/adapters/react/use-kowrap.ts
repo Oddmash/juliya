@@ -4,7 +4,7 @@ import { manualLines } from "../../core/segmentation.js";
 import type { KowrapOptions } from "../../dom/types.js";
 import type { TextTag } from "./types.js";
 import { useWrapLayout } from "./use-wrap-layout.js";
-import { useJuliyaLocale } from "./juliya-provider.js";
+import { useJuliyaDefaults } from "./juliya-provider.js";
 
 export interface UseKowrapOptions extends KowrapOptions {
   initialForcedBreaks?: readonly number[];
@@ -17,10 +17,10 @@ export interface UseKowrapOptions extends KowrapOptions {
 export type UseJuliyaOptions = UseKowrapOptions;
 
 export const useJuliya = ({
-  text, locale: explicitLocale, strategy = "balanced", breakLongWords = true, forcedBreaks: controlledBreaks,
+  text, locale: explicitLocale, strategy: explicitStrategy, breakLongWords: explicitBreakLongWords, forcedBreaks: controlledBreaks,
   initialForcedBreaks = [], onForcedBreaksChange, style, className, tag = "span",
 }: UseJuliyaOptions) => {
-  const locale = useJuliyaLocale(explicitLocale);
+  const { locale, strategy = "balanced", breakLongWords = true } = useJuliyaDefaults({ locale: explicitLocale, strategy: explicitStrategy, breakLongWords: explicitBreakLongWords });
   const [internal, setInternal] = useState({ text, breaks: initialForcedBreaks });
   const forcedBreaks = controlledBreaks ?? (internal.text === text ? internal.breaks : []);
   const layout = useWrapLayout({ text, locale, strategy, breakLongWords, forcedBreaks, style, className, tag });
