@@ -652,9 +652,7 @@ try {
 	}
 	await legacyAnchors.close();
 	// Hold font readiness to exercise the bounded initial-alignment period deterministically.
-	const anchorRecovery = await openPage(desktop);
-	await anchorRecovery.emulateMedia({ reducedMotion: "reduce" });
-	await anchorRecovery.addInitScript(() => {
+	const holdAnchorFonts = page => page.addInitScript(() => {
 		const actualFonts = document.fonts.ready;
 		const gate = new Promise(resolve => { window.releaseAnchorFonts = resolve; });
 		Object.defineProperty(document.fonts, "ready", {
@@ -662,6 +660,9 @@ try {
 			get: () => Promise.all([actualFonts, gate]).then(([fonts]) => fonts),
 		});
 	});
+	const anchorRecovery = await openPage(desktop);
+	await anchorRecovery.emulateMedia({ reducedMotion: "reduce" });
+	await holdAnchorFonts(anchorRecovery);
 	const recoveryTarget = { alias: "usekowrap-사용법", target: "usejuliya-사용법" };
 	await anchorRecovery.goto(`${origin}/docs/react/#${encodeURIComponent(recoveryTarget.alias)}`);
 	await anchorRecovery.locator("#doc-content h1[data-juliya-prose]").waitFor({ state: "attached" });
@@ -694,6 +695,78 @@ try {
 	assert.ok(await anchorRecovery.evaluate(() => scrollY <= 4), "user scroll is not undone by pending anchor alignment");
 	assert.equal(decodeURIComponent(new URL(anchorRecovery.url()).hash.slice(1)), recoveryTarget.alias);
 	await anchorRecovery.close();
+	// Reproduce a native smooth scroll whose target geometry changes while it is still visible.
+	const smoothAnchor = await openPage(desktop);
+	await smoothAnchor.emulateMedia({ reducedMotion: "no-preference" });
+	await holdAnchorFonts(smoothAnchor);
+	const canonicalTarget = { alias: "usejuliya-사용법", target: "usejuliya-사용법" };
+	await smoothAnchor.goto(`${origin}/docs/react/#${encodeURIComponent(canonicalTarget.alias)}`);
+	await smoothAnchor.locator("#doc-content h1[data-juliya-prose]").waitFor({ state: "attached" });
+	await smoothAnchor.waitForFunction(targetInView, canonicalTarget);
+	const smoothShift = await smoothAnchor.evaluate(async target => {
+		const heading = document.getElementById(target);
+		document.documentElement.style.overflowAnchor = "none";
+		const spacer = document.createElement("div");
+		spacer.id = "smooth-anchor-shift";
+		spacer.style.height = `${innerHeight}px`;
+		heading.before(spacer);
+		const margin = parseFloat(getComputedStyle(heading).scrollMarginTop) || 0;
+		const destination = scrollY + heading.getBoundingClientRect().top - margin;
+		window.scrollTo({ top: destination - innerHeight * 0.85, behavior: "instant" });
+		await new Promise(resolve => requestAnimationFrame(resolve));
+		const start = scrollY;
+		const observation = window.anchorSmoothObservation = { lastScroll: performance.now(), shifted: false, offscreen: false };
+		window.addEventListener("scroll", () => {
+			observation.lastScroll = performance.now();
+			const bounds = heading.getBoundingClientRect();
+			if (observation.shifted && (bounds.bottom <= 0 || bounds.top >= innerHeight)) observation.offscreen = true;
+		}, { passive: true });
+		window.scrollTo({ top: destination, behavior: "smooth" });
+		for (let frame = 0; frame < 20; frame++) {
+			await new Promise(resolve => requestAnimationFrame(resolve));
+			if (scrollY > start + 2) break;
+		}
+		const before = heading.getBoundingClientRect().top;
+		const shift = Math.max(0, before - 20);
+		spacer.style.height = `${innerHeight - shift}px`;
+		const after = heading.getBoundingClientRect().top;
+		observation.shifted = true;
+		observation.lastScroll = performance.now();
+		return { before, after, shift, started: scrollY > start + 2, viewport: innerHeight };
+	}, canonicalTarget.target);
+	assert.ok(smoothShift.started && smoothShift.before > 0 && smoothShift.before < smoothShift.viewport && smoothShift.after >= 0 && smoothShift.after < smoothShift.viewport && smoothShift.shift > smoothShift.viewport * 0.4, `heading stays visible through a real in-flight layout shift: ${JSON.stringify(smoothShift)}`);
+	await smoothAnchor.waitForFunction(target => {
+		const observation = window.anchorSmoothObservation;
+		const bounds = document.getElementById(target)?.getBoundingClientRect();
+		return observation.shifted && performance.now() - observation.lastScroll > 200 && bounds && bounds.top < innerHeight && bounds.bottom > 0;
+	}, canonicalTarget.target);
+	if (engine.name() === "chromium") assert.ok(await smoothAnchor.evaluate(() => window.anchorSmoothObservation.offscreen), "stale smooth destination displaced the heading before recovery");
+	// A different hash supersedes the pending canonical anchor, even before fonts settle.
+	await smoothAnchor.evaluate(() => { location.hash = "juliyatext"; });
+	await smoothAnchor.waitForFunction(targetInView, { alias: "juliyatext", target: "juliyatext" });
+	await smoothAnchor.evaluate(() => {
+		document.getElementById("smooth-anchor-shift").style.height = `${innerHeight * 2}px`;
+		window.releaseAnchorFonts();
+	});
+	await smoothAnchor.evaluate(async () => {
+		await document.fonts.ready;
+		await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+	});
+	await smoothAnchor.waitForTimeout(250);
+	assert.ok(await smoothAnchor.evaluate(targetInView, { alias: "juliyatext", target: "juliyatext" }), "new hash is not overridden by old anchor recovery");
+	// Back/forward restores the user's scroll position instead of re-aligning a stale fragment.
+	await smoothAnchor.emulateMedia({ reducedMotion: "reduce" });
+	await smoothAnchor.evaluate(() => { history.scrollRestoration = "auto"; });
+	await smoothAnchor.keyboard.press("End");
+	await smoothAnchor.waitForFunction(() => scrollY + innerHeight >= document.documentElement.scrollHeight - 4);
+	const savedScroll = await smoothAnchor.evaluate(() => scrollY);
+	await smoothAnchor.evaluate(() => { location.hash = "wraptext"; });
+	await smoothAnchor.waitForFunction(targetInView, { alias: "wraptext", target: "juliyatext" });
+	await smoothAnchor.goBack();
+	await smoothAnchor.waitForFunction(saved => location.hash === "#juliyatext" && Math.abs(scrollY - saved) <= 4, savedScroll);
+	await smoothAnchor.goForward();
+	await smoothAnchor.waitForFunction(targetInView, { alias: "wraptext", target: "juliyatext" });
+	await smoothAnchor.close();
 	const docs = await openPage(desktop);
 	await docs.goto(`${origin}/docs/`);
 	await docs.locator("#doc-content h1[data-juliya-prose]").waitFor({ state: "attached" });

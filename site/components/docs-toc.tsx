@@ -17,6 +17,8 @@ export const DocsToc = ({ headings, locale = "ko" }: { headings: Guide["headings
 		let frame = 0;
 		let alignmentFrame = 0;
 		let quietTimer: ReturnType<typeof setTimeout> | undefined;
+		let scrollSettleTimer: ReturnType<typeof setTimeout> | undefined;
+		let scrolling = false;
 		let alignmentTimeout: ReturnType<typeof setTimeout> | undefined;
 		let historyTimer: ReturnType<typeof setTimeout> | undefined;
 		let restoringHistory = false;
@@ -41,6 +43,8 @@ export const DocsToc = ({ headings, locale = "ko" }: { headings: Guide["headings
 			cancelAnimationFrame(alignmentFrame);
 			alignmentFrame = 0;
 			clearTimeout(quietTimer);
+			clearTimeout(scrollSettleTimer);
+			scrolling = false;
 			clearTimeout(alignmentTimeout);
 		};
 		const scheduleAlignment = () => {
@@ -63,7 +67,7 @@ export const DocsToc = ({ headings, locale = "ko" }: { headings: Guide["headings
 				}
 				anchor.force = false;
 				setActiveId(anchor.heading.id);
-				if (anchor.fontsReady) {
+				if (anchor.fontsReady && !scrolling) {
 					clearTimeout(quietTimer);
 					quietTimer = setTimeout(() => {
 						if (pendingAnchor === anchor) {
@@ -128,6 +132,19 @@ export const DocsToc = ({ headings, locale = "ko" }: { headings: Guide["headings
 			schedule();
 		};
 		const onHashChange = () => syncHash();
+		const onScroll = () => {
+			schedule();
+			if (!pendingAnchor) return;
+			scrolling = true;
+			clearTimeout(quietTimer);
+			clearTimeout(scrollSettleTimer);
+			// A target can be visible during a native animation that ends at stale geometry.
+			// Recheck once scrolling settles instead of fighting every animation frame.
+			scrollSettleTimer = setTimeout(() => {
+				scrolling = false;
+				scheduleAlignment();
+			}, 120);
+		};
 		const onLayoutChange = () => {
 			schedule();
 			scheduleAlignment();
@@ -136,7 +153,7 @@ export const DocsToc = ({ headings, locale = "ko" }: { headings: Guide["headings
 		const resize = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(onLayoutChange);
 		resize?.observe(content);
 		for (const event of inputEvents) window.addEventListener(event, cancelForInput, { capture: true, passive: true });
-		window.addEventListener("scroll", schedule, { passive: true });
+		window.addEventListener("scroll", onScroll, { passive: true });
 		window.addEventListener("resize", onLayoutChange);
 		window.addEventListener("hashchange", onHashChange);
 		window.addEventListener("popstate", onHistoryNavigation);
@@ -147,7 +164,7 @@ export const DocsToc = ({ headings, locale = "ko" }: { headings: Guide["headings
 			clearTimeout(historyTimer);
 			resize?.disconnect();
 			for (const event of inputEvents) window.removeEventListener(event, cancelForInput, true);
-			window.removeEventListener("scroll", schedule);
+			window.removeEventListener("scroll", onScroll);
 			window.removeEventListener("resize", onLayoutChange);
 			window.removeEventListener("hashchange", onHashChange);
 			window.removeEventListener("popstate", onHistoryNavigation);
