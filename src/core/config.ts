@@ -37,7 +37,7 @@ const selector = (value: unknown, path: string): string => {
 
 const selectors = (value: unknown, path: string): string[] => {
   if (!Array.isArray(value)) return fail(path, "expected an array of selectors");
-  return value.map((item, index) => selector(item, `${path}[${index}]`));
+  return Array.from(value, (item, index) => selector(item, `${path}[${index}]`));
 };
 
 const defaults = (value: Record<string, unknown>, path: string): JuliyaDefaults => {
@@ -69,7 +69,7 @@ export const parseConfig = (input: unknown): JuliyaConfig => {
   if (value.exclude !== undefined) result.exclude = selectors(value.exclude, "$.exclude");
   if (value.rules !== undefined) {
     if (!Array.isArray(value.rules)) return fail("$.rules", "expected an array");
-    result.rules = value.rules.map((item, index) => {
+    result.rules = Array.from(value.rules, (item, index) => {
       const path = `$.rules[${index}]`;
       const rule = record(item, path);
       checkKeys(rule, [...optionKeys, "selector"], path);

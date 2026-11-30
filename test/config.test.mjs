@@ -24,6 +24,13 @@ test("invalid config reports the exact path", () => {
   ]) assert.throws(() => parseConfig(input), error => error instanceof TypeError && error.message.includes(path));
 });
 
+test("missing array entries are rejected at their precise paths", () => {
+  for (const key of ["include", "exclude", "rules"]) {
+    const values = Array(1);
+    assert.throws(() => defineConfig({ [key]: values }), error => error instanceof TypeError && error.message.includes(`$.${key}[0]`));
+  }
+});
+
 test("published schema matches config options", () => {
   const schema = JSON.parse(readFileSync(new URL("../dist/juliya.schema.json", import.meta.url), "utf8"));
   for (const locale of schema.properties.locale.enum) assert.doesNotThrow(() => parseConfig({ locale }));
