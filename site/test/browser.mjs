@@ -621,19 +621,79 @@ try {
 	}
 	// Separate entry points so a forced page unload cannot abort an active prefetch.
 	const legacyAnchors = await openPage(desktop);
+	const targetInView = ({ alias, target }) => {
+		const heading = document.getElementById(alias)?.closest("h2[id], h3[id]");
+		return heading?.id === target && heading.getBoundingClientRect().top < innerHeight && heading.getBoundingClientRect().bottom > 0;
+	};
 	for (const [route, alias, target] of [
 		["docs/", "패키지-이름-전환", "어떤-진입점을-사용하나요"],
 		["docs/react/", "기존-api에서-이전하기", "juliyatext"],
 		["docs/react/", "wraptext", "juliyatext"],
 		["docs/react/", "usekowrap-사용법", "usejuliya-사용법"],
+		["docs/react/", "juliyatext", "juliyatext"],
 	]) {
 		await legacyAnchors.goto(`${origin}/${route}#${encodeURIComponent(alias)}`);
-		await legacyAnchors.waitForFunction(({ alias, target }) => {
-			const heading = document.getElementById(alias)?.closest("h2[id], h3[id]");
-			return heading?.id === target && heading.getBoundingClientRect().top < innerHeight && heading.getBoundingClientRect().bottom > 0;
-		}, { alias, target });
+		await legacyAnchors.locator("#doc-content h1[data-juliya-prose]").waitFor({ state: "attached" });
+		await legacyAnchors.evaluate(async () => {
+			await document.fonts.ready;
+			await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+		});
+		try {
+			await legacyAnchors.waitForFunction(targetInView, { alias, target });
+		} catch (error) {
+			const details = await legacyAnchors.evaluate(({ alias, target }) => {
+				const heading = document.getElementById(alias)?.closest("h2[id], h3[id]");
+				const bounds = heading?.getBoundingClientRect();
+				return { target, hash: location.hash, heading: heading?.id, top: bounds?.top, bottom: bounds?.bottom, scrollY, innerHeight, fonts: document.fonts.status };
+			}, { alias, target });
+			throw new Error(`Fragment ${route}#${alias} did not align: ${JSON.stringify(details)}`, { cause: error });
+		}
+		assert.equal(decodeURIComponent(new URL(legacyAnchors.url()).hash.slice(1)), alias);
 	}
 	await legacyAnchors.close();
+	// Hold font readiness to exercise the bounded initial-alignment period deterministically.
+	const anchorRecovery = await openPage(desktop);
+	await anchorRecovery.emulateMedia({ reducedMotion: "reduce" });
+	await anchorRecovery.addInitScript(() => {
+		const actualFonts = document.fonts.ready;
+		const gate = new Promise(resolve => { window.releaseAnchorFonts = resolve; });
+		Object.defineProperty(document.fonts, "ready", {
+			configurable: true,
+			get: () => Promise.all([actualFonts, gate]).then(([fonts]) => fonts),
+		});
+	});
+	const recoveryTarget = { alias: "usekowrap-사용법", target: "usejuliya-사용법" };
+	await anchorRecovery.goto(`${origin}/docs/react/#${encodeURIComponent(recoveryTarget.alias)}`);
+	await anchorRecovery.locator("#doc-content h1[data-juliya-prose]").waitFor({ state: "attached" });
+	await anchorRecovery.waitForFunction(targetInView, recoveryTarget);
+	const displacedTop = await anchorRecovery.evaluate(target => {
+		const heading = document.getElementById(target);
+		const oldScroll = scrollY;
+		document.documentElement.style.overflowAnchor = "none";
+		const spacer = document.createElement("div");
+		spacer.id = "anchor-layout-shift";
+		spacer.style.height = `${innerHeight * 2}px`;
+		heading.before(spacer);
+		window.scrollTo({ top: oldScroll, behavior: "instant" });
+		return heading.getBoundingClientRect().top;
+	}, recoveryTarget.target);
+	assert.ok(displacedTop >= desktop.height, "test displaces the requested heading before correction");
+	await anchorRecovery.waitForFunction(targetInView, recoveryTarget);
+	// A real keyboard interaction must cancel recovery, even if another layout/font change follows.
+	await anchorRecovery.keyboard.press("Home");
+	await anchorRecovery.waitForFunction(() => scrollY <= 4);
+	await anchorRecovery.evaluate(() => {
+		document.getElementById("anchor-layout-shift").style.height = `${innerHeight * 3}px`;
+		window.releaseAnchorFonts();
+	});
+	await anchorRecovery.evaluate(async () => {
+		await document.fonts.ready;
+		await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+	});
+	await anchorRecovery.waitForTimeout(250);
+	assert.ok(await anchorRecovery.evaluate(() => scrollY <= 4), "user scroll is not undone by pending anchor alignment");
+	assert.equal(decodeURIComponent(new URL(anchorRecovery.url()).hash.slice(1)), recoveryTarget.alias);
+	await anchorRecovery.close();
 	const docs = await openPage(desktop);
 	await docs.goto(`${origin}/docs/`);
 	await docs.locator("#doc-content h1[data-juliya-prose]").waitFor({ state: "attached" });
