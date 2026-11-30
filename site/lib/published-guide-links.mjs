@@ -26,15 +26,22 @@ export const rewriteGuideLinks = (markdown, resolve) => {
     prose = [];
   };
   for (const line of markdown.split("\n")) {
-    const marker = line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
+    const marker = line.match(/^([ \t]*)(`{3,}|~{3,})(.*)$/);
+    if (fence && fence.indent >= 4 && line.trim() && line.match(/^[ \t]*/)[0].length < fence.indent) fence = undefined;
     if (!fence && marker) {
       flush();
-      fence = marker[1];
+      fence = { indent: marker[1].length, delimiter: marker[2] };
       result.push(line);
     } else if (fence) {
       result.push(line);
-      if (marker && marker[1][0] === fence[0] && marker[1].length >= fence.length && !marker[2].trim()) fence = undefined;
-    } else prose.push(line);
+      if (marker && marker[2][0] === fence.delimiter[0] && marker[2].length >= fence.delimiter.length && !marker[3].trim()) fence = undefined;
+    } else if (!line.trim()) {
+      flush();
+      result.push(line);
+    } else {
+      if (/^[ \t]*(?:#{1,6}[ \t]+|(?:[-+*]|\d+[.)])[ \t]+)/.test(line)) flush();
+      prose.push(line);
+    }
   }
   flush();
   return result.join("\n");

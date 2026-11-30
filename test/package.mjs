@@ -60,6 +60,8 @@ test("the installed npm tarball runs the consumer matrix in an isolated director
         symlinkSync(realpathSync(fileURLToPath(new URL(`test/${fixture}/node_modules/${dependency}`, root))), join(modules, dependency), "junction");
       }
     }
+    writeFileSync(join(directory, "entrypoints.mjs"), `import assert from "node:assert/strict";\nconst entries = ${JSON.stringify(Object.keys(manifest.exports))};\nconst imported = new Map(await Promise.all(entries.map(async entry => [entry, await import(${JSON.stringify(manifest.name)} + entry.slice(1))])));\nfor (const locale of ["ko", "en", "ja", "zh"]) assert.equal(typeof imported.get("./" + locale).wrap, "function");\nassert.equal(imported.get("./browser").mountJuliya, imported.get("./dom").mountJuliya);\nassert.equal(imported.get("./react").WrapText, imported.get("./react").JuliyaText);\nassert.equal(imported.get("./react").useKowrap, imported.get("./react").useJuliya);\nassert.equal(imported.get("./react/server").SentenceText, imported.get("./react/server").JuliyaSentenceText);\n`);
+    run(process.execPath, ["entrypoints.mjs"]);
     for (const path of [
       "test/next-app/hydration.test.mjs", "test/next-app/adapters.test.mjs", "test/next-app/browser.mjs",
       "test/next-app/app/layout.js", "test/next-app/app/page.js", "test/next-app/app/dynamic",

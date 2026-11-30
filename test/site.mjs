@@ -357,6 +357,20 @@ test("agent-readable export rewrites prose links but preserves inline and fenced
     "~~~md",
     "[DOM](dom.md)",
     "~~~",
+    "",
+    "Paragraph with a lone `",
+    "",
+    "[Core](core.md)",
+    "",
+    "Another lone `",
+    "",
+    "10. Nested code",
+    "",
+    "    ```md",
+    "    [Core](core.md)",
+    "    ```",
+    "",
+    "[DOM](dom.md)",
   ].join("\n");
   const result = rewriteGuideLinks(source, (slug, hash) => "https://oddmash.github.io/juliya/en/docs/" + slug + "/" + hash);
   assert.ok(result.includes("[Core](https://oddmash.github.io/juliya/en/docs/core/#wrap)"));
@@ -366,4 +380,7 @@ test("agent-readable export rewrites prose links but preserves inline and fenced
   assert.ok(result.includes("[`Provider`](https://oddmash.github.io/juliya/en/docs/react/#juliyaprovider)"));
   assert.ok(result.includes("```md\n[Core](core.md)\n```"));
   assert.ok(result.includes("~~~md\n[DOM](dom.md)\n~~~"));
+  assert.ok(result.includes("Paragraph with a lone `\n\n[Core](https://oddmash.github.io/juliya/en/docs/core/)\n\nAnother lone `"));
+  assert.ok(result.includes("    ```md\n    [Core](core.md)\n    ```"));
+  assert.ok(result.endsWith("[DOM](https://oddmash.github.io/juliya/en/docs/dom/)"));
 });
