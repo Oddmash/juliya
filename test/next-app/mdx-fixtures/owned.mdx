@@ -1,0 +1,27 @@
+## Rendered MDX with explicit locale metadata
+
+<h3 id="destination">Destination for document links</h3>
+
+<p data-kind="nested" lang="en">A readable documentation paragraph includes <strong>nested <em>emphasis</em></strong> and a <a href="#destination">guide link</a> without sacrificing the original semantic markup. An additional sentence ensures the paragraph must wrap at a narrow viewport.</p>
+
+<p data-kind="safe" lang="en"><code>wrap</code> returns source ranges. This paragraph contains safe inline markup and long descriptive prose, so the engine can wrap it without splitting the code identifier or changing the source text.</p>
+
+<p lang="ko">실제 한국어 기술 문서의 줄바꿈은 원문과 강조 요소를 그대로 유지하고, 화면 폭이나 글꼴 변경에도 자연스럽게 동작합니다.</p>
+
+<p lang="ja">日本語の技術文書では読みやすい改行と元の文章、強調、リンクの構造を保ちながら画面幅に応じて計測します。</p>
+
+<p lang="zh-Hans">简体中文技术文档应保留原文和语义结构，并根据真实字体与容器宽度计算自然换行。</p>
+
+<p data-kind="oversize">A protected <code>extremelyLongIdentifierThatCannotFitIntoANarrowDocumentColumnByItself</code> may require native browser fallback rather than an inserted break inside code.</p>
+
+<p data-juliya-ignore="">This opted-out paragraph remains untouched even when the surrounding document wraps.</p>
+
+<p data-kind="unsupported">This paragraph contains a native <button type="button">control</button> and must be left entirely to the browser.</p>
+
+<p data-kind="expression" lang="en">An actual compiled MDX expression is {2 + 3}. The static owner retains its rendered value.</p>
+
+```ts
+const mdx = 5;
+  console.log(mdx);
+```
+
