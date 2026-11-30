@@ -8,13 +8,13 @@
 | --- | --- |
 | `@oddmash/juliya` | `wrap`, `splitLines`, `segmentSentences`, 코어 타입 |
 | `@oddmash/juliya/ko`, `/en`, `/ja`, `/zh` | 언어별 코어 진입점 |
-| `@oddmash/juliya/dom`, `@oddmash/juliya/browser` | `createCanvasMeasure`, `observeKowrap`, `mountKowrap` |
-| `@oddmash/juliya/react` | `JuliyaText`, `useJuliya`, `JuliyaProvider`, 기존 `WrapText`, `useKowrap` 별칭 |
-| `@oddmash/juliya/react/server` | `JuliyaSentenceText`, 기존 `SentenceText` 별칭, 클라이언트 실행 없는 서버 컴포넌트 |
-| `@oddmash/juliya/vue` | Vue 3 디렉티브 |
-| `@oddmash/juliya/svelte` | Svelte 액션 |
+| `@oddmash/juliya/dom`, `@oddmash/juliya/browser` | `createCanvasMeasure`, `observeJuliya`, `mountJuliya`, `mountJuliyaScope` |
+| `@oddmash/juliya/react` | `JuliyaText`, `useJuliya`, `JuliyaProvider`, `JuliyaScope`, `useJuliyaScope` |
+| `@oddmash/juliya/react/server` | `JuliyaSentenceText`, 클라이언트 실행 없는 서버 컴포넌트 |
+| `@oddmash/juliya/vue` | `juliyaDirective`, `juliyaScopeDirective` (Vue 3) |
+| `@oddmash/juliya/svelte` | `juliya`, `juliyaScope` |
 
-`@oddmash/juliya`는 기존 Kowrap 0.4.0과 같은 공개 진입점과 동일한 구현을 제공한다. 이후 발행은 Juliya로만 진행한다.
+공개 진입점은 `@oddmash/juliya`에서 제공한다. 기존 호환 별칭은 동일한 구현을 가리킨다.
 
 ## 내부 모듈
 
@@ -90,7 +90,7 @@ React 컨텍스트는 코어 및 DOM 계층에 의존성을 추가하지 않는�
 
 서버 컴포넌트는 문장 분리만 사용하며 Hook 또는 브라우저 모듈을 참조하지 않는다. 초기 클라이언트 렌더링은 SSR과 동일한 원문을 사용한다.
 
-HTML, Vue, Svelte는 공통 브라우저 컨트롤러를 사용한다. `observeKowrap`은 측정 및 줄 데이터만 전달하며 DOM을 소유하지 않는다. `mountKowrap`은 텍스트 전용 요소의 자식 렌더링을 소유하고 업데이트·해제와 스타일 복원까지 담당한다. 강제 경계는 코어에서 처리하므로 환경별로 결과가 달라지지 않는다.
+HTML, Vue, Svelte는 공통 브라우저 컨트롤러를 사용한다. `observeJuliya`은 측정 및 줄 데이터만 전달하며 DOM을 소유하지 않는다. `mountJuliya`은 텍스트 전용 요소의 자식 렌더링을 소유하고 업데이트·해제와 스타일 복원까지 담당한다. 강제 경계는 코어에서 처리하므로 환경별로 결과가 달라지지 않는다.
 
 일반 HTML은 별도 프레임워크 어댑터가 아니다. `dom/measure.ts`는 Canvas 측정, `dom/observe-element.ts`는 DOM 폭과 폰트 관찰, `dom/observe.ts`는 엔진 호출과 줄 데이터 전달, `dom/render.ts`는 DOM 출력과 해제를 담당한다. 실제 HTML 사용 예시는 `examples/html/`에 둔다.
 

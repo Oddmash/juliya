@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import type { ReactNode } from "react";
 import { HeaderSearch } from "./header-search";
 import { ButtonLink } from "@oddmash/ui/button";
 import type { ButtonLinkProps } from "@oddmash/ui/button";
@@ -10,7 +11,6 @@ import { SiteNav } from "@oddmash/ui/site-layout";
 import { PlatformLink, PlatformLinks } from "@oddmash/ui/platform-link";
 import { engineLocale, landingCopy, languageNames, languagePath, languages } from "../lib/locales";
 import type { SiteLocale } from "../lib/locales";
-import { translatedGuides } from "../lib/translated-guides";
 import { repositoryUrl } from "../lib/project";
 
 interface Item { slug: string; title: string; group: string; body: string; href: string }
@@ -25,7 +25,7 @@ export const SiteButtonLink = ({ href, onClick, ...props }: ButtonLinkProps) => 
 		}} />;
 };
 
-export const SiteNavigation = ({ items, locale }: { items: Item[]; locale: SiteLocale }) => {
+export const SiteNavigation = ({ items, locale, brand }: { items: Item[]; locale: SiteLocale; brand: ReactNode }) => {
 	const pathname = usePathname() ?? "/";
 	const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 	const copy = landingCopy[locale];
@@ -36,8 +36,12 @@ export const SiteNavigation = ({ items, locale }: { items: Item[]; locale: SiteL
 		return languagePath(next) + target;
 	};
 	return <SiteNav className="nav-links" aria-label={locale === "ko" ? "주 메뉴" : copy.docs}>
-		<HeaderSearch items={locale === "ko" ? items : translatedGuides(locale)} locale={locale} />
-		<Link href={`${prefix}/docs/`}>{copy.docs}</Link>
+		<div className="nav-primary">
+			{brand}
+			<Link className="nav-docs-link" href={`${prefix}/docs/`} aria-current={pathname.replace(/\/$/, "") === `${prefix}/docs` ? "page" : undefined}>{copy.docs}</Link>
+		</div>
+		<div className="nav-search"><HeaderSearch items={items} locale={locale} /></div>
+		<div className="nav-actions">
 		<LocalePicker
 			selectProps={{ className: "language-select" }}
 			label={{ ko: "언어", en: "Language", ja: "言語", zh: "语言" }[locale]}
@@ -49,5 +53,6 @@ export const SiteNavigation = ({ items, locale }: { items: Item[]; locale: SiteL
 			<PlatformLink platform="github" href={repositoryUrl} aria-label="GitHub" title="GitHub" target="_blank" rel="noopener noreferrer" />
 			<PlatformLink platform="npm" href="https://www.npmjs.com/package/@oddmash/juliya" aria-label="npm" title="npm" target="_blank" rel="noopener noreferrer" />
 		</PlatformLinks>
+		</div>
 	</SiteNav>;
 };

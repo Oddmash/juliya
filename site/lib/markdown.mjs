@@ -21,12 +21,19 @@ const highlightCode = (value, language) => {
 	return result + escapeHtml(value.slice(cursor));
 };
 
-const packageTabs = (content, id) => {
+const markdownLabels = {
+	ko: { copy: '복사', packages: '패키지 매니저', table: '표', required: '필수', conditional: '조건부 필수', optional: '선택' },
+	en: { copy: 'Copy', packages: 'Package manager', table: 'Table', required: 'Required', conditional: 'Conditional', optional: 'Optional' },
+	ja: { copy: 'コピー', packages: 'パッケージマネージャー', table: '表', required: '必須', conditional: '条件付き必須', optional: '任意' },
+	zh: { copy: '复制', packages: '包管理器', table: '表格', required: '必填', conditional: '条件必填', optional: '可选' },
+};
+
+const packageTabs = (content, id, labels) => {
 	const managers = ["npm", "pnpm", "yarn"];
 	if (content.length !== managers.length || managers.some((manager, i) => !content[i].startsWith(manager + " "))) return null;
 	const tabs = managers.map((manager, i) => `<button type="button" role="tab" id="${id}-${manager}-tab" aria-selected="${i === 0}" aria-controls="${id}-${manager}-panel" tabindex="${i === 0 ? 0 : -1}" data-package-tab data-package-code="${id}-${manager}">${manager === "yarn" ? "Yarn" : manager}</button>`).join("");
 	const panels = managers.map((manager, i) => `<div role="tabpanel" id="${id}-${manager}-panel" aria-labelledby="${id}-${manager}-tab" tabindex="0"${i === 0 ? "" : " hidden"}><pre class="om-code-block-content"><code id="${id}-${manager}">${escapeHtml(content[i])}</code></pre></div>`).join("");
-	return `<div class="doc-code om-code-block package-manager-code" data-package-tabs><div class="doc-code-head om-code-block-header"><div class="package-manager-tabs" role="tablist" aria-label="패키지 매니저">${tabs}</div><button type="button" class="om-button om-button--ghost om-button--sm" data-copy-target="${id}-npm">복사</button></div>${panels}</div>`;
+	return `<div class="doc-code om-code-block package-manager-code" data-package-tabs><div class="doc-code-head om-code-block-header"><div class="package-manager-tabs" role="tablist" aria-label="${labels.packages}">${tabs}</div><button type="button" class="om-button om-button--ghost om-button--sm" data-copy-target="${id}-npm">${labels.copy}</button></div>${panels}</div>`;
 };
 
 const safeLink = (href, basePath) => {
@@ -53,8 +60,8 @@ const inline = (value, basePath) => {
 	return output + escapeHtml(value.slice(cursor));
 };
 
-const tableCell = (value, basePath) => value === "필수" || value === "조건부 필수" || value === "선택"
-	? `<span class="doc-requirement${value === "선택" ? "" : " is-required"}">${value}</span>`
+const tableCell = (value, basePath, labels) => value === labels.required || value === labels.conditional || value === labels.optional
+	? `<span class="doc-requirement${value === labels.optional ? "" : " is-required"}">${value}</span>`
 	: inline(value, basePath);
 
 const heading = /^\s*(#{1,6})\s+(.+)$/;
@@ -76,7 +83,8 @@ const slugOf = (value) =>
 		.trim()
 		.replace(/\s+/g, "-") || "section";
 
-export const renderMarkdown = (markdown, basePath = "") => {
+export const renderMarkdown = (markdown, basePath = "", locale = "ko", sectionIds = [], sectionAliases = {}) => {
+	const labels = markdownLabels[locale] ?? markdownLabels.ko;
 	const lines = markdown.replace(/\r\n?/g, "\n").split("\n");
 	const headings = [];
 	const used = new Map();
@@ -104,12 +112,14 @@ export const renderMarkdown = (markdown, basePath = "") => {
 			const base = slugOf(text);
 			const count = (used.get(base) ?? 0) + 1;
 			used.set(base, count);
-			const id = count === 1 ? base : `${base}-${count}`;
-			if (level === 1 && title === "문서") title = text;
 			const tocEntry = level === 2 || level === 3;
+			const id = (tocEntry ? sectionIds[headings.length] : undefined) ?? (count === 1 ? base : `${base}-${count}`);
+			if (level === 1 && title === "문서") title = text;
 			if (tocEntry) headings.push({ level, text, id });
+			const aliases = Object.hasOwn(sectionAliases, id) ? sectionAliases[id] : [];
+			const aliasMarkup = aliases.map(alias => `<span id="${escapeHtml(alias)}" aria-hidden="true"></span>`).join("");
 			blocks.push(
-				`<h${level} id="${escapeHtml(id)}"${tocEntry ? ' tabindex="-1"' : ""}>${inline(text, basePath)}</h${level}>`,
+				`<h${level} id="${escapeHtml(id)}"${tocEntry ? ' tabindex="-1"' : ""}>${aliasMarkup}${inline(text, basePath)}</h${level}>`,
 			);
 			index++;
 			continue;
@@ -122,13 +132,13 @@ export const renderMarkdown = (markdown, basePath = "") => {
 				content.push(lines[index++]);
 			if (index < lines.length) index++;
 			const id = `code-${++codeIndex}`;
-			const packageGroup = code[1] === "package-managers" ? packageTabs(content, id) : null;
+			const packageGroup = code[1] === "package-managers" ? packageTabs(content, id, labels) : null;
 			if (packageGroup) {
 				blocks.push(packageGroup);
 				continue;
 			}
 			blocks.push(
-				`<div class="doc-code om-code-block"><div class="doc-code-head om-code-block-header"><span class="om-code-block-caption">${escapeHtml(code[1] || "text")}</span><button type="button" class="om-button om-button--ghost om-button--sm" data-copy-target="${id}">복사</button></div><pre class="om-code-block-content"><code id="${id}">${highlightCode(content.join("\n"), code[1])}</code></pre></div>`,
+				`<div class="doc-code om-code-block"><div class="doc-code-head om-code-block-header"><span class="om-code-block-caption">${escapeHtml(code[1] || "text")}</span><button type="button" class="om-button om-button--ghost om-button--sm" data-copy-target="${id}">${labels.copy}</button></div><pre class="om-code-block-content"><code id="${id}">${highlightCode(content.join("\n"), code[1])}</code></pre></div>`,
 			);
 			continue;
 		}
@@ -141,11 +151,11 @@ export const renderMarkdown = (markdown, basePath = "") => {
 			while (index < lines.length && tableRow.test(lines[index]))
 				rows.push(
 					`<tr>${cells(lines[index++])
-						.map((cell) => `<td>${tableCell(cell, basePath)}</td>`)
+						.map((cell) => `<td>${tableCell(cell, basePath, labels)}</td>`)
 						.join("")}</tr>`,
 				);
 			blocks.push(
-				`<div class="doc-table om-prose-scroll" tabindex="0" role="region" aria-label="표"><table><thead><tr>${header}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`,
+				`<div class="doc-table om-prose-scroll" tabindex="0" role="region" aria-label="${labels.table}"><table><thead><tr>${header}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`,
 			);
 			continue;
 		}

@@ -3,8 +3,11 @@
 import { useEffect, useState } from "react";
 import { TableOfContents } from "@oddmash/ui/docs-navigation";
 import type { Guide } from "../lib/guides";
+import type { SiteLocale } from "../lib/locales";
 
-export const DocsToc = ({ headings }: { headings: Guide["headings"] }) => {
+const tocLabels = { ko: "이 문서의 내용", en: "On this page", ja: "このページの内容", zh: "本页内容" };
+
+export const DocsToc = ({ headings, locale = "ko" }: { headings: Guide["headings"]; locale?: SiteLocale }) => {
 	const [activeId, setActiveId] = useState<string>();
 
 	useEffect(() => {
@@ -27,7 +30,14 @@ export const DocsToc = ({ headings }: { headings: Guide["headings"] }) => {
 			frame = requestAnimationFrame(update);
 		};
 		const syncHash = () => {
-			const heading = sections.find(({ id }) => `#${encodeURIComponent(id)}` === location.hash || `#${id}` === location.hash);
+			let heading = sections.find(({ id }) => `#${encodeURIComponent(id)}` === location.hash || `#${id}` === location.hash);
+			if (!heading && location.hash) {
+				try {
+					const alias = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+					const section = alias?.closest<HTMLHeadingElement>("h2[id], h3[id]");
+					if (section && sections.includes(section)) heading = section;
+				} catch { /* A malformed URL fragment is not a section. */ }
+			}
 			if (heading) setActiveId(heading.id);
 			else schedule();
 		};
@@ -47,7 +57,7 @@ export const DocsToc = ({ headings }: { headings: Guide["headings"] }) => {
 	}, [headings]);
 
 	const current = headings.find(({ id }) => id === activeId);
-	const label = "이 문서의 내용";
+	const label = tocLabels[locale];
 	return <TableOfContents className="toc" label={label} contentId="doc-content"
 		activeId={activeId ?? null} mobileLabel={current ? `${label} ${current.text}` : label}
 		headings={headings.map(({ id, text, level }) => ({ id, label: text, level }))}

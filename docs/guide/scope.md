@@ -2,6 +2,8 @@
 
 기존 HTML에서 줄바꿈 대상만 선택적으로 지정할 수 있습니다. 직접 소유하는 DOM 또는 Markdown에서 렌더링한 정적인 글에 적합합니다.
 
+## 마운트와 해제
+
 ```ts
 import { parseConfig } from '@oddmash/juliya';
 import { mountJuliyaScope } from '@oddmash/juliya/dom';
@@ -11,6 +13,8 @@ const scope = mountJuliyaScope(document.querySelector('article')!, parseConfig(c
 // 필요 시 scope.refresh(), scope.update(nextConfig)
 // 제거 시 scope.destroy()
 ```
+
+## 대상과 제외
 
 `include` 선택자 또는 `data-juliya` 속성으로 지정한 요소에만 적용합니다. `data-juliya-ignore`와 `exclude`를 사용해 제외할 수 있습니다. `data-juliya-locale`, `data-juliya-strategy`, `data-juliya-break-long-words`는 유효한 값일 때 선택자 규칙보다 우선합니다.
 

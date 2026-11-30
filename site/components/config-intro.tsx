@@ -17,10 +17,10 @@ export const ConfigIntro = ({ locale }: { locale: SiteLocale }) => {
   const json = JSON.stringify({ locale: lang, strategy: "balanced", breakLongWords: true, include: ["h1", ".article p"], exclude: ["pre"] }, null, 2);
   const usage = "import config from './juliya.json';\nimport { parseConfig } from '@oddmash/juliya';\nimport { JuliyaProvider } from '@oddmash/juliya/react';\n\n<JuliyaProvider config={parseConfig(config)}>\n  <App />\n</JuliyaProvider>";
   const scopeUsage = "import { mountJuliyaScope } from '@oddmash/juliya/dom';\nimport { parseConfig } from '@oddmash/juliya';\nimport config from './juliya.json';\n\nconst root = document.querySelector<HTMLElement>(\'.article\');\nconst scope = root ? mountJuliyaScope(root, parseConfig(config)) : undefined;\n// On teardown: scope?.destroy();";
-  return <section id="configuration" className="landing-install" aria-labelledby="configuration-title">
+  return <section id="configuration" className="landing-install landing-config" aria-labelledby="configuration-title">
     <div className="section-copy">
       <p className="section-label">juliya.json</p>
-      <h2 id="configuration-title">{text.title}</h2>
+      <h3 id="configuration-title">{text.title}</h3>
       <JuliyaText as="p" locale={lang}>{text.description}</JuliyaText>
       <Link className="text-link" href={languagePath(locale) + "/docs/configuration/"}>{text.guide}</Link>
     </div>

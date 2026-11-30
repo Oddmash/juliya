@@ -16,7 +16,7 @@ import { JuliyaText } from '@oddmash/juliya/react';
 
 ## Server Component 전용 API
 
-`JuliyaSentenceText`는 브라우저 측정 대신 문장 단위 CSS 줄바꿈을 사용합니다. 클라이언트 훅이나 Canvas가 필요하지 않습니다. 기존 `SentenceText`는 동일한 컴포넌트의 별칭입니다.
+`JuliyaSentenceText`는 브라우저 측정 대신 문장 단위 CSS 줄바꿈을 사용합니다. 클라이언트 훅이나 Canvas가 필요하지 않습니다.
 
 ```tsx
 import { JuliyaSentenceText } from '@oddmash/juliya/react/server';
@@ -53,7 +53,7 @@ Vue, Svelte 등의 서버 렌더링에서 자식 DOM을 직접 관리하려면 �
 
 1. 서버에서 `splitLines(text, forcedBreaks)`로 초기 줄 데이터 생성
 2. 템플릿에서 각 `text`와 `breakAfter`를 렌더링하고 소프트 줄 경계에는 br 요소 사용
-3. 클라이언트가 마운트된 뒤 같은 요소에 `observeKowrap` 연결
+3. 클라이언트가 마운트된 뒤 같은 요소에 `observeJuliya` 연결
 4. 관찰 결과를 상태에 반영하고 프레임워크가 줄 DOM을 업데이트
 5. 요소 제거 시 반환된 컨트롤러의 `destroy()` 호출
 

@@ -8,6 +8,7 @@ import { SiteHeader, SiteHeaderInner, SiteFooter, SiteNav } from "@oddmash/ui/si
 import { PlatformLink, PlatformLinks } from "@oddmash/ui/platform-link";
 import { CopyToastProvider } from "./copy-toast";
 import { getGuides, guideHref } from "../lib/guides";
+import { translatedGuides } from "../lib/translated-guides";
 import { repositoryUrl } from "../lib/project";
 import "@oddmash/ui/styles.css";
 import { engineLocale, type SiteLocale } from "../lib/locales";
@@ -52,6 +53,8 @@ const theme = {
 	"--danger": tokens.color.danger,
 	"--sans": tokens.font.sans,
 	"--mono": tokens.font.mono,
+	"--header-control-height": tokens.layout.headerControlHeight,
+	"--header-search-width": tokens.layout.headerSearchWidth,
 	"--radius-sm": tokens.radius.small,
 	"--radius-md": tokens.radius.medium,
 	"--radius-lg": tokens.radius.large,
@@ -73,8 +76,7 @@ export const SiteDocument = ({ children, locale }: { children: ReactNode; locale
 			</a>
 			<SiteHeader className="header">
 				<SiteHeaderInner className="nav container">
-					<SiteBrand locale={locale} version={manifest.version}><Logo /></SiteBrand>
-					<SiteNavigation locale={locale} items={getGuides().map(({ slug, title, group, body }) => ({ slug, title, group, body, href: guideHref(slug) }))} />
+					<SiteNavigation locale={locale} brand={<SiteBrand locale={locale} version={manifest.version}><Logo /></SiteBrand>} items={locale === "ko" ? getGuides().map(({ slug, title, group, body }) => ({ slug, title, group, body, href: guideHref(slug) })) : translatedGuides(locale).map(({ slug, title, group, markdown, href }) => ({ slug, title, group, body: markdown, href }))} />
 				</SiteHeaderInner>
 			</SiteHeader>
 			{children}
