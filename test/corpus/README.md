@@ -69,3 +69,7 @@ The development-only deterministic observations include a potential Korean prefe
 ## Expansion
 
 Add new rights-verified passages across genres and lengths with a stable source revision or edition and a distinct author-level split. For full-book stress tests, keep unneeded editions outside the npm package and use independently approved, pinned texts only. The seed includes short excerpts rather than entire novels; repetition and concatenation exercise longer paragraph batches but do not substitute for full-book quality assessment.
+
+## Independent annotation packet
+
+Generate an unlabeled packet with `node test/corpus/review-packet.mjs`. It includes every internal grapheme boundary expressed as UTF-16 offsets, the exact source text, and the existing split. It intentionally omits engine predictions and previous preference annotations. Reviewers should independently label boundaries as preferred, acceptable, minor-disruption, or major-disruption and record reasons for disputed boundaries. Keep reviewer identity and review date in the returned packet; reconcile disagreements before marking a fixture gold. Do not use holdout annotations for tuning. Generating this packet does not establish human-validated gold labels.
