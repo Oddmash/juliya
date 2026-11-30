@@ -12,7 +12,7 @@ export interface JuliyaScopeController {
 
 const hardExclusions = "pre,button,input,select,textarea,option,script,style,svg,math,[contenteditable]:not([contenteditable='false']),[data-juliya-ignore],[data-juliya-managed]";
 const blockDescendants = "address,article,aside,blockquote,div,dl,fieldset,figure,footer,form,h1,h2,h3,h4,h5,h6,header,hr,main,nav,ol,p,section,table,ul";
-const scopes = new WeakMap<HTMLElement, JuliyaScopeController>();
+const scopes = new Map<HTMLElement, JuliyaScopeController>();
 
 const closestScope = (element: HTMLElement | null) => {
   for (let current = element; current; current = current.parentElement) {
@@ -68,6 +68,7 @@ export const mountJuliyaScope = (root: HTMLElement, initial: JuliyaConfig = {}):
       const wanted = new Set(elements.filter(element =>
         element.namespaceURI === "http://www.w3.org/1999/xhtml" &&
         closestScope(element) === controller &&
+        ![...scopes.keys()].some(nested => nested !== root && element.contains(nested)) &&
         !element.closest(exclude + ",code") &&
         !element.querySelector(exclude + "," + blockDescendants) &&
         !isExplicitlyManaged(element) &&
@@ -120,7 +121,7 @@ export const mountJuliyaScope = (root: HTMLElement, initial: JuliyaConfig = {}):
       observer?.disconnect();
       for (const element of mounted.keys()) detach(element);
       scopes.delete(root);
-      parent?.refresh();
+      closestScope(root.parentElement)?.refresh();
     },
   };
 
