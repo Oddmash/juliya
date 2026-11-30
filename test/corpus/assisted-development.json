@@ -1,0 +1,906 @@
+{
+  "schemaVersion": 1,
+  "kind": "model-assisted",
+  "candidate": "6060373b6a97c41eb33a71e03d12f72142d05711",
+  "reviewedAt": "2026-11-30",
+  "reviewer": "chatgpt-assisted-audit",
+  "split": "development",
+  "records": [
+    {
+      "fixtureId": "en-frankenstein",
+      "locale": "en",
+      "offset": 4,
+      "label": "minor-disruption",
+      "reason": "Subject and finite auxiliary",
+      "context": "You |will"
+    },
+    {
+      "fixtureId": "en-frankenstein",
+      "locale": "en",
+      "offset": 9,
+      "label": "minor-disruption",
+      "reason": "Auxiliary and main verb",
+      "context": "will |rejoice"
+    },
+    {
+      "fixtureId": "en-frankenstein",
+      "locale": "en",
+      "offset": 81,
+      "label": "major-disruption",
+      "reason": "Article and noun",
+      "context": "an |enterprise"
+    },
+    {
+      "fixtureId": "en-frankenstein",
+      "locale": "en",
+      "offset": 92,
+      "label": "preferred",
+      "reason": "Start of relative clause",
+      "context": "enterprise |which"
+    },
+    {
+      "fixtureId": "en-jane-eyre",
+      "locale": "en",
+      "offset": 37,
+      "label": "major-disruption",
+      "reason": "Article and noun",
+      "context": "a |walk"
+    },
+    {
+      "fixtureId": "en-jane-eyre",
+      "locale": "en",
+      "offset": 52,
+      "label": "preferred",
+      "reason": "Sentence boundary",
+      "context": "day. |We"
+    },
+    {
+      "fixtureId": "en-jane-eyre",
+      "locale": "en",
+      "offset": 59,
+      "label": "minor-disruption",
+      "reason": "Auxiliary chain",
+      "context": "had |been"
+    },
+    {
+      "fixtureId": "en-jane-eyre",
+      "locale": "en",
+      "offset": 99,
+      "label": "minor-disruption",
+      "reason": "Attributive adjective and noun",
+      "context": "leafless |shrubbery"
+    },
+    {
+      "fixtureId": "en-modern-technical",
+      "locale": "en",
+      "offset": 9,
+      "label": "minor-disruption",
+      "reason": "Article and acronym",
+      "context": "the |API"
+    },
+    {
+      "fixtureId": "en-modern-technical",
+      "locale": "en",
+      "offset": 34,
+      "label": "preferred",
+      "reason": "Subordinate clause boundary",
+      "context": "delayed, |retain"
+    },
+    {
+      "fixtureId": "en-modern-technical",
+      "locale": "en",
+      "offset": 54,
+      "label": "minor-disruption",
+      "reason": "Attributive adjective and noun",
+      "context": "previous |data"
+    },
+    {
+      "fixtureId": "en-modern-technical",
+      "locale": "en",
+      "offset": 91,
+      "label": "preferred",
+      "reason": "Sentence boundary",
+      "context": "status. |Update"
+    },
+    {
+      "fixtureId": "en-modern-ui",
+      "locale": "en",
+      "offset": 27,
+      "label": "minor-disruption",
+      "reason": "Compound noun",
+      "context": "project |settings"
+    },
+    {
+      "fixtureId": "en-modern-ui",
+      "locale": "en",
+      "offset": 43,
+      "label": "minor-disruption",
+      "reason": "Preposition and gerund complement",
+      "context": "before |publishing"
+    },
+    {
+      "fixtureId": "en-modern-ui",
+      "locale": "en",
+      "offset": 68,
+      "label": "preferred",
+      "reason": "Sentence boundary",
+      "context": "changes. |The"
+    },
+    {
+      "fixtureId": "en-modern-ui",
+      "locale": "en",
+      "offset": 134,
+      "label": "minor-disruption",
+      "reason": "Modifier and noun",
+      "context": "wide |screens"
+    },
+    {
+      "fixtureId": "en-pride",
+      "locale": "en",
+      "offset": 8,
+      "label": "major-disruption",
+      "reason": "Article and noun",
+      "context": "a |truth"
+    },
+    {
+      "fixtureId": "en-pride",
+      "locale": "en",
+      "offset": 26,
+      "label": "minor-disruption",
+      "reason": "Adverb and participle",
+      "context": "universally |acknowledged"
+    },
+    {
+      "fixtureId": "en-pride",
+      "locale": "en",
+      "offset": 40,
+      "label": "preferred",
+      "reason": "Clause boundary",
+      "context": "acknowledged, |that"
+    },
+    {
+      "fixtureId": "en-pride",
+      "locale": "en",
+      "offset": 82,
+      "label": "minor-disruption",
+      "reason": "Adjective and noun",
+      "context": "a good |fortune"
+    },
+    {
+      "fixtureId": "en-time-machine",
+      "locale": "en",
+      "offset": 9,
+      "label": "minor-disruption",
+      "reason": "Character name",
+      "context": "Time |Traveller"
+    },
+    {
+      "fixtureId": "en-time-machine",
+      "locale": "en",
+      "offset": 49,
+      "label": "minor-disruption",
+      "reason": "Adjective and infinitival complement",
+      "context": "convenient |to speak"
+    },
+    {
+      "fixtureId": "en-time-machine",
+      "locale": "en",
+      "offset": 66,
+      "label": "preferred",
+      "reason": "End of parenthetical phrase",
+      "context": "him) |was"
+    },
+    {
+      "fixtureId": "en-time-machine",
+      "locale": "en",
+      "offset": 93,
+      "label": "minor-disruption",
+      "reason": "Attributive adjective and noun",
+      "context": "recondite |matter"
+    },
+    {
+      "fixtureId": "en-treasure",
+      "locale": "en",
+      "offset": 11,
+      "label": "acceptable",
+      "reason": "Verb and short object can remain readable",
+      "context": "remember |him"
+    },
+    {
+      "fixtureId": "en-treasure",
+      "locale": "en",
+      "offset": 40,
+      "label": "preferred",
+      "reason": "Clause boundary",
+      "context": "yesterday, |as"
+    },
+    {
+      "fixtureId": "en-treasure",
+      "locale": "en",
+      "offset": 85,
+      "label": "minor-disruption",
+      "reason": "Hyphenated lexical unit",
+      "context": "sea-|chest"
+    },
+    {
+      "fixtureId": "en-treasure",
+      "locale": "en",
+      "offset": 117,
+      "label": "major-disruption",
+      "reason": "Article and noun",
+      "context": "in a |hand-barrow"
+    },
+    {
+      "fixtureId": "ja-botchan",
+      "locale": "ja",
+      "offset": 1,
+      "label": "major-disruption",
+      "reason": "Lexical unit",
+      "context": "親|譲り"
+    },
+    {
+      "fixtureId": "ja-botchan",
+      "locale": "ja",
+      "offset": 10,
+      "label": "minor-disruption",
+      "reason": "Noun and genitive particle",
+      "context": "小供|の"
+    },
+    {
+      "fixtureId": "ja-botchan",
+      "locale": "ja",
+      "offset": 23,
+      "label": "preferred",
+      "reason": "Sentence boundary",
+      "context": "している。|小学校"
+    },
+    {
+      "fixtureId": "ja-botchan",
+      "locale": "ja",
+      "offset": 45,
+      "label": "major-disruption",
+      "reason": "Duration lexical unit",
+      "context": "一週|間"
+    },
+    {
+      "fixtureId": "ja-cat",
+      "locale": "ja",
+      "offset": 1,
+      "label": "major-disruption",
+      "reason": "Lexical unit",
+      "context": "吾|輩"
+    },
+    {
+      "fixtureId": "ja-cat",
+      "locale": "ja",
+      "offset": 4,
+      "label": "minor-disruption",
+      "reason": "Noun and copular particle",
+      "context": "猫|で"
+    },
+    {
+      "fixtureId": "ja-cat",
+      "locale": "ja",
+      "offset": 10,
+      "label": "minor-disruption",
+      "reason": "Noun and topic particle",
+      "context": "名前|は"
+    },
+    {
+      "fixtureId": "ja-cat",
+      "locale": "ja",
+      "offset": 20,
+      "label": "preferred",
+      "reason": "Bunsetsu boundary",
+      "context": "どこで|生れた"
+    },
+    {
+      "fixtureId": "ja-kokoro",
+      "locale": "ja",
+      "offset": 4,
+      "label": "minor-disruption",
+      "reason": "Attributive modifier and noun",
+      "context": "その|人"
+    },
+    {
+      "fixtureId": "ja-kokoro",
+      "locale": "ja",
+      "offset": 10,
+      "label": "minor-disruption",
+      "reason": "Noun and quotative particle",
+      "context": "常に先生|と呼んで"
+    },
+    {
+      "fixtureId": "ja-kokoro",
+      "locale": "ja",
+      "offset": 17,
+      "label": "preferred",
+      "reason": "Sentence boundary",
+      "context": "いた。|だから"
+    },
+    {
+      "fixtureId": "ja-kokoro",
+      "locale": "ja",
+      "offset": 39,
+      "label": "major-disruption",
+      "reason": "Compound verb",
+      "context": "打ち|明けない"
+    },
+    {
+      "fixtureId": "ja-kusamakura",
+      "locale": "ja",
+      "offset": 1,
+      "label": "major-disruption",
+      "reason": "Lexical unit",
+      "context": "山|路"
+    },
+    {
+      "fixtureId": "ja-kusamakura",
+      "locale": "ja",
+      "offset": 9,
+      "label": "preferred",
+      "reason": "Clause boundary",
+      "context": "登りながら、|こう"
+    },
+    {
+      "fixtureId": "ja-kusamakura",
+      "locale": "ja",
+      "offset": 22,
+      "label": "minor-disruption",
+      "reason": "Noun and subject particle",
+      "context": "角|が"
+    },
+    {
+      "fixtureId": "ja-kusamakura",
+      "locale": "ja",
+      "offset": 44,
+      "label": "major-disruption",
+      "reason": "Lexical unit",
+      "context": "窮|屈"
+    },
+    {
+      "fixtureId": "ja-modern-technical",
+      "locale": "ja",
+      "offset": 6,
+      "label": "major-disruption",
+      "reason": "Lexical unit",
+      "context": "API の応|答"
+    },
+    {
+      "fixtureId": "ja-modern-technical",
+      "locale": "ja",
+      "offset": 14,
+      "label": "preferred",
+      "reason": "Clause boundary",
+      "context": "場合は、|前回"
+    },
+    {
+      "fixtureId": "ja-modern-technical",
+      "locale": "ja",
+      "offset": 20,
+      "label": "minor-disruption",
+      "reason": "Noun and object particle",
+      "context": "データ|を"
+    },
+    {
+      "fixtureId": "ja-modern-technical",
+      "locale": "ja",
+      "offset": 52,
+      "label": "major-disruption",
+      "reason": "Lexical unit",
+      "context": "更|新"
+    },
+    {
+      "fixtureId": "ja-modern-ui",
+      "locale": "ja",
+      "offset": 4,
+      "label": "major-disruption",
+      "reason": "Lexical unit",
+      "context": "設|定"
+    },
+    {
+      "fixtureId": "ja-modern-ui",
+      "locale": "ja",
+      "offset": 8,
+      "label": "minor-disruption",
+      "reason": "Verbal noun and auxiliary",
+      "context": "保存|する"
+    },
+    {
+      "fixtureId": "ja-modern-ui",
+      "locale": "ja",
+      "offset": 13,
+      "label": "preferred",
+      "reason": "Clause boundary",
+      "context": "前に、|プレビュー"
+    },
+    {
+      "fixtureId": "ja-modern-ui",
+      "locale": "ja",
+      "offset": 36,
+      "label": "minor-disruption",
+      "reason": "Noun and genitive particle",
+      "context": "画面|の"
+    },
+    {
+      "fixtureId": "ja-sanshiro",
+      "locale": "ja",
+      "offset": 5,
+      "label": "minor-disruption",
+      "reason": "Place name and case particle",
+      "context": "京都|から"
+    },
+    {
+      "fixtureId": "ja-sanshiro",
+      "locale": "ja",
+      "offset": 9,
+      "label": "major-disruption",
+      "reason": "Lexical unit",
+      "context": "相|乗"
+    },
+    {
+      "fixtureId": "ja-sanshiro",
+      "locale": "ja",
+      "offset": 14,
+      "label": "preferred",
+      "reason": "Sentence boundary",
+      "context": "である。|乗つた"
+    },
+    {
+      "fixtureId": "ja-sanshiro",
+      "locale": "ja",
+      "offset": 22,
+      "label": "major-disruption",
+      "reason": "Proper name",
+      "context": "三四|郎"
+    },
+    {
+      "fixtureId": "ko-baettaragi",
+      "locale": "ko",
+      "offset": 5,
+      "label": "minor-disruption",
+      "reason": "Adverbial and direct predicate",
+      "context": "부드럽게 |부는"
+    },
+    {
+      "fixtureId": "ko-baettaragi",
+      "locale": "ko",
+      "offset": 12,
+      "label": "minor-disruption",
+      "reason": "Attributive form and noun",
+      "context": "조그만 |바람이"
+    },
+    {
+      "fixtureId": "ko-baettaragi",
+      "locale": "ko",
+      "offset": 17,
+      "label": "preferred",
+      "reason": "Punctuation and clause boundary",
+      "context": "바람이, |시꺼먼"
+    },
+    {
+      "fixtureId": "ko-baettaragi",
+      "locale": "ko",
+      "offset": 19,
+      "label": "major-disruption",
+      "reason": "Inside an eojeol",
+      "context": "시꺼|먼"
+    },
+    {
+      "fixtureId": "ko-mill",
+      "locale": "ko",
+      "offset": 12,
+      "label": "minor-disruption",
+      "reason": "Adverbial and direct predicate",
+      "context": "유난히 |밝은"
+    },
+    {
+      "fixtureId": "ko-mill",
+      "locale": "ko",
+      "offset": 32,
+      "label": "minor-disruption",
+      "reason": "Adverbial and direct predicate",
+      "context": "한적하게 |비칠"
+    },
+    {
+      "fixtureId": "ko-mill",
+      "locale": "ko",
+      "offset": 37,
+      "label": "preferred",
+      "reason": "Temporal-clause boundary",
+      "context": "때 |그"
+    },
+    {
+      "fixtureId": "ko-mill",
+      "locale": "ko",
+      "offset": 42,
+      "label": "major-disruption",
+      "reason": "Inside a compound noun",
+      "context": "물레방|앗간"
+    },
+    {
+      "fixtureId": "ko-modern-technical",
+      "locale": "ko",
+      "offset": 8,
+      "label": "acceptable",
+      "reason": "Subject and predicate may break at eojeol boundary",
+      "context": "응답이 |지연되면"
+    },
+    {
+      "fixtureId": "ko-modern-technical",
+      "locale": "ko",
+      "offset": 26,
+      "label": "preferred",
+      "reason": "Clause boundary",
+      "context": "확인하고, |이전"
+    },
+    {
+      "fixtureId": "ko-modern-technical",
+      "locale": "ko",
+      "offset": 38,
+      "label": "minor-disruption",
+      "reason": "Adverbial and direct predicate",
+      "context": "그대로 |유지하세요"
+    },
+    {
+      "fixtureId": "ko-modern-technical",
+      "locale": "ko",
+      "offset": 66,
+      "label": "major-disruption",
+      "reason": "Inside an eojeol",
+      "context": "갱|신합니다"
+    },
+    {
+      "fixtureId": "ko-modern-ui",
+      "locale": "ko",
+      "offset": 4,
+      "label": "minor-disruption",
+      "reason": "Attributive form and noun",
+      "context": "새로운 |설정을"
+    },
+    {
+      "fixtureId": "ko-modern-ui",
+      "locale": "ko",
+      "offset": 31,
+      "label": "major-disruption",
+      "reason": "Inside an eojeol",
+      "context": "줄바|꿈을"
+    },
+    {
+      "fixtureId": "ko-modern-ui",
+      "locale": "ko",
+      "offset": 46,
+      "label": "preferred",
+      "reason": "Sentence boundary",
+      "context": "있습니다. |저장하기"
+    },
+    {
+      "fixtureId": "ko-modern-ui",
+      "locale": "ko",
+      "offset": 72,
+      "label": "minor-disruption",
+      "reason": "Main and auxiliary verb",
+      "context": "비교해 |보세요"
+    },
+    {
+      "fixtureId": "ko-potatoes",
+      "locale": "ko",
+      "offset": 25,
+      "label": "acceptable",
+      "reason": "Intervening location, not an adjacent predicate",
+      "context": "하릴없이 |평양"
+    },
+    {
+      "fixtureId": "ko-potatoes",
+      "locale": "ko",
+      "offset": 36,
+      "label": "major-disruption",
+      "reason": "Inside an eojeol",
+      "context": "막벌|이로"
+    },
+    {
+      "fixtureId": "ko-potatoes",
+      "locale": "ko",
+      "offset": 45,
+      "label": "preferred",
+      "reason": "Sentence boundary",
+      "context": "들어왔다. |그러나"
+    },
+    {
+      "fixtureId": "ko-potatoes",
+      "locale": "ko",
+      "offset": 53,
+      "label": "minor-disruption",
+      "reason": "Attributive adjective and pronoun",
+      "context": "게으른 |그에게는"
+    },
+    {
+      "fixtureId": "ko-samryong",
+      "locale": "ko",
+      "offset": 4,
+      "label": "major-disruption",
+      "reason": "Inside an eojeol",
+      "context": "열|살이"
+    },
+    {
+      "fixtureId": "ko-samryong",
+      "locale": "ko",
+      "offset": 9,
+      "label": "major-disruption",
+      "reason": "Inside historical construction",
+      "context": "될낙|말낙할"
+    },
+    {
+      "fixtureId": "ko-samryong",
+      "locale": "ko",
+      "offset": 18,
+      "label": "preferred",
+      "reason": "Historical causal-clause boundary",
+      "context": "ᄯᅢ이닛가 |지금으로부터"
+    },
+    {
+      "fixtureId": "ko-samryong",
+      "locale": "ko",
+      "offset": 29,
+      "label": "major-disruption",
+      "reason": "Inside an eojeol",
+      "context": "십사오년|전일이다"
+    },
+    {
+      "fixtureId": "ko-sonata",
+      "locale": "ko",
+      "offset": 3,
+      "label": "minor-disruption",
+      "reason": "Determiner and noun",
+      "context": "어떤 |여름날"
+    },
+    {
+      "fixtureId": "ko-sonata",
+      "locale": "ko",
+      "offset": 15,
+      "label": "preferred",
+      "reason": "Sentence boundary",
+      "context": "저녁이었었다. |도회를"
+    },
+    {
+      "fixtureId": "ko-sonata",
+      "locale": "ko",
+      "offset": 34,
+      "label": "minor-disruption",
+      "reason": "Numeral determiner and noun",
+      "context": "두 |노인이"
+    },
+    {
+      "fixtureId": "ko-sonata",
+      "locale": "ko",
+      "offset": 47,
+      "label": "major-disruption",
+      "reason": "Inside an eojeol",
+      "context": "이야|기를"
+    },
+    {
+      "fixtureId": "zh-fengshen",
+      "locale": "zh",
+      "offset": 1,
+      "label": "major-disruption",
+      "reason": "Title/name",
+      "context": "纣|王"
+    },
+    {
+      "fixtureId": "zh-fengshen",
+      "locale": "zh",
+      "offset": 4,
+      "label": "major-disruption",
+      "reason": "Proper name",
+      "context": "乃帝|乙之"
+    },
+    {
+      "fixtureId": "zh-fengshen",
+      "locale": "zh",
+      "offset": 10,
+      "label": "preferred",
+      "reason": "Sentence boundary",
+      "context": "也。|帝乙"
+    },
+    {
+      "fixtureId": "zh-fengshen",
+      "locale": "zh",
+      "offset": 22,
+      "label": "preferred",
+      "reason": "Parallel clause boundary",
+      "context": "长曰微子启；|次曰"
+    },
+    {
+      "fixtureId": "zh-laocan",
+      "locale": "zh",
+      "offset": 3,
+      "label": "major-disruption",
+      "reason": "Place name",
+      "context": "山|东"
+    },
+    {
+      "fixtureId": "zh-laocan",
+      "locale": "zh",
+      "offset": 16,
+      "label": "preferred",
+      "reason": "Clause boundary",
+      "context": "大山，|名叫"
+    },
+    {
+      "fixtureId": "zh-laocan",
+      "locale": "zh",
+      "offset": 20,
+      "label": "minor-disruption",
+      "reason": "Place-name head",
+      "context": "蓬莱|山"
+    },
+    {
+      "fixtureId": "zh-laocan",
+      "locale": "zh",
+      "offset": 50,
+      "label": "major-disruption",
+      "reason": "Lexical unit",
+      "context": "十|分"
+    },
+    {
+      "fixtureId": "zh-liaozhai",
+      "locale": "zh",
+      "offset": 1,
+      "label": "major-disruption",
+      "reason": "Era name",
+      "context": "宣|德"
+    },
+    {
+      "fixtureId": "zh-liaozhai",
+      "locale": "zh",
+      "offset": 8,
+      "label": "major-disruption",
+      "reason": "Lexical unit",
+      "context": "促|织"
+    },
+    {
+      "fixtureId": "zh-liaozhai",
+      "locale": "zh",
+      "offset": 17,
+      "label": "preferred",
+      "reason": "Sentence boundary",
+      "context": "民间。|此物"
+    },
+    {
+      "fixtureId": "zh-liaozhai",
+      "locale": "zh",
+      "offset": 32,
+      "label": "major-disruption",
+      "reason": "Lexical unit",
+      "context": "上|官"
+    },
+    {
+      "fixtureId": "zh-modern-technical",
+      "locale": "zh",
+      "offset": 8,
+      "label": "major-disruption",
+      "reason": "Lexical unit",
+      "context": "API 响|应"
+    },
+    {
+      "fixtureId": "zh-modern-technical",
+      "locale": "zh",
+      "offset": 12,
+      "label": "preferred",
+      "reason": "Subordinate clause boundary",
+      "context": "延迟，|请"
+    },
+    {
+      "fixtureId": "zh-modern-technical",
+      "locale": "zh",
+      "offset": 13,
+      "label": "minor-disruption",
+      "reason": "Polite modal and verb",
+      "context": "请|保留"
+    },
+    {
+      "fixtureId": "zh-modern-technical",
+      "locale": "zh",
+      "offset": 19,
+      "label": "minor-disruption",
+      "reason": "Modifier and head",
+      "context": "上一次的|数据"
+    },
+    {
+      "fixtureId": "zh-modern-ui",
+      "locale": "zh",
+      "offset": 3,
+      "label": "minor-disruption",
+      "reason": "Modifier and structural particle",
+      "context": "新|的设置"
+    },
+    {
+      "fixtureId": "zh-modern-ui",
+      "locale": "zh",
+      "offset": 9,
+      "label": "preferred",
+      "reason": "Clause boundary",
+      "context": "之前，|请"
+    },
+    {
+      "fixtureId": "zh-modern-ui",
+      "locale": "zh",
+      "offset": 12,
+      "label": "major-disruption",
+      "reason": "Lexical unit",
+      "context": "预|览"
+    },
+    {
+      "fixtureId": "zh-modern-ui",
+      "locale": "zh",
+      "offset": 40,
+      "label": "major-disruption",
+      "reason": "Lexical unit",
+      "context": "换|行"
+    },
+    {
+      "fixtureId": "zh-red-chamber",
+      "locale": "zh",
+      "offset": 3,
+      "label": "major-disruption",
+      "reason": "Lexical unit",
+      "context": "看|官"
+    },
+    {
+      "fixtureId": "zh-red-chamber",
+      "locale": "zh",
+      "offset": 14,
+      "label": "preferred",
+      "reason": "Sentence boundary",
+      "context": "来？|说起"
+    },
+    {
+      "fixtureId": "zh-red-chamber",
+      "locale": "zh",
+      "offset": 21,
+      "label": "major-disruption",
+      "reason": "Lexical unit",
+      "context": "荒|唐"
+    },
+    {
+      "fixtureId": "zh-red-chamber",
+      "locale": "zh",
+      "offset": 28,
+      "label": "acceptable",
+      "reason": "Verb and complement boundary",
+      "context": "深有|趣味"
+    },
+    {
+      "fixtureId": "zh-sanguo",
+      "locale": "zh",
+      "offset": 3,
+      "label": "major-disruption",
+      "reason": "Lexical unit",
+      "context": "天|下"
+    },
+    {
+      "fixtureId": "zh-sanguo",
+      "locale": "zh",
+      "offset": 12,
+      "label": "preferred",
+      "reason": "Parallel clause boundary",
+      "context": "分久必合，|合久必分"
+    },
+    {
+      "fixtureId": "zh-sanguo",
+      "locale": "zh",
+      "offset": 18,
+      "label": "minor-disruption",
+      "reason": "Period and temporal suffix",
+      "context": "周|末"
+    },
+    {
+      "fixtureId": "zh-sanguo",
+      "locale": "zh",
+      "offset": 35,
+      "label": "preferred",
+      "reason": "Clause boundary",
+      "context": "秦灭之后，|楚"
+    }
+  ]
+}
