@@ -1,12 +1,12 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { wrap } from "@oddmash/juliya";
-import { corpus, evaluate, graphemes, models } from "./evaluate.mjs";
-import { scoreReviewedLayout } from "./reviewed-layout.mjs";
 
 const readJson = name => JSON.parse(readFileSync(new URL(name, import.meta.url), "utf8"));
 const frozen = readJson("./assisted-core.json");
+const corpus = readJson("./fixtures.json");
+const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+const graphemes = text => [...segmenter.segment(text)];
 const labels = ["preferred", "acceptable", "minor-disruption", "major-disruption"];
 
 export const validateAssistedRecords = (fixtures, manifest, split) => {
@@ -35,17 +35,22 @@ export const validateAssistedRecords = (fixtures, manifest, split) => {
   return manifest.records;
 };
 
-const assertFrozenCore = () => {
-  for (const [path, expected] of Object.entries(frozen.coreBlobs)) {
-    const bytes = readFileSync(new URL("../../" + path, import.meta.url));
+export const assertBlobHashes = (expectedBlobs, read) => {
+  for (const [path, expected] of Object.entries(expectedBlobs)) {
+    const bytes = read(path);
     const hash = createHash("sha1").update("blob " + bytes.length + "\0").update(bytes).digest("hex");
     if (hash !== expected) throw new TypeError("Frozen core differs: " + path);
   }
 };
 
-export const runAssistedAudit = split => {
+const assertFrozenCore = () => assertBlobHashes({ ...frozen.coreBlobs, ...frozen.coreBuildBlobs }, path => readFileSync(new URL("../../" + path, import.meta.url)));
+
+export const runAssistedAudit = async split => {
   if (!["development", "holdout"].includes(split)) throw new TypeError("Invalid split");
   assertFrozenCore();
+  const { wrap } = await import("../../dist/core/wrap.js");
+  const { evaluate, models } = await import("./evaluate.mjs");
+  const { scoreReviewedLayout } = await import("./reviewed-layout.mjs");
   const records = validateAssistedRecords(corpus, readJson("./assisted-" + split + ".json"), split);
   const byLocale = {};
   const observations = [];
@@ -82,5 +87,5 @@ export const runAssistedAudit = split => {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args = process.argv.slice(2);
   if (args.length > 1 || (args.length === 1 && !["--development", "--holdout"].includes(args[0]))) throw new TypeError("Choose one audit split");
-  console.log(JSON.stringify(runAssistedAudit(args[0] === "--holdout" ? "holdout" : "development"), null, 2));
+  console.log(JSON.stringify(await runAssistedAudit(args[0] === "--holdout" ? "holdout" : "development"), null, 2));
 }

@@ -14,5 +14,19 @@
     "src/core/segmentation.ts": "aa84381dfba0d95ef76dcb243282f842438a50d1",
     "src/core/types.ts": "0ae992514d351f47ce4ea51f0f35b1af2369af7f",
     "src/core/wrap.ts": "bf828b683d246adb26606ff24c911f9afd74e5f2"
+  },
+  "coreBuildBlobs": {
+    "dist/core/boundaries.js": "cddd4ee5177a7980a149f303fbfe87e72a3203a9",
+    "dist/core/config.js": "783cba578e7cdb0c50342cf650fdb58e74614378",
+    "dist/core/layout.js": "51ad4ede68a02f740200072233dccc79d3584ca7",
+    "dist/core/locales/create.js": "3727830cab9420846a146c556a6d0e465a0d64e0",
+    "dist/core/locales/en.js": "8015672a3cad35a4878d63a9fa6f9b64dfb961d8",
+    "dist/core/locales/ja.js": "2d0382a97595446e274e66ea3f9ff2fdd3e5f8a9",
+    "dist/core/locales/ko.js": "22ca668680dc25832186a30f33edd4ca53c2bcaa",
+    "dist/core/locales/zh.js": "e6505a410dfbb8e7291c8bdca3f4d43ba016fb03",
+    "dist/core/scoring.js": "aed13a46f1d550a1c1ed8512b9c8f61db46d5975",
+    "dist/core/segmentation.js": "4d0362886635fdca7e28cecf518ffc61974a1791",
+    "dist/core/types.js": "cb0ff5c3b541f646105198ee23ac0fc3d805023e",
+    "dist/core/wrap.js": "b0200fe894c00f6fe80953c4ed8217e6ea947ba2"
   }
 }

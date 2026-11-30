@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { validateAssistedRecords } from "./corpus/assisted-audit.mjs";
+import { assertBlobHashes, runAssistedAudit, validateAssistedRecords } from "./corpus/assisted-audit.mjs";
 
 const readJson = name => JSON.parse(readFileSync(new URL("./corpus/" + name, import.meta.url), "utf8"));
 const fixtures = readJson("fixtures.json");
@@ -36,4 +36,14 @@ test("model-assisted audit rejects inconsistent context, split and duplicated of
     change(copy);
     assert.throws(() => validateAssistedRecords(fixtures, copy, "development"), TypeError);
   }
+});
+
+test("frozen audit rejects substituted executable bytes", () => {
+  const expected = { "dist/core/wrap.js": "ce013625030ba8dba906f756967f9e9ca394464a" };
+  assert.doesNotThrow(() => assertBlobHashes(expected, () => Buffer.from("hello\n")));
+  assert.throws(() => assertBlobHashes(expected, () => Buffer.from("different\n")), /Frozen core differs: dist\/core\/wrap.js/);
+});
+
+test("frozen audit rejects invalid split before loading the engine", async () => {
+  await assert.rejects(runAssistedAudit("main"), /Invalid split/);
 });

@@ -2,7 +2,7 @@
 
 This is a frozen, sparse, model-assisted linguistic assessment, not independent human gold. ChatGPT selected four specific boundaries per original source fixture and recorded a rationale before running the engine. The label files are separate from human-review packet inputs. Unknown boundaries remain unknown. No engine scoring, original text, or split assignments changed.
 
-Candidate: `6060373b6a97c41eb33a71e03d12f72142d05711` (v0.6.0). All listed core source blobs were verified against the release Git tree; the engine was freshly built with TypeScript before evaluation.
+Candidate: `6060373b6a97c41eb33a71e03d12f72142d05711` (v0.6.0). All listed core source blobs were verified against the release Git tree; the engine was freshly built with pinned TypeScript 6.0.3 before evaluation; all 12 executable core artifacts are hash-checked before import.
 
 ## Results
 
@@ -48,4 +48,4 @@ node test/corpus/assisted-audit.mjs --development
 node test/corpus/assisted-audit.mjs --holdout
 ```
 
-The script verifies the frozen core blob hashes and validates explicit UTF-16 offsets, exact unique contexts, labels, rationale, split and fixture coverage. Build from the matching core before running. The output identifies itself as `model-assisted`, `gold: false`, and keeps unknown counts. Runtime and published package are unaffected.
+The script verifies the frozen core source and executable blob hashes and validates explicit UTF-16 offsets, exact unique contexts, labels, rationale, split and fixture coverage. Build from the matching core before running. The output identifies itself as `model-assisted`, `gold: false`, and keeps unknown counts. Runtime and published package are unaffected.
