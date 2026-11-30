@@ -3,6 +3,7 @@
 import { Children, cloneElement, Fragment, isValidElement, useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode, ReactElement } from "react";
 import type { WrapOptions } from "../../core/types.js";
+import type { JuliyaDiagnosticCallback } from "../../dom/types.js";
 import type { TextProps } from "./types.js";
 import { useWrapLayout } from "./use-wrap-layout.js";
 import { useJuliyaDefaults } from "./juliya-provider.js";
@@ -15,6 +16,7 @@ export interface WrapTextProps extends Omit<TextProps, "children"> {
   strategy?: WrapOptions["strategy"];
   breakLongWords?: boolean;
   forcedBreaks?: readonly number[];
+  onDiagnostic?: JuliyaDiagnosticCallback;
 }
 
 const baseStyle: CSSProperties = {
@@ -25,8 +27,8 @@ const baseStyle: CSSProperties = {
   textWrap: "pretty",
 };
 
-const PlainText = ({ children, as: Tag = "span", locale, strategy = "balanced", breakLongWords = true, forcedBreaks, style, className, ...props }: WrapTextProps & { children: string }) => {
-  const { ref, lines } = useWrapLayout({ text: children, locale, strategy, breakLongWords, forcedBreaks, style, className, tag: Tag });
+const PlainText = ({ children, as: Tag = "span", locale, strategy = "balanced", breakLongWords = true, forcedBreaks, style, className, onDiagnostic, ...props }: WrapTextProps & { children: string }) => {
+  const { ref, lines } = useWrapLayout({ text: children, locale, strategy, breakLongWords, forcedBreaks, style, className, tag: Tag, onDiagnostic });
   return <Tag {...props} lang={props.lang ?? locale} className={className} style={{ ...baseStyle, overflowWrap: breakLongWords ? "anywhere" : "normal", ...style }} data-juliya-managed="" ref={ref}>
     {lines.length > 1 ? lines.map((line, index) => <Fragment key={line.start}>
       {line.text}{line.breakAfter || (index < lines.length - 1 ? <br /> : null)}
@@ -67,19 +69,22 @@ const renderInline = (children: ReactNode, offsets: number[]) => {
   return visit(children);
 };
 
-const InlineText = ({ children, as: Tag = "span", locale, strategy = "balanced", breakLongWords = true, forcedBreaks, style, className, ...props }: WrapTextProps) => {
+const InlineText = ({ children, as: Tag = "span", locale, strategy = "balanced", breakLongWords = true, forcedBreaks, style, className, onDiagnostic, ...props }: WrapTextProps) => {
   const ref = useRef<HTMLElement | null>(null);
+  const diagnosticRef = useRef(onDiagnostic);
+  diagnosticRef.current = onDiagnostic;
+  const diagnosticsEnabled = !!onDiagnostic;
   const text = inlineText(children);
   const key = `${text}:${locale ?? "ko"}:${forcedBreaks?.join(",") ?? ""}`;
   const [layout, setLayout] = useState<{ key: string; offsets: number[] }>();
   const offsets = layout?.key === key ? layout.offsets : breakOffsets(manualLines(text, forcedBreaks));
   useEffect(() => {
     if (!ref.current) return;
-    const observer = observeInline(ref.current, () => ({ inline: true, locale, strategy, breakLongWords, forcedBreaks }), (next) => {
+    const observer = observeInline(ref.current, () => ({ inline: true, locale, strategy, breakLongWords, forcedBreaks, onDiagnostic: diagnosticsEnabled ? event => diagnosticRef.current?.(event) : undefined }), (next) => {
       setLayout((previous) => previous?.key === key && previous.offsets.join(",") === next.join(",") ? previous : { key, offsets: next });
     });
     return observer.destroy;
-  }, [key, children, locale, strategy, breakLongWords, style, className, Tag]);
+  }, [key, children, locale, strategy, breakLongWords, style, className, Tag, diagnosticsEnabled]);
   return <Tag {...props} lang={props.lang ?? locale} className={className} style={{ ...baseStyle, overflowWrap: breakLongWords ? "anywhere" : "normal", ...style }} data-juliya-managed="" ref={(element) => { ref.current = element; }}>{renderInline(children, offsets)}</Tag>;
 };
 

@@ -244,3 +244,52 @@ test("rich article HTML hydrates while interactive React siblings retain state",
     window.close();
   }
 });
+
+test("React diagnostics are opt-in for text, hook and owned HTML without SSR attributes", async () => {
+  const source = "한국어 줄바꿈 예제와 긴 문장입니다.";
+  const events = { plain: [], inline: [], hook: [], scope: [], decisions: [] };
+  const Hook = () => {
+    const layout = useJuliya({ text: source, onDiagnostic: event => events.hook.push(event) });
+    return createElement("p", { ref: layout.ref }, source);
+  };
+  const example = createElement(Fragment, null,
+    createElement(JuliyaText, { onDiagnostic: event => events.plain.push(event) }, source),
+    createElement(JuliyaText, { onDiagnostic: event => events.inline.push(event) }, createElement("strong", null, source)),
+    createElement(Hook),
+    createElement(JuliyaScope, { html: "<p>scope text for diagnostics</p>", config: { include: ["p"] }, diagnostics: {
+      onDecision: (_element, event) => events.decisions.push(event),
+      onDiagnostic: (_element, event) => events.scope.push(event),
+    } }),
+  );
+  const html = renderToString(example);
+  assert.doesNotMatch(html, /ondiagnostic|diagnostics=/i);
+  assert.ok(Object.values(events).every(list => list.length === 0));
+  const dom = new JSDOM(`<div id="root">${html}</div>`);
+  const { window } = dom;
+  const oldWindow = globalThis.window;
+  const oldDocument = globalThis.document;
+  const oldActEnvironment = globalThis.IS_REACT_ACT_ENVIRONMENT;
+  globalThis.window = window;
+  globalThis.document = window.document;
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  Object.defineProperty(window.HTMLElement.prototype, "clientWidth", { get: () => 100 });
+  window.HTMLCanvasElement.prototype.getContext = () => ({ measureText: value => ({ width: [...value].length * 10 }) });
+  let root;
+  const errors = [];
+  try {
+    await act(async () => { root = hydrateRoot(window.document.getElementById("root"), example, { onRecoverableError: error => errors.push(error.message) }); });
+    for (const name of ["plain", "inline", "hook", "scope"]) {
+      assert.ok(events[name].some(event => event.phase === "measurement" && event.status === "ready"), name);
+      assert.ok(events[name].some(event => event.phase === "wrapping" && event.status === "computed"), name);
+      assert.ok(!JSON.stringify(events[name]).includes(source), name);
+    }
+    assert.ok(events.decisions.some(event => event.status === "mounted"));
+    assert.deepEqual(errors, []);
+  } finally {
+    if (root) await act(async () => root.unmount());
+    globalThis.window = oldWindow;
+    globalThis.document = oldDocument;
+    globalThis.IS_REACT_ACT_ENVIRONMENT = oldActEnvironment;
+    window.close();
+  }
+});

@@ -2,16 +2,22 @@ import { parseConfig, resolveJuliyaDefaults, resolveJuliyaRules } from "../core/
 import type { JuliyaConfig, JuliyaDefaults } from "../core/config.js";
 import { mountElement } from "./render.js";
 import { claimScoped, isExplicitlyManaged, isScopeManaged, releaseScoped } from "./ownership.js";
-import type { KowrapController } from "./types.js";
+import type { JuliyaRuntimeDiagnostic, KowrapController } from "./types.js";
+
+export type JuliyaOptionSource = "library" | "scope" | "rule" | "css" | "attribute";
+export type JuliyaOptionSources = Record<keyof JuliyaDefaults, JuliyaOptionSource>;
 
 export interface JuliyaScopeDecision {
   status: "mounted" | "updated" | "skipped" | "unmounted";
   reason?: "excluded" | "nested-scope" | "managed" | "unsupported-markup" | "empty" | "no-longer-matches" | "destroyed" | "ownership-transferred";
   options?: JuliyaDefaults;
+  sources?: JuliyaOptionSources;
+  resolvedOptions?: Required<JuliyaDefaults>;
 }
 
 export interface JuliyaScopeDiagnostics {
   onDecision: (element: HTMLElement, decision: JuliyaScopeDecision) => void;
+  onDiagnostic?: (element: HTMLElement, event: JuliyaRuntimeDiagnostic) => void;
 }
 
 export interface JuliyaScopeController {
@@ -48,6 +54,20 @@ const parseElementOptions = (locale: string | null, strategy: string | null, bre
 
 const attributes = (element: HTMLElement) => parseElementOptions(element.getAttribute("data-juliya-locale"), element.getAttribute("data-juliya-strategy"), element.getAttribute("data-juliya-break-long-words"));
 
+const optionSources = (config: JuliyaConfig, element: HTMLElement, css: JuliyaDefaults, data: JuliyaDefaults): JuliyaOptionSources => {
+  const sources: JuliyaOptionSources = { locale: "library", strategy: "library", breakLongWords: "library" };
+  const apply = (layer: JuliyaDefaults, source: JuliyaOptionSource) => {
+    for (const key of ["locale", "strategy", "breakLongWords"] as const) if (layer[key] !== undefined) sources[key] = source;
+  };
+  apply(config, "scope");
+  for (const rule of config.rules ?? []) if (element.matches(rule.selector)) apply(rule, "rule");
+  apply(css, "css");
+  apply(data, "attribute");
+  return sources;
+};
+
+const resolvedOptions = (options: JuliyaDefaults): Required<JuliyaDefaults> => ({ locale: options.locale ?? "ko", strategy: options.strategy ?? "balanced", breakLongWords: options.breakLongWords !== false });
+
 const cssOptions = (element: HTMLElement): JuliyaDefaults => {
   const style = element.ownerDocument.defaultView?.getComputedStyle(element);
   return parseElementOptions(style?.getPropertyValue("--juliya-locale").trim() ?? null, style?.getPropertyValue("--juliya-strategy").trim() ?? null, style?.getPropertyValue("--juliya-break-long-words").trim() ?? null);
@@ -57,7 +77,7 @@ export const mountJuliyaScope = (root: HTMLElement, initial: JuliyaConfig = {}, 
   if (scopes.has(root)) throw new TypeError("A Juliya scope is already mounted on this root");
   let config = parseConfig(initial);
   validateSelectors(root, config);
-  const mounted = new Map<HTMLElement, { controller: KowrapController; key: string }>();
+  const mounted = new Map<HTMLElement, { controller: KowrapController; key: string; sourceKey?: string }>();
   let active = true;
   let refreshing = false;
   let pending = false;
@@ -105,21 +125,33 @@ export const mountJuliyaScope = (root: HTMLElement, initial: JuliyaConfig = {}, 
       }
       for (const element of wanted) {
         if (!active) return;
-        const options = resolveJuliyaDefaults(resolveJuliyaRules(config, selector => element.matches(selector)), cssOptions(element), attributes(element));
+        const css = cssOptions(element);
+        const data = attributes(element);
+        const options = resolveJuliyaDefaults(resolveJuliyaRules(config, selector => element.matches(selector)), css, data);
         const key = JSON.stringify(options);
+        const sources = emit ? optionSources(config, element, css, data) : undefined;
+        const sourceKey = sources ? JSON.stringify(sources) : undefined;
         const item = mounted.get(element);
         if (item) {
           if (item.key !== key) {
             item.key = key;
-            item.controller.update({ inline: true, protectInlineCode: true, ...options });
-            emit?.(element, { status: "updated", options });
+            item.sourceKey = sourceKey;
+            const onDiagnostic = diagnostics?.onDiagnostic ? (event: JuliyaRuntimeDiagnostic) => diagnostics.onDiagnostic?.(element, event) : undefined;
+            item.controller.update({ inline: true, protectInlineCode: true, ...options, onDiagnostic });
+            if (active) emit?.(element, { status: "updated", options, sources, resolvedOptions: resolvedOptions(options) });
+          } else if (emit && item.sourceKey !== sourceKey) {
+            item.sourceKey = sourceKey;
+            emit(element, { status: "updated", options, sources, resolvedOptions: resolvedOptions(options) });
           }
           continue;
         }
         if (!claimScoped(element, () => detach(element, "ownership-transferred"))) continue;
         try {
-          mounted.set(element, { controller: mountElement(element, { inline: true, protectInlineCode: true, ...options }), key });
-          emit?.(element, { status: "mounted", options });
+          const onDiagnostic = diagnostics?.onDiagnostic ? (event: JuliyaRuntimeDiagnostic) => diagnostics.onDiagnostic?.(element, event) : undefined;
+          const mountedController = mountElement(element, { inline: true, protectInlineCode: true, ...options, onDiagnostic });
+          if (!active) { mountedController.destroy(); releaseScoped(element); return; }
+          mounted.set(element, { controller: mountedController, key, sourceKey });
+          emit?.(element, { status: "mounted", options, sources, resolvedOptions: resolvedOptions(options) });
         }
         catch (error) { releaseScoped(element); throw error; }
       }

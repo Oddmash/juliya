@@ -4,6 +4,7 @@ import { observeKowrap } from "../../dom/observe.js";
 import { claimExplicit } from "../../dom/ownership.js";
 import { manualLines } from "../../core/segmentation.js";
 import type { WrapOptions, WrappedLine } from "../../core/types.js";
+import type { JuliyaDiagnosticCallback } from "../../dom/types.js";
 import type { TextTag } from "./types.js";
 
 interface LayoutOptions {
@@ -15,6 +16,7 @@ interface LayoutOptions {
   style?: CSSProperties;
   className?: string;
   tag: TextTag;
+  onDiagnostic?: JuliyaDiagnosticCallback;
 }
 
 interface Layout {
@@ -36,7 +38,10 @@ const sameBreaks = (previous: WrappedLine[], next: WrappedLine[]) =>
   previous.length === next.length && previous.every((line, index) => line.end === next[index]?.end && line.width === next[index]?.width);
 
 export const useWrapLayout = (options: LayoutOptions) => {
-  const { text, locale, strategy, breakLongWords, forcedBreaks, style, className, tag } = options;
+  const { text, locale, strategy, breakLongWords, forcedBreaks, style, className, tag, onDiagnostic } = options;
+  const diagnosticRef = useRef(onDiagnostic);
+  diagnosticRef.current = onDiagnostic;
+  const diagnosticsEnabled = !!onDiagnostic;
   const breakKey = keyOf(forcedBreaks);
   const fallback = useMemo(() => manualLines(text, forcedBreaks), [text, breakKey]);
   const elementRef = useRef<HTMLElement | null>(null);
@@ -52,12 +57,12 @@ export const useWrapLayout = (options: LayoutOptions) => {
   useEffect(() => {
     const element = elementRef.current;
     if (!element) return;
-    const controller = observeKowrap(element, { text, locale, strategy, breakLongWords, forcedBreaks }, ({ lines, measured }) => {
+    const controller = observeKowrap(element, { text, locale, strategy, breakLongWords, forcedBreaks, onDiagnostic: diagnosticsEnabled ? event => diagnosticRef.current?.(event) : undefined }, ({ lines, measured }) => {
       setLayout((previous) => matches(previous, { text, locale, strategy, breakLongWords, forcedBreaks, tag }) && previous!.measured === measured && sameBreaks(previous!.lines, lines)
         ? previous : { text, locale, strategy, breakLongWords, breakKey, measured, lines });
     });
     return controller.destroy;
-  }, [text, locale, strategy, breakLongWords, breakKey, style, className, tag]);
+  }, [text, locale, strategy, breakLongWords, breakKey, style, className, tag, diagnosticsEnabled]);
 
   const current = matches(layout, options) ? layout : undefined;
   return { ref, lines: current?.lines ?? fallback, measured: current?.measured ?? false };

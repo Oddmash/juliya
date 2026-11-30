@@ -1,3 +1,4 @@
+export type { JuliyaDiagnosticCallback, JuliyaRuntimeDiagnostic, JuliyaMeasurementDiagnostic, JuliyaMeasurementCause, JuliyaWrappingDiagnostic } from "./types.js";
 export type { CanvasMeasureOptions } from "./measure.js";
 export { createCanvasMeasure } from "./measure.js";
 export type { KowrapController, KowrapLayout, KowrapOptions, InlineKowrapOptions, MountKowrapOptions } from "./types.js";
@@ -7,4 +8,4 @@ export type { KowrapController as JuliyaController, KowrapLayout as JuliyaLayout
 export { observeKowrap as observeJuliya } from "./observe.js";
 export { mountKowrap as mountJuliya } from "./render.js";
 export { mountJuliyaScope } from "./scope.js";
-export type { JuliyaScopeController, JuliyaScopeDecision, JuliyaScopeDiagnostics } from "./scope.js";
+export type { JuliyaScopeController, JuliyaScopeDecision, JuliyaScopeDiagnostics, JuliyaOptionSource, JuliyaOptionSources } from "./scope.js";

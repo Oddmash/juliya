@@ -20,11 +20,27 @@ import { mountJuliyaScope } from '@oddmash/juliya/dom';
 const root = document.querySelector<HTMLElement>('.article');
 const scope = root && mountJuliyaScope(root, { include: ['p'], locale: 'ko' }, {
   onDecision: (_, event) => {
-    if (event.status === 'updated') console.debug(event.options);
+    if (event.status === 'updated') console.debug(event.options, event.sources);
   },
+  onDiagnostic: (_, event) => console.debug(event),
 });
 // 외부 스타일시트 변경 후 scope?.refresh();
 // 제거할 때 scope?.destroy();
 ```
 
-이 예제의 로그는 호출자가 명시적으로 작성한 것이며 Juliya는 기본 로그를 출력하지 않습니다. React의 DOM 소유 HTML에서 범위 진단이 필요하면 별도 컨트롤러로 관리하는 외부 렌더러에 연결하세요. 일반 JSX는 JuliyaText를 사용하고 순수 계산을 확인할 때 wrapWithDiagnostics를 사용합니다.
+이 예제의 로그는 호출자가 명시적으로 작성한 것이며 Juliya는 기본 로그를 출력하지 않습니다. `sources`는 마운트와 옵션 또는 우선순위 출처 변경 시 각 옵션의 실제 승자(`library`, `scope`, `rule`, `css`, `attribute`)를 나타내며, `resolvedOptions`는 라이브러리 기본값까지 적용한 실제 옵션을 제공합니다.
+
+런타임 콜백은 `mountJuliya`, `observeJuliya`, React의 `JuliyaText`와 `useJuliya`에 `onDiagnostic` 옵션으로도 전달할 수 있습니다. `JuliyaScope`와 `useJuliyaScope`는 범위 진단 객체를 받습니다.
+
+```tsx
+import { JuliyaText } from '@oddmash/juliya/react';
+
+<JuliyaText onDiagnostic={event => console.debug(event)}>
+  읽기 좋은 줄바꿈을 확인하세요.
+</JuliyaText>
+```
+
+- `phase: 'measurement'`: 실제 콘텐츠 폭, 캔버스 측정기 생성/재사용, 측정 상태와 원인을 보고합니다. `cause`는 초기 측정, 직접 갱신, ResizeObserver, 창 리사이즈, 폰트 갱신을 구분합니다. 함께 예약된 이벤트의 경우 폰트, 창 리사이즈, 일반 리사이즈 순으로 대표 원인을 보고합니다.
+- `phase: 'wrapping'`: 새 계획 계산, 인라인 계획 재사용, 측정 불가 또는 보호된 인라인 코드로 인한 대체 처리를 구분합니다. 새 계획만 UTF-16 경계와 선택 점수를 포함합니다. 보호된 코드에서 대체 처리된 경우 `plan`은 적용 전 계획입니다. 렌더링된 CSS 줄 수나 문법적 정답을 의미하지 않습니다.
+
+`measureCache`는 루트 요소의 캔버스 측정 함수 재사용 여부이며 문자열별 폭 캐시가 아닙니다. `unchanged`는 중복 ResizeObserver 알림에서 레이아웃을 다시 게시하지 않았음을 의미합니다. 콜백이 없으면 처리 시간과 선택 점수를 수집하지 않습니다.
