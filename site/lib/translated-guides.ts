@@ -1,5 +1,6 @@
 import { engineLocale, languagePath } from "./locales";
 import type { SiteLocale } from "./locales";
+import { standaloneExample } from "./standalone-example.mjs";
 
 const descriptions = {
 	en: [
@@ -246,7 +247,7 @@ export const translatedGuides = (locale: Exclude<SiteLocale, "ko">) => {
 		},
 		inline: { "react와-nextjs": fence("tsx", "<JuliyaText as=\"p\"><strong>" + sample + "</strong> <a href=\"/docs/\">Docs</a></JuliyaText>"), "일반-html": fence(code.inline[0], code.inline[1]) },
 		dom: {
-			"번들러-없는-정적-html": fence("html", "<p id=\"title\">" + sample + "</p>\n<script type=\"module\">\n  import { mountJuliya } from 'https://cdn.jsdelivr.net/npm/@oddmash/juliya@0.5.0/dist/dom/index.js/+esm';\n  const title = document.getElementById('title');\n  mountJuliya(title, { text: title.textContent, locale: '" + lang + "' });\n</script>"),
+			"번들러-없는-정적-html": fence("html", standaloneExample(locale)),
 			"npm과-빌드-도구를-사용하는-경우": fence(code.dom[0], code.dom[1]), "인라인-마크업": fence(code.inline[0], code.inline[1]),
 			"옵션": optionTable(locale, ["text", "inline", "locale", "strategy", "breakLongWords", "forcedBreaks"]),
 			"업데이트와-해제": fence("ts", "controller.update({ text: " + JSON.stringify(sample) + ", locale: '" + lang + "' });\ncontroller.refresh();\ncontroller.destroy();"),
