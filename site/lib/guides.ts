@@ -37,6 +37,16 @@ export interface Guide extends GuideSummary {
 export const guideHref = (slug: string) =>
 	slug === "start" ? "/docs/" : `/docs/${slug}/`;
 
+const sectionAliases: Record<string, Record<string, string[]>> = {
+	start: { "어떤-진입점을-사용하나요": ["패키지-이름-전환"] },
+	react: {
+		juliyatext: ["기존-api에서-이전하기", "wraptext"],
+		"usejuliya-사용법": ["usekowrap-사용법"],
+	},
+};
+
+export const guideAliases = (slug: string) => sectionAliases[slug] ?? {};
+
 export const getGuides = (): Guide[] =>
 	guideOrder.map(({ slug, group }) => {
 		const body = readFileSync(
@@ -46,6 +56,9 @@ export const getGuides = (): Guide[] =>
 		const rendered = renderMarkdown(
 			body,
 			process.env.NEXT_PUBLIC_BASE_PATH ?? "",
+			"ko",
+			[],
+			guideAliases(slug),
 		) as Pick<Guide, "title" | "headings" | "html">;
 		return { slug, group, body, ...rendered };
 	});

@@ -257,6 +257,24 @@ const verifyBrand = async (page, language) => {
 	assert.match(await page.locator(".header .brand .version").textContent(), /^v\d+\.\d+\.\d+/);
 };
 
+const verifyHeaderGeometry = async (page) => {
+	await page.locator(".nav .language-select").waitFor();
+	assert.ok(await page.locator(".nav").evaluate(nav => {
+		const primary = nav.querySelector(".nav-primary");
+		const search = nav.querySelector(".header-search-trigger");
+		const picker = nav.querySelector(".language-select");
+		if (!primary?.contains(nav.querySelector(".nav-docs-link")) || !search || !picker) return false;
+		if (primary.scrollWidth > primary.clientWidth + 1 || nav.scrollWidth > nav.clientWidth + 1) return false;
+		const { left, right } = nav.getBoundingClientRect();
+		const searchBox = search.getBoundingClientRect();
+		const pickerBox = picker.getBoundingClientRect();
+		if (Math.abs(searchBox.height - pickerBox.height) > 1 || searchBox.height < 44) return false;
+		if (searchBox.left < left - 1 || pickerBox.right > right + 1 || searchBox.right > pickerBox.left) return false;
+		return innerWidth > 760
+			? Math.abs((searchBox.left + searchBox.right) / 2 - (left + right) / 2) <= 2
+			: Math.abs(searchBox.top - pickerBox.top) <= 1;
+	}), "header search is centered on desktop, grouped with an equal-height language control, and both fit mobile");
+};
 const verifyLandingGeometry = async (page) => {
 	assert.ok(await page.locator(".landing-intro").evaluate(hero => {
 		const copy = hero.querySelector(".hero-copy").getBoundingClientRect();
@@ -264,6 +282,7 @@ const verifyLandingGeometry = async (page) => {
 		return innerWidth > 900 ? copy.right <= specimen.left + 1 : copy.bottom <= specimen.top + 1;
 	}), "brand copy is left of the demo on desktop and above it on smaller screens");
 	assert.equal(await page.locator(".specimen-examples, .specimen-progress, .landing-proof-note").count(), 0);
+	await verifyHeaderGeometry(page);
 	assert.ok(await page.locator(".code-toolbar").evaluate(toolbar => {
 		const list = toolbar.querySelector(".code-tabs");
 		const copy = toolbar.querySelector(".copy-code");
@@ -274,8 +293,8 @@ const verifyLandingGeometry = async (page) => {
 		};
 		return getComputedStyle(list).overflowY === "visible" && list.scrollHeight <= list.clientHeight + 1 &&
 			[...list.querySelectorAll('[role="tab"]'), copy].every(inside) &&
-			document.querySelector("#install").compareDocumentPosition(document.querySelector("#editor")) & Node.DOCUMENT_POSITION_FOLLOWING;
-	}), "framework tabs have no internal scrollbar, controls fit, and installation precedes the editor");
+			document.querySelector("#editor").compareDocumentPosition(document.querySelector("#install")) & Node.DOCUMENT_POSITION_FOLLOWING;
+	}), "framework tabs have no internal scrollbar, controls fit, and the try-first flow precedes integration");
 };
 let browser;
 try {
@@ -357,6 +376,11 @@ try {
 		assert.equal(await localized.locator("#hero-title").textContent(), "Juliya");
 		await verifyBrand(localized, language);
 		await verifyLandingGeometry(localized);
+		for (const width of [759, 760, 761, 899, 900, 901, 1039, 1040, 1041]) {
+			await localized.setViewportSize({ width, height: 900 });
+			await verifyHeaderGeometry(localized);
+		}
+		await localized.setViewportSize(desktop);
 		const verifyLanguage = async () => {
 			assert.equal(await localized.locator(".specimen-panels").getAttribute("lang"), language === "zh" ? "zh-Hans" : language);
 			const sample = await localized.locator(".specimen-applied .specimen-text").textContent();
@@ -380,12 +404,26 @@ try {
 		await localized.evaluate(() => { window.sharedCtaNavigation = true; });
 		await localized.locator(".hero-actions .button-primary").click();
 		await localized.waitForURL(`${origin}/${language}/docs/`);
+		await localized.locator('.nav-docs-link[aria-current="page"]').waitFor();
 		await verifyBrand(localized, language);
 		assert.equal(await localized.evaluate(() => window.sharedCtaNavigation), true, "shared CTA preserves client navigation");
 		await localized.locator(`.docs-sidebar a[href="${basePath}/${language}/docs/core/"]`).click();
 		await localized.waitForURL(`${origin}/${language}/docs/core/`);
+		assert.equal(await localized.locator(".nav-docs-link").getAttribute("aria-current"), null);
 		assert.equal(await localized.evaluate(() => window.sharedCtaNavigation), true, "shared documentation links preserve client navigation");
-		assert.ok((await localized.locator(".docs-content code").textContent()).includes(`@oddmash/juliya/${language}`));
+		assert.ok((await localized.locator(".docs-content").textContent()).includes(`@oddmash/juliya/${language}`));
+		assert.ok(await localized.locator("#doc-content h2").count() > 1);
+		assert.ok(await localized.locator(".toc a").count() > 1);
+		assert.equal(await localized.locator(".docs-bottom a").count(), 2);
+		const tocLabel = { en: "On this page", ja: "このページの内容", zh: "本页内容" }[language];
+		await localized.getByRole("navigation", { name: tocLabel }).waitFor();
+		await localized.getByRole("button", { name: label, exact: true }).click();
+		await localized.locator("#docs-search").fill("RangeError");
+		assert.ok(await localized.locator(`.search-dialog-results a[href="${basePath}/${language}/docs/forced-breaks/"]`).isVisible(), "search indexes translated guide detail, not only summaries");
+		await localized.locator("#docs-search").press("Escape");
+		await localized.setViewportSize({ width: 320, height: 812 });
+		assert.ok(await localized.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2), "localized documentation fits the narrow mobile viewport");
+		await localized.setViewportSize(desktop);
 		await localized.waitForLoadState("networkidle");
 		await localized.locator(".footer .brand").click();
 		await localized.waitForURL(`${origin}/${language}/`);
@@ -457,7 +495,12 @@ try {
 	assert.equal(await page.getByRole("navigation", { name: "주 메뉴" }).getByRole("link", { name: "체험하기", exact: true }).count(), 0);
 	assert.ok(await page.locator(".landing-intro").evaluate(hero => hero.getBoundingClientRect().height >= innerHeight - 80), "desktop hero fills the first view");
 	await verifyLandingGeometry(page);
-	assert.equal(await page.locator(".capability-grid article").count(), 3);
+	for (const width of [759, 760, 761, 899, 900, 901, 1039, 1040, 1041]) {
+		await page.setViewportSize({ width, height: 900 });
+		await verifyHeaderGeometry(page);
+	}
+	await page.setViewportSize(desktop);
+	assert.equal(await page.locator(".integration-links a").count(), 3);
 	assert.equal(await page.locator(".landing a[href$='/comparison/']").count(), 0);
 	assert.equal(await page.locator(".case-comparison").count(), 0);
 	if (engine.name() === "chromium") {
@@ -468,7 +511,7 @@ try {
 	assert.equal(new URL(page.url()).hash, "#editor");
 	assert.equal(await page.locator("#editor").evaluate((editor) => document.activeElement === editor), true);
 	assert.equal(await page.locator(".inline-details").count(), 0);
-	assert.match(await page.locator(".inline-guide-link").getAttribute("href"), /docs\/inline\/$/);
+	assert.match(await page.locator(".integration-links a[href$='/docs/inline/']").getAttribute("href"), /docs\/inline\/$/);
 	await page
 		.locator("#kowrap-preview br")
 		.first()
@@ -577,9 +620,23 @@ try {
 		await rm(exampleDir, { recursive: true, force: true });
 	}
 	// Separate entry points so a forced page unload cannot abort an active prefetch.
+	const legacyAnchors = await openPage(desktop);
+	for (const [route, alias, target] of [
+		["docs/", "패키지-이름-전환", "어떤-진입점을-사용하나요"],
+		["docs/react/", "기존-api에서-이전하기", "juliyatext"],
+		["docs/react/", "wraptext", "juliyatext"],
+		["docs/react/", "usekowrap-사용법", "usejuliya-사용법"],
+	]) {
+		await legacyAnchors.goto(`${origin}/${route}#${encodeURIComponent(alias)}`);
+		await legacyAnchors.waitForFunction(({ alias, target }) => {
+			const heading = document.getElementById(alias)?.closest("h2[id], h3[id]");
+			return heading?.id === target && heading.getBoundingClientRect().top < innerHeight && heading.getBoundingClientRect().bottom > 0;
+		}, { alias, target });
+	}
+	await legacyAnchors.close();
 	const docs = await openPage(desktop);
 	await docs.goto(`${origin}/docs/`);
-	await docs.locator("#doc-content h1[data-kowrap-prose]").waitFor({ state: "attached" });
+	await docs.locator("#doc-content h1[data-juliya-prose]").waitFor({ state: "attached" });
 	const installTabs = docs.getByRole("tablist", { name: "패키지 매니저" });
 	const docCopy = docs.locator("[data-package-tabs] [data-copy-target]");
 	await docs.evaluate(() => Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (value) => { window.copiedText = value; } } }));
@@ -676,6 +733,7 @@ try {
 		for (const width of [320, 375, 430]) {
 			await compact.setViewportSize({ width, height: 812 });
 			await compact.evaluate(() => document.fonts.ready);
+			await verifyHeaderGeometry(compact);
 			assert.ok(await compact.locator(".landing").evaluate(landing => [...landing.querySelectorAll(".hero-description, h2")].every(element => element.scrollWidth <= element.clientWidth + 1)), "localized hero and section copy fit the mobile viewport");
 			assert.ok(await compact.locator(".landing-intro").evaluate(hero => {
 				const specimen = hero.querySelector(".specimen").getBoundingClientRect();
@@ -770,7 +828,7 @@ try {
 	await mobile.locator(".actual-width").waitFor();
 	assert.ok(await mobile.locator(".actual-width").textContent().then((text) => /실제 비교 폭: \d+px/.test(text)));
 	await mobile.getByRole("link", { name: "내 문장으로 체험하기" }).click();
-	await mobile.locator(".inline-guide-link").click();
+	await mobile.locator(".integration-links a[href$='/docs/inline/']").click();
 	await mobile.waitForURL("**/docs/inline/");
 	const inlineCode = await mobile.locator(".doc-code pre").first().evaluate((element) => ({
 		left: element.getBoundingClientRect().left,
@@ -850,7 +908,7 @@ try {
 	await inlineDocs.addInitScript(() => { window.ResizeObserver = undefined; });
 	await inlineDocs.goto(`${origin}/docs/inline/`);
 	if (engine.name() === "chromium") await inlineDocs.screenshot({ path: "test-results/renewal/guide-mobile.png", fullPage: true, animations: "disabled" });
-	const inlineProse = inlineDocs.locator("#doc-content > p[data-kowrap-prose]").first();
+	const inlineProse = inlineDocs.locator("#doc-content > p[data-juliya-prose]").first();
 	await inlineProse.locator("br[data-kowrap-break]").first().waitFor({ state: "attached" });
 	const [kowrapHeight, cssHeight, sameTypography] = await inlineProse.evaluate(async (paragraph) => {
 		await document.fonts.ready;
@@ -877,7 +935,7 @@ try {
 		const guide = await openPage(mobileViewport);
 		const response = await guide.goto(`${origin}/docs/${path}`);
 		assert.ok(response.ok(), `Guide loads: ${path}`);
-		await guide.locator("#doc-content h1[data-kowrap-prose]").waitFor();
+		await guide.locator("#doc-content h1[data-juliya-prose]").waitFor();
 		assert.equal(await guide.locator(".doc-code br[data-kowrap-break], .doc-table br[data-kowrap-break]").count(), 0);
 		await guide.evaluate(async () => {
 			await document.fonts.ready;

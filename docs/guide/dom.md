@@ -1,10 +1,10 @@
 # 일반 HTML과 DOM
 
-HTML 요소의 줄바꿈을 화면에 적용할 때는 `mountJuliya`을 사용합니다. DOM 어댑터가 요소의 폭과 글꼴을 측정하고, 코어 엔진으로 줄을 계산해 화면에 적용합니다. 요소 크기가 바뀌면 다시 계산합니다. 폭을 직접 측정하고 줄 데이터만 받으려면 [코어 엔진](core.md)을 사용하세요.
+HTML 요소의 줄바꿈을 화면에 적용할 때는 `mountJuliya`를 사용합니다. DOM 어댑터가 요소의 폭과 글꼴을 측정하고, 코어 엔진으로 줄을 계산해 화면에 적용합니다. 요소 크기가 바뀌면 다시 계산합니다. 폭을 직접 측정하고 줄 데이터만 받으려면 [코어 엔진](core.md)을 사용하세요.
 
 ## 번들러 없는 정적 HTML
 
-아래 코드를 `index.html`로 저장하고 인터넷에 연결된 브라우저에서 열어보세요. jsDelivr가 Juliya 0.4.0을 제공하므로 npm 설치나 파일 복사가 필요 없습니다.
+아래 코드를 `index.html`로 저장하고 인터넷에 연결된 브라우저에서 열어보세요. CDN 모듈을 사용하므로 npm 설치나 파일 복사가 필요 없습니다.
 
 ```html
 <!doctype html>
@@ -13,10 +13,10 @@ HTML 요소의 줄바꿈을 화면에 적용할 때는 `mountJuliya`을 사용�
 <title>Juliya 예제</title>
 <p id="title" style="max-width: 220px; font-size: 24px">팀의 모든 문서를 한곳에서 관리하세요</p>
 <script type="module">
-  import { mountKowrap } from 'https://cdn.jsdelivr.net/npm/@oddmash/juliya@0.4.0/dist/dom/index.js/+esm';
+  import { mountJuliya } from 'https://cdn.jsdelivr.net/npm/@oddmash/juliya@0.5.0/dist/dom/index.js/+esm';
 
   const title = document.getElementById('title');
-  mountKowrap(title, { text: title.textContent });
+  mountJuliya(title, { text: title.textContent });
 </script>
 </html>
 ```
@@ -46,7 +46,7 @@ const controller = mountJuliya(element, {
 
 ## 언어 선택
 
-신규 다국어 지원 버전에서는 `locale`을 지정합니다. 생략하면 기존과 같이 한국어 규칙을 사용합니다.
+다른 언어의 줄바꿈 규칙을 적용하려면 `locale`을 지정합니다. 생략하면 한국어 규칙을 사용합니다.
 
 ```ts
 controller.update({ text: '文章を自然に読みやすく。', locale: 'ja' });
@@ -68,7 +68,7 @@ const controller = mountJuliya(document.getElementById('rich')!, { inline: true 
 
 ## 옵션
 
-`mountJuliya`은 요소와 옵션 객체가 필수입니다. 문자열 모드와 인라인 모드 중 하나를 선택하세요.
+`mountJuliya`는 요소와 옵션 객체가 필수입니다. 문자열 모드와 인라인 모드 중 하나를 선택하세요.
 
 | 옵션 | 필수 여부 | 기본값 | 설명 |
 | --- | --- | --- | --- |
@@ -79,7 +79,7 @@ const controller = mountJuliya(document.getElementById('rich')!, { inline: true 
 | `breakLongWords` | 선택 | `true` | 긴 어절 분리 |
 | `forcedBreaks` | 선택 | 없음 | 강제 경계 |
 
-`observeJuliya`은 문자열 모드 전용이므로 요소, `text`가 포함된 옵션, 레이아웃 콜백이 모두 필수입니다.
+`observeJuliya`는 문자열 모드 전용이므로 요소, `text`가 포함된 옵션, 레이아웃 콜백이 모두 필수입니다.
 
 ## 업데이트와 해제
 
@@ -112,7 +112,7 @@ controller.destroy();
 
 ## DOM을 직접 관리하지 않는 관찰 API
 
-Angular, Solid 또는 자체 렌더러에서는 `observeJuliya`으로 줄 데이터만 받을 수 있습니다. 이 함수는 요소의 자식을 수정하지 않습니다.
+Angular, Solid 또는 자체 렌더러에서는 `observeJuliya`로 줄 데이터만 받을 수 있습니다. 이 함수는 요소의 자식을 수정하지 않습니다.
 
 ```ts
 import { observeJuliya } from '@oddmash/juliya/dom';

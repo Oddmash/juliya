@@ -37,10 +37,10 @@ const examples = [
 <title>Juliya 예제</title>
 <p id="title" style="max-width: 220px; font-size: 24px">${specimenText}</p>
 <script type="module">
-  import { mountKowrap } from 'https://cdn.jsdelivr.net/npm/@oddmash/juliya@0.4.0/dist/dom/index.js/+esm';
+  import { mountJuliya } from 'https://cdn.jsdelivr.net/npm/@oddmash/juliya@0.5.0/dist/dom/index.js/+esm';
 
   const title = document.getElementById('title');
-  mountKowrap(title, { text: title.textContent });
+  mountJuliya(title, { text: title.textContent });
 </script>
 </html>`,
 	},

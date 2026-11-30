@@ -3,9 +3,12 @@
 import { useEffect } from "react";
 import { copyText } from "./copy-button";
 import { useCopyToast } from "./copy-toast";
-import { mountKowrap } from "@oddmash/juliya/dom";
+import { mountJuliya } from "@oddmash/juliya/dom";
+import { copyLabels, engineLocale } from "../lib/locales";
+import type { SiteLocale } from "../lib/locales";
 
-export const MarkdownCopy = () => {
+export const MarkdownCopy = ({ locale = "ko" }: { locale?: SiteLocale }) => {
+	const labels = copyLabels[locale];
 	const notifyCopy = useCopyToast();
 	useEffect(() => {
 		const container = document.getElementById("doc-content");
@@ -17,8 +20,8 @@ export const MarkdownCopy = () => {
 			.filter((element) => !element.closest("pre, .doc-code, .doc-table") && !element.querySelector("p, ul, ol"))
 			.map((element) => {
 				const strategy = /^H[1-3]$/.test(element.tagName) || (element.textContent?.length ?? 0) <= 140 ? "balanced" : "greedy";
-				const controller = mountKowrap(element, { inline: true, strategy });
-				element.dataset.kowrapProse = "";
+				const controller = mountJuliya(element, { inline: true, strategy, locale: engineLocale(locale) });
+				element.dataset.juliyaProse = "";
 				return controller;
 			});
 		const selectTab = (tab: HTMLButtonElement) => {
@@ -36,7 +39,7 @@ export const MarkdownCopy = () => {
 			clearTimeout(timers.get(button));
 			requests.set(button, (requests.get(button) ?? 0) + 1);
 			button.dataset.copyTarget = tab.dataset.packageCode;
-			button.textContent = "복사";
+			button.textContent = labels.copy;
 		};
 		const handleKey = (event: KeyboardEvent) => {
 			if (!(event.target instanceof HTMLButtonElement) || !event.target.matches("[data-package-tab]")) return;
@@ -71,16 +74,16 @@ export const MarkdownCopy = () => {
 				status = "복사 실패";
 			}
 			if (disposed || requests.get(button) !== current) return;
-			button.textContent = status;
+			button.textContent = status === '복사 실패' ? labels.failure : labels.success;
 			notifyCopy(status);
 			timers.set(button, setTimeout(() => {
-				button.textContent = "복사";
+				button.textContent = labels.copy;
 				timers.delete(button);
 			}, 2000));
 		};
 		container.addEventListener("click", handle);
 		container.addEventListener("keydown", handleKey);
 		return () => { disposed = true; timers.forEach(clearTimeout); container.removeEventListener("click", handle); container.removeEventListener("keydown", handleKey); controllers.forEach((controller) => controller.destroy()); };
-	}, [notifyCopy]);
+	}, [labels, locale, notifyCopy]);
 	return null;
 };
