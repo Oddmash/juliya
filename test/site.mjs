@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { rewriteGuideLinks } from "../site/lib/published-guide-links.mjs";
 import { renderMarkdown } from "../site/lib/markdown.mjs";
+import { standaloneExample, standaloneVersion } from "../site/lib/standalone-example.mjs";
 
 const output = new URL("../site/out/", import.meta.url);
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
@@ -109,6 +110,23 @@ test("localized READMEs point to the matching exported documentation and editor"
 		assert.match(read(`${prefix}index.html`), /id="editor"/);
 		assert.ok(existsSync(new URL(`${prefix}docs/index.html`, output)));
 	}
+});
+
+test("all README browser examples match their locale and published standalone template", () => {
+  const readmes = { en: "../README.md", ko: "../docs/readme/ko.md", ja: "../docs/readme/ja.md", zh: "../docs/readme/zh.md" };
+  for (const [locale, path] of Object.entries(readmes)) {
+    const source = readFileSync(new URL(path, import.meta.url), "utf8");
+    const lang = locale === "zh" ? "zh-Hans" : locale;
+    const html = source.match(/^```html\r?\n([\s\S]+?)^```$/m)?.[1].trim();
+    assert.equal(html, standaloneExample(locale));
+    assert.ok(html.includes('<html lang="' + lang + '">'));
+    assert.ok(html.includes("locale: '" + lang + "'"));
+    assert.ok(html.includes("@oddmash/juliya@" + standaloneVersion + "/"));
+    assert.ok(source.includes("import { wrap } from '@oddmash/juliya/" + locale + "'"));
+    assert.ok(source.includes('<JuliyaText as="h1" locale="' + lang + '">'));
+  }
+  const koreanGuide = readFileSync(new URL("../docs/guide/dom.md", import.meta.url), "utf8");
+  assert.equal(koreanGuide.match(/^```html\r?\n([\s\S]+?)^```$/m)?.[1].trim(), standaloneExample("ko"));
 });
 
 test("all Markdown guides are prerendered and have base-path-safe navigation", () => {
