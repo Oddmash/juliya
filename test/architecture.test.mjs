@@ -33,7 +33,14 @@ test("browser and DOM import paths expose the same API", () => {
 test("the HTML demo directly imports the compiled DOM entrypoint", () => {
   const example = new URL("../examples/html/index.html", import.meta.url);
   const html = readFileSync(example, "utf8");
-  const path = html.match(/import\s*\{\s*mountKowrap\s*\}\s*from\s*['"]([^'"]+)['"]/);
+  const path = html.match(/import\s*\{\s*mountJuliya\s*\}\s*from\s*['"]([^'"]+)['"]/);
   assert.ok(path);
   assert.ok(existsSync(new URL(path[1], example)));
+});
+
+test("canonical DOM names preserve legacy identity", () => {
+  assert.equal(dom.mountJuliya, dom.mountKowrap);
+  assert.equal(dom.observeJuliya, dom.observeKowrap);
+  assert.equal(browser.mountJuliya, dom.mountJuliya);
+  assert.equal(browser.observeJuliya, dom.observeJuliya);
 });
