@@ -1,5 +1,12 @@
 # 변경 이력
 
+## [0.5.1](docs/releases/v0.5.1.md)
+
+- Coalesce automatic scope invalidations while preserving immediate structural updates, explicit controller operations, hidden-tab fallback and original DOM/style restoration.
+- Add three-browser performance and responsive CSS regression coverage, rich article hydration checks, and independent corpus annotation tooling.
+- Unify localized documentation structure, navigation, section anchors and searchable content; publish agent-readable guide artifacts.
+- Reorganize the shared landing and header, and retire obsolete legacy maintenance and migration-facing copy while retaining compatible exports.
+
 ## [0.5.0](docs/releases/v0.5.0.md)
 
 - Add typed project configuration and a bundled JSON Schema, opt-in DOM scopes, CSS overrides, React/Vue/Svelte scope adapters and diagnostics.
