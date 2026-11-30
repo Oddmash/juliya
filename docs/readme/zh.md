@@ -31,6 +31,25 @@ import { JuliyaProvider, JuliyaText } from '@oddmash/juliya/react';
 </JuliyaProvider>
 ```
 
+## 在浏览器中试用
+
+将下列代码保存为 `index.html`，并在联网的浏览器中打开。
+
+```html
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<title>Juliya 示例</title>
+<p id="title" style="max-width: 220px; font-size: 24px">让文字自然易读，并适应屏幕宽度。</p>
+<script type="module">
+  import { mountJuliya } from 'https://cdn.jsdelivr.net/npm/@oddmash/juliya@0.5.0/dist/dom/index.js/+esm';
+
+  const title = document.getElementById('title');
+  mountJuliya(title, { text: title.textContent, locale: "zh-Hans" });
+</script>
+</html>
+```
+
 ## 特性
 
 - 按语言选择换行规则，并平衡各行宽度。
@@ -40,10 +59,6 @@ import { JuliyaProvider, JuliyaText } from '@oddmash/juliya/react';
 
 语言规则基于启发式方法，并非完整的自然语言语义分析，适用于标题和短段落。
 
-## 从 Kowrap 迁移
-
-`@oddmash/kowrap@0.4.0` 是旧包的最后一个版本。后续更新只通过 `@oddmash/juliya` 发布。旧版本仍可安装；更换包名即可继续使用相同的公开 API 和子路径。
-
 [HTML 和 DOM](https://oddmash.github.io/juliya/zh/docs/dom/) | [使用指南](https://oddmash.github.io/juliya/zh/docs/) | [MIT License](../../LICENSE)
 
-DOM 和框架的推荐名称为 `mountJuliya`、`observeJuliya`、`juliyaDirective` 和 `juliya`。旧名称仍作为等效别名保留。
+DOM、Vue 和 Svelte 集成使用 `mountJuliya`、`observeJuliya`、`juliyaDirective` 和 `juliya`。

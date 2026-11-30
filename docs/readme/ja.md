@@ -31,6 +31,25 @@ import { JuliyaProvider, JuliyaText } from '@oddmash/juliya/react';
 </JuliyaProvider>
 ```
 
+## ブラウザーで試す
+
+下記のコードを `index.html` として保存し、インターネットに接続したブラウザーで開いてください。
+
+```html
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<title>Juliya の例</title>
+<p id="title" style="max-width: 220px; font-size: 24px">文章を自然に読みやすく、画面の幅に合わせて。</p>
+<script type="module">
+  import { mountJuliya } from 'https://cdn.jsdelivr.net/npm/@oddmash/juliya@0.5.0/dist/dom/index.js/+esm';
+
+  const title = document.getElementById('title');
+  mountJuliya(title, { text: title.textContent, locale: "ja" });
+</script>
+</html>
+```
+
 ## 特徴
 
 - 言語ごとの改行規則と行幅のバランス。
@@ -40,10 +59,6 @@ import { JuliyaProvider, JuliyaText } from '@oddmash/juliya/react';
 
 言語規則はヒューリスティックです。自然言語の意味を完全に解析するものではなく、見出しや短い文章に適しています。
 
-## Kowrap からの移行
-
-`@oddmash/kowrap@0.4.0` は旧パッケージの最終版です。今後の更新は `@oddmash/juliya` のみで提供します。既存バージョンは引き続き利用できます。パッケージ名を変更しても公開 API とサブパスは維持されます。
-
 [HTML と DOM](https://oddmash.github.io/juliya/ja/docs/dom/) | [利用ガイド](https://oddmash.github.io/juliya/ja/docs/) | [MIT License](../../LICENSE)
 
-DOM とフレームワークの推奨名は `mountJuliya`、`observeJuliya`、`juliyaDirective`、`juliya` です。従来の名前も同じ別名として利用できます。
+DOM、Vue、Svelte との連携には `mountJuliya`、`observeJuliya`、`juliyaDirective`、`juliya` を使用します。

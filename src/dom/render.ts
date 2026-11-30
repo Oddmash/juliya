@@ -12,15 +12,22 @@ const wrapStyles = {
 } as const;
 
 const captureStyles = (element: HTMLElement) => {
-  const hadStyle = element.hasAttribute("style");
+  const originalStyle = element.getAttribute("style");
+  const originalCssText = element.style.cssText;
   const names = ["white-space", "word-break", "overflow-wrap"];
   const entries = names.map(name => ({ name, value: element.style.getPropertyValue(name), priority: element.style.getPropertyPriority(name) }));
   return () => {
+    // The caller may already have replaced all wrapping styles with its own attribute.
+    if (element.style.cssText === originalCssText) return;
     for (const { name, value, priority } of entries) {
       if (value) element.style.setProperty(name, value, priority);
       else element.style.removeProperty(name);
     }
-    if (!hadStyle && !element.style.cssText) element.removeAttribute("style");
+    if (element.style.cssText === originalCssText) {
+      // Flush pending CSSOM serialization before removing an originally absent attribute.
+      element.setAttribute("style", originalStyle ?? "");
+      if (originalStyle === null) element.removeAttribute("style");
+    }
   };
 };
 

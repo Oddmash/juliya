@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createElement, act, Fragment, StrictMode } from "react";
+import { createElement, act, Fragment, StrictMode, useState } from "react";
 import { renderToString } from "react-dom/server";
 import { hydrateRoot } from "react-dom/client";
 import { JSDOM } from "jsdom";
@@ -177,6 +177,64 @@ test("React scope hydrates owned HTML, inherits config and replaces changed cont
     assert.notEqual(current, old);
     assert.equal(current.textContent, "새로운 문장을 읽습니다.");
     assert.ok(current.querySelector("br[data-kowrap-break]"));
+    assert.deepEqual(errors, []);
+  } finally {
+    if (root) await act(async () => root.unmount());
+    globalThis.window = oldWindow;
+    globalThis.document = oldDocument;
+    globalThis.IS_REACT_ACT_ENVIRONMENT = oldActEnvironment;
+    window.close();
+  }
+});
+
+test("rich article HTML hydrates while interactive React siblings retain state", async () => {
+  const markup = [
+    '<h2>문서 제목</h2>',
+    '<p id="wrap-check">읽기 좋은 한국어 문장을 자연스럽게 표시합니다.</p>',
+    '<p id="rich">한국어 <a href="#reference"><strong>강조 <em>표현</em></strong></a> 문장과 <code>Array.map</code> 예제를 읽습니다.<br>다음 문장을 읽습니다.</p>',
+    '<ul><li>목록 첫 문장<ul><li>중첩 목록</li></ul></li></ul>',
+    '<blockquote><p>引用文を読みます。</p></blockquote>',
+    '<table><tbody><tr><td>简体中文示例</td></tr></tbody></table>',
+    '<pre><code>  console.log("fenced");\n</code></pre>',
+    '<pre><code>  indented();\n</code></pre>',
+    '<p id="reference">참고 문헌 <a href="#rich">돌아가기</a></p>',
+  ].join("");
+  const Counter = () => {
+    const [count, setCount] = useState(0);
+    return createElement("button", { id: "counter", onClick: () => setCount(value => value + 1) }, String(count));
+  };
+  const view = html => createElement(StrictMode, null,
+    createElement(JuliyaProvider, { config: { include: ["p"], locale: "ko" } },
+      createElement(JuliyaScope, { as: "article", html })),
+    createElement(Counter));
+  const dom = new JSDOM(`<div id="root">${renderToString(view(markup))}</div>`);
+  const { window } = dom;
+  const oldWindow = globalThis.window;
+  const oldDocument = globalThis.document;
+  const oldActEnvironment = globalThis.IS_REACT_ACT_ENVIRONMENT;
+  globalThis.window = window;
+  globalThis.document = window.document;
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  Object.defineProperty(window.HTMLElement.prototype, "clientWidth", { get: () => 80 });
+  window.HTMLCanvasElement.prototype.getContext = () => ({ font: "", measureText: value => ({ width: [...value].length * 10 }) });
+  const errors = [];
+  let root;
+  try {
+    const article = window.document.querySelector("article");
+    const before = article.textContent;
+    const code = [...article.querySelectorAll("code")].map(node => node.outerHTML);
+    assert.equal(article.querySelectorAll("br[data-kowrap-break]").length, 0);
+    await act(async () => { root = hydrateRoot(window.document.getElementById("root"), view(markup), { onRecoverableError: error => errors.push(error.message) }); });
+    assert.ok(article.querySelector("#wrap-check br[data-kowrap-break]"));
+    assert.equal(article.textContent, before);
+    assert.deepEqual([...article.querySelectorAll("code")].map(node => node.outerHTML), code);
+    assert.equal(article.querySelector("a strong em").textContent, "표현");
+    assert.ok(article.querySelector("#rich br:not([data-kowrap-break])"));
+    assert.ok(article.querySelector("ul ul li"));
+    assert.ok(article.querySelector("table td"));
+    await act(async () => window.document.getElementById("counter").click());
+    await act(async () => root.render(view('<p>새로운 문서 내용을 읽습니다.</p>')));
+    assert.equal(window.document.getElementById("counter").textContent, "1");
     assert.deepEqual(errors, []);
   } finally {
     if (root) await act(async () => root.unmount());

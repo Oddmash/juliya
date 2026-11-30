@@ -7,12 +7,13 @@ const output = new URL("../site/out/", import.meta.url);
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const read = (path) => readFileSync(new URL(path, output), "utf8");
 
-test("Next export includes actual native and kowrap examples and synchronized code", () => {
+test("Next export includes actual native and Juliya examples and synchronized code", () => {
 	const html = read("index.html");
 	assert.match(html, /id="native-preview"/);
 	assert.match(html, /id="kowrap-preview"/);
 	assert.doesNotMatch(html, /id="inline-preview"/);
-	assert.match(html, /class="text-link inline-guide-link"/);
+	assert.match(html, /class="integration-links"/);
+	assert.ok(html.includes(`${basePath}/docs/inline/`));
 	assert.match(html, /<section id="editor"/);
 	assert.match(html, /id="demo-width"/);
 	assert.match(html, /id="demo-text"/);
@@ -99,7 +100,7 @@ test("localized READMEs point to the matching exported documentation and editor"
 		const prefix = language ? `${language}/` : "";
 		assert.ok(source.includes(`https://oddmash.github.io/juliya/${prefix}docs/`));
 		assert.ok(source.includes(`https://oddmash.github.io/juliya/${prefix}#editor`));
-		assert.ok(source.includes("@oddmash/kowrap@0.4.0"));
+		assert.ok(!source.includes("@oddmash/kowrap"));
 		assert.ok(source.includes("@oddmash/juliya"));
 		for (const locale of ["ko", "ja", "zh"]) {
 			assert.ok(source.includes(`https://github.com/Oddmash/juliya/blob/main/docs/readme/${locale}.md`));
@@ -139,14 +140,14 @@ test("all Markdown guides are prerendered and have base-path-safe navigation", (
 test("Markdown escapes raw HTML and disallowed URLs and generates headings and code", () => {
 	const result = renderMarkdown(
 		"# 시작\n\n## 사용법\n\n<script>alert(1)</script> [코어](core.md) [bad](javascript://alert)\n\n```ts\nconst value = '<tag>';\n```",
-		"/kowrap",
+		"/juliya",
 	);
 	assert.equal(result.title, "시작");
 	assert.deepEqual(result.headings, [
 		{ level: 2, text: "사용법", id: "사용법" },
 	]);
 	assert.match(result.html, /&lt;script&gt;/);
-	assert.match(result.html, /href="\/kowrap\/docs\/core\/"/);
+	assert.match(result.html, /href="\/juliya\/docs\/core\/"/);
 	assert.doesNotMatch(result.html, /href="javascript:/);
 	assert.match(result.html, /&lt;tag&gt;/);
 	assert.match(result.html, /data-copy-target="code-1"/);
@@ -249,4 +250,94 @@ test("translated framework scope guides include actual directive and action bind
     const guide = read(prefix + "docs/framework-scopes/index.html");
     assert.ok(guide.includes("v-juliya-scope") && guide.includes("use:juliyaScope") && guide.includes("parseConfig"));
   }
+});
+
+test("agent-readable index points to exported public localized guides", () => {
+  const index = read("llms.txt");
+  assert.match(index, /^# Juliya/);
+  const links = [...index.matchAll(/\]\(https:\/\/oddmash\.github\.io\/juliya\/([^)]*)\)/g)].map(match => match[1]);
+  assert.ok(links.includes("docs/configuration/"));
+  for (const prefix of ["en/", "ja/", "zh/"]) assert.ok(links.includes(prefix + "docs/scope/"));
+  assert.ok(links.includes("llms-full.txt"));
+  for (const link of links) assert.ok(existsSync(new URL(link.endsWith(".txt") ? link : link + "index.html", output)), link);
+  const full = read("llms-full.txt");
+  for (const locale of ["ko", "en", "ja", "zh"]) assert.ok(full.includes(`# Juliya (${locale})`));
+  const configuration = readFileSync(new URL("../docs/guide/configuration.md", import.meta.url), "utf8").trim();
+  assert.ok(full.includes(configuration));
+  assert.ok(full.includes("juliyaScopeDirective") && full.includes("use:juliyaScope"));
+  assert.ok(full.includes("https://oddmash.github.io/juliya/docs/dom/"));
+  for (const prefix of ["", "en/", "ja/", "zh/"]) assert.ok(full.includes(`https://oddmash.github.io/juliya/${prefix}docs/core/`));
+  const prose = full.replace(/^\s*```[\s\S]*?^\s*```\s*$/gm, "");
+  assert.doesNotMatch(prose, /\]\((?:\.\/)?[a-z0-9-]+\.md(?:#[^)]*)?\)/);
+});
+
+
+test("every landing follows the same product-to-integration flow and grouped navigation", () => {
+	for (const prefix of ["", "en/", "ja/", "zh/"]) {
+		const html = read(prefix + "index.html");
+		const ids = ["hero-title", "editor", "integration-title", "install", "configuration", "corpus-showcase"];
+		const offsets = ids.map(id => html.indexOf(`id="${id}"`));
+		assert.ok(offsets.every((offset, index) => offset >= 0 && (index === 0 || offset > offsets[index - 1])), prefix || "ko");
+		assert.ok(html.includes('class="nav-primary"') && html.includes('class="nav-search"') && html.includes('class="nav-actions"'));
+		assert.ok(html.includes(`href="${basePath}/${prefix}docs/inline/"`) && html.includes(`href="${basePath}/${prefix}docs/dom/"`) && html.includes(`href="${basePath}/${prefix}docs/ssr/"`));
+	}
+});
+
+test("localized documentation shares section anchors, navigation and content structure", () => {
+	const slugs = ["", "configuration/", "scope/", "react-scope/", "framework-scopes/", "diagnostics/", "performance/", "core/", "forced-breaks/", "inline/", "dom/", "react/", "vue/", "svelte/", "ssr/", "api/", "troubleshooting/"];
+	const content = html => html.slice(html.indexOf('id="doc-content"'), html.indexOf('class="docs-bottom"'));
+	const sections = html => [...content(html).matchAll(/<h([23]) id="([^"]+)"/g)].map(([, level, id]) => [level, id]);
+	for (const slug of slugs) {
+		const reference = read("docs/" + slug + "index.html");
+		const expected = sections(reference);
+		for (const prefix of ["", "en/", "ja/", "zh/"]) {
+			const path = prefix + "docs/" + slug + "index.html";
+			const html = read(path);
+			assert.ok(html.includes('id="doc-content"'), path);
+			assert.match(html, /om-docs-navigation/);
+			if (expected.length || prefix) assert.match(html, /om-table-of-contents/);
+			assert.match(html, /class="docs-bottom"/);
+			assert.match(html, /class="docs-breadcrumb"/);
+			assert.doesNotMatch(content(html), /@oddmash\/kowrap|Kowrap 0\.4\.0/i);
+			if (slug === "api/") assert.match(content(html), /useKowrap/);
+			else assert.doesNotMatch(content(html), /\buseKowrap\b/);
+			if (expected.length) assert.deepEqual(sections(html), expected, path);
+			if (!slug) {
+				assert.match(content(html), /data-package-tabs/);
+				assert.doesNotMatch(content(html), /https:\/\/oddmash\.github\.io\/juliya\/(?:en|ja|zh)\/docs\//);
+				assert.ok(content(html).includes(basePath + "/" + prefix + "docs/core/"));
+			}
+		}
+	}
+	const full = read("llms-full.txt");
+	for (const heading of ["## Installation", "## インストール", "## 安装"]) assert.ok(full.includes(heading));
+});
+
+test("header documentation link declares the current page only at the localized index", () => {
+	for (const prefix of ["", "en/", "ja/", "zh/"]) {
+		const current = (route) => read(prefix + route).match(/<a\b[^>]*class="nav-docs-link"[^>]*>/)?.[0];
+		assert.match(current("docs/index.html") ?? "", /aria-current="page"/);
+		for (const route of ["index.html", "docs/inline/index.html"]) {
+			const link = current(route);
+			assert.ok(link, prefix + route);
+			assert.doesNotMatch(link, /aria-current="page"/);
+		}
+	}
+});
+
+test("explicit section IDs remain attached to their topic when headings move and preserve former fragments", () => {
+	const aliases = { alpha: ["old-alpha"] };
+	const first = renderMarkdown("# Guide\n\n## Alpha\n\n## Beta", "", "en", ["alpha", "beta"], aliases);
+	const reordered = renderMarkdown("# Guide\n\n## Beta\n\n## Alpha", "", "en", ["beta", "alpha"], aliases);
+	for (const result of [first, reordered]) {
+		assert.match(result.html, /<h2 id="alpha" tabindex="-1"><span id="old-alpha" aria-hidden="true"><\/span>Alpha<\/h2>/);
+		assert.match(result.html, /<h2 id="beta" tabindex="-1">Beta<\/h2>/);
+	}
+	for (const prefix of ["", "en/", "ja/", "zh/"]) {
+		const start = read(prefix + "docs/index.html");
+		const react = read(prefix + "docs/react/index.html");
+		assert.match(start, /<h2 id="어떤-진입점을-사용하나요"[^>]*><span id="패키지-이름-전환"/);
+		assert.match(react, /<h2 id="juliyatext"[^>]*><span id="기존-api에서-이전하기"[^>]*><\/span><span id="wraptext"/);
+		assert.match(react, /<h2 id="usejuliya-사용법"[^>]*><span id="usekowrap-사용법"/);
+	}
 });

@@ -41,7 +41,7 @@ The provider shares its locale with child components and hooks. An explicit loca
 
 ## Try in a browser
 
-Save this Korean example as `index.html` and open it in a browser with an internet connection. The standalone example uses the verified Juliya 0.4.0 CDN entry point.
+Save this Korean example as `index.html` and open it in a browser with an internet connection.
 
 ```html
 <!doctype html>
@@ -50,10 +50,10 @@ Save this Korean example as `index.html` and open it in a browser with an intern
 <title>Juliya 예제</title>
 <p id="title" style="max-width: 220px; font-size: 24px">팀의 모든 문서를 한곳에서 관리하세요</p>
 <script type="module">
-  import { mountKowrap } from 'https://cdn.jsdelivr.net/npm/@oddmash/juliya@0.4.0/dist/dom/index.js/+esm';
+  import { mountJuliya } from 'https://cdn.jsdelivr.net/npm/@oddmash/juliya@0.5.0/dist/dom/index.js/+esm';
 
   const title = document.getElementById('title');
-  mountKowrap(title, { text: title.textContent });
+  mountJuliya(title, { text: title.textContent });
 </script>
 </html>
 ```
@@ -66,10 +66,6 @@ Save this Korean example as `index.html` and open it in a browser with an intern
 - React, Next.js, Vue, Svelte, and plain HTML support.
 - Heuristic language rules, not comprehensive natural-language analysis. Best suited to headings and short passages.
 
-## Migrating from Kowrap
+[Usage guide](https://oddmash.github.io/juliya/en/docs/) | [Contributing](CONTRIBUTING.md) | [MIT License](LICENSE)
 
-`@oddmash/kowrap@0.4.0` is the final legacy release. All future updates and fixes are published exclusively as `@oddmash/juliya`. Existing versions remain available. Switch the package name while retaining the public API and subpath imports. Compatibility names such as `mountKowrap`, `WrapText`, and `useKowrap` remain available in Juliya.
-
-[Migration and usage](https://oddmash.github.io/juliya/en/docs/) | [Contributing](CONTRIBUTING.md) | [MIT License](LICENSE)
-
-The canonical DOM and framework names are `mountJuliya`, `observeJuliya`, `juliyaDirective`, and `juliya`. The legacy names remain equivalent aliases.
+Use `mountJuliya`, `observeJuliya`, `juliyaDirective`, and `juliya` for DOM, Vue, and Svelte integrations.

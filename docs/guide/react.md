@@ -2,8 +2,6 @@
 
 React에서는 레이아웃에 직접 사용하는 `JuliyaText`, 렌더링을 직접 구성하는 `useJuliya` 훅, 공통 언어를 설정하는 `JuliyaProvider`를 제공합니다. Next.js에서도 같은 패키지를 사용합니다.
 
-이 문서는 공식 패키지 `@oddmash/juliya`를 사용합니다. 기존 Kowrap 0.4.0의 공개 API를 유지합니다.
-
 ## JuliyaText
 
 ```tsx
@@ -193,21 +191,3 @@ export default Page;
 ```
 
 `JuliyaSentenceText`는 브라우저 API나 React 훅을 필요로 하지 않습니다. 서버 전용 진입점은 클라이언트 Provider의 언어를 읽지 않으므로 한국어 이외의 언어는 `locale`을 명시하세요. 자세한 동작은 [SSR 문서](ssr.md)를 확인하세요.
-
-## 기존 API에서 이전하기
-
-### WrapText
-
-`WrapText`와 `JuliyaText`는 동일한 컴포넌트입니다. 기존 코드를 수정하지 않아도 되고, 새 이름으로 변경하더라도 기존 prop과 렌더링 방식은 그대로입니다.
-
-### useKowrap 사용법
-
-`useKowrap`과 `useJuliya`는 동일한 훅입니다. 기존 옵션과 반환값을 유지합니다. `SentenceText`도 `JuliyaSentenceText`와 동일한 서버 전용 컴포넌트입니다.
-
-```tsx
-import { WrapText, useKowrap } from '@oddmash/juliya/react';
-```
-
-기존 API 이름은 Juliya에서도 사용할 수 있습니다. 새 API에서는 Provider가 있는 경우 그 언어를 공유하고, Provider가 없는 기존 사용 환경에서는 종전처럼 한국어가 기본값입니다.
-
-레거시 Kowrap과 Juliya를 동시에 설치하면 각 패키지가 별도의 React 컨텍스트를 생성합니다. `JuliyaProvider`와 해당 Provider의 하위 컴포넌트 및 훅은 반드시 같은 패키지명에서 가져오세요.
