@@ -1,6 +1,8 @@
 import { createLocalizedCanvasMeasure, languageOf } from "./measure.js";
 import type { CanvasMeasureOptions } from "./measure.js";
 import type { Measure } from "../core/types.js";
+import { emitDiagnostic } from "./diagnostics.js";
+import type { JuliyaDiagnosticCallback, JuliyaMeasurementCause, JuliyaMeasurementDiagnostic } from "./types.js";
 
 export interface ElementLayout {
   width: number;
@@ -29,12 +31,19 @@ export const fontOf = (computed: CSSStyleDeclaration): CanvasMeasureOptions => (
   fontKerning: computed.fontKerning as CanvasFontKerning,
 });
 
-export const observeElementLayout = (element: HTMLElement, onLayout: (layout: ElementLayout | undefined, fromWindowResize: boolean) => void, skipUnchangedResize = false) => {
+export const observeElementLayout = (element: HTMLElement, onLayout: (layout: ElementLayout | undefined, fromWindowResize: boolean) => void, skipUnchangedResize = false, getDiagnostic?: () => JuliyaDiagnosticCallback | undefined) => {
   const doc = element.ownerDocument;
   const view = doc.defaultView;
   if (!view) {
-    onLayout(undefined, false);
-    return { refresh: () => onLayout(undefined, false), destroy: () => {} };
+    let active = true;
+    const unavailable = (cause: JuliyaMeasurementCause) => {
+      if (!active) return;
+      const diagnostic = getDiagnostic?.();
+      if (diagnostic) emitDiagnostic(diagnostic, { phase: "measurement", cause, status: "unavailable", measureCache: "unavailable", reason: "no-window", durationMs: 0 });
+      if (active) onLayout(undefined, false);
+    };
+    unavailable("initial");
+    return { refresh: () => unavailable("refresh"), destroy: () => { active = false; } };
   }
   let active = true;
   let previousFont: string | undefined;
@@ -44,9 +53,13 @@ export const observeElementLayout = (element: HTMLElement, onLayout: (layout: El
   let published = false;
   let lastLayout: ElementLayout | undefined;
 
-  const update = (contentWidth?: number, fromObserver = false, fromWindowResize = false) => {
+  const update = (contentWidth?: number, fromObserver = false, fromWindowResize = false, cause: JuliyaMeasurementCause = "initial") => {
     if (!active) return;
     let layout: ElementLayout | undefined;
+    const diagnostic = getDiagnostic?.();
+    const started = diagnostic ? performance.now() : 0;
+    let measureCache: JuliyaMeasurementDiagnostic["measureCache"] = "unavailable";
+    let reason: JuliyaMeasurementDiagnostic["reason"];
     try {
       const computed = view.getComputedStyle(element);
       const padding = numericLength(computed.paddingLeft) + numericLength(computed.paddingRight);
@@ -58,7 +71,7 @@ export const observeElementLayout = (element: HTMLElement, onLayout: (layout: El
         ? computedContentWidth(computed, padding, fallback) ?? Math.max(1, fallback - 1)
         : 0);
       if (!(width > 0)) {
-        layout = undefined;
+        reason = "nonpositive-width";
       } else {
         const font = fontOf(computed);
         const language = languageOf(element);
@@ -66,13 +79,16 @@ export const observeElementLayout = (element: HTMLElement, onLayout: (layout: El
         if (!measure || previousFont !== signature) {
           measure = createLocalizedCanvasMeasure(font, doc, language);
           previousFont = signature;
-        }
+          measureCache = "created";
+        } else measureCache = "reused";
         layout = { width, measure };
       }
     } catch {
-      layout = undefined;
+      reason = "measurement-error";
     }
-    if (skipUnchangedResize && fromObserver && published && layout?.width === lastLayout?.width && layout?.measure === lastLayout?.measure) return;
+    const unchanged = skipUnchangedResize && fromObserver && published && layout?.width === lastLayout?.width && layout?.measure === lastLayout?.measure;
+    if (diagnostic) emitDiagnostic(diagnostic, { phase: "measurement", cause, status: unchanged ? "unchanged" : layout ? "ready" : "unavailable", width: layout?.width, measureCache, reason, durationMs: performance.now() - started });
+    if (!active || unchanged) return;
     published = true;
     lastLayout = layout;
     onLayout(layout, fromWindowResize);
@@ -81,27 +97,32 @@ export const observeElementLayout = (element: HTMLElement, onLayout: (layout: El
   let pendingWidth: number | undefined;
   let pendingRefresh = false;
   let pendingWindowResize = false;
+  let pendingFonts = false;
   const schedule = (width?: number, cause: "observer" | "window" | "fonts" = "observer") => {
     if (!active) return;
     if (width !== undefined) pendingWidth = width;
     pendingRefresh ||= cause !== "observer";
     pendingWindowResize ||= cause === "window";
+    pendingFonts ||= cause === "fonts";
     const flush = () => {
       frame = undefined;
       const nextWidth = pendingWidth;
       const fromObserver = !pendingRefresh;
       const fromWindowResize = pendingWindowResize;
+      const diagnosticCause = pendingFonts ? "font" : fromWindowResize ? "window-resize" : "resize";
+      pendingFonts = false;
       pendingWidth = undefined;
       pendingRefresh = false;
       pendingWindowResize = false;
-      update(nextWidth, fromObserver, fromWindowResize);
+      update(nextWidth, fromObserver, fromWindowResize, diagnosticCause);
     };
     if (!view.requestAnimationFrame) flush();
     else if (frame === undefined) frame = view.requestAnimationFrame(flush);
   };
-  const refresh = () => update();
+  const refresh = () => update(undefined, false, false, "refresh");
   const onResize = () => schedule(undefined, "window");
   const onFonts = () => {
+    if (!active) return;
     measure = undefined;
     schedule(undefined, "fonts");
   };
@@ -116,8 +137,19 @@ export const observeElementLayout = (element: HTMLElement, onLayout: (layout: El
   update();
 
   const destroy = () => {
+    if (!active) return;
     active = false;
     if (frame !== undefined) view.cancelAnimationFrame(frame);
+    frame = undefined;
+    measure = undefined;
+    previousFont = undefined;
+    observedWidth = undefined;
+    lastLayout = undefined;
+    pendingWidth = undefined;
+    pendingRefresh = false;
+    pendingWindowResize = false;
+    pendingFonts = false;
+    published = false;
     observer?.disconnect();
     view.removeEventListener("resize", onResize);
     doc.fonts?.removeEventListener("loadingdone", onFonts);

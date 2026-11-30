@@ -26,7 +26,7 @@ PR에서는 변경 범위에 맞는 검사와 필수 `verify`를 실행합니다
 | `pnpm test:frameworks` | 실제 Vue와 Svelte 런타임 검사 |
 | `pnpm test:next` | Next.js 프로덕션 빌드 |
 | `pnpm test:browser` | Chromium, Firefox, WebKit의 프레임워크 통합 검사 |
-| `pnpm test:package` | npm 패키지 공개 진입점 및 구성 검사 |
+| `pnpm test:package` | 실제 npm tarball 설치, 공개 진입점·스키마·React/Next.js·Vue·Svelte·브라우저 소비자 검증 |
 | `pnpm test:site` | Next.js 문서 사이트 정적 export 및 내용 검사 |
 
 프레임워크 테스트 전에 다음 의존성을 준비합니다.

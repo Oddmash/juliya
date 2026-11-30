@@ -1,7 +1,8 @@
 import { manualLines } from "../core/segmentation.js";
-import { wrap } from "../core/wrap.js";
+import { wrap, wrapWithDiagnostics } from "../core/wrap.js";
 import type { Measure, WrappedLine } from "../core/types.js";
 import { createLocalizedCanvasMeasure, languageOf } from "./measure.js";
+import { emitDiagnostic } from "./diagnostics.js";
 import { fontOf, observeElementLayout } from "./observe-element.js";
 import type { InlineKowrapOptions } from "./types.js";
 
@@ -56,12 +57,15 @@ const readStyledRuns = (element: HTMLElement) => {
 
 export const observeInline = (element: HTMLElement, getOptions: () => InlineKowrapOptions, onBreaks: (offsets: number[]) => void, readAuthorMarkup?: ReadAuthorMarkup) => {
   let previous: { signature: string; authorSignature: string; measure: Measure; offsets: number[] } | undefined;
+  let active = true;
   let forceAuthorRead = false;
   const observer = observeElementLayout(element, (layout, fromWindowResize) => {
     const options = getOptions();
+    const diagnostic = options.onDiagnostic;
     if (!layout) {
       previous = undefined;
       onBreaks(breakOffsets(manualLines(readInline(element).text, options.forcedBreaks)));
+      if (diagnostic) emitDiagnostic(diagnostic, { phase: "wrapping", status: "fallback", reason: "measurement-unavailable", locale: options.locale ?? "ko", strategy: options.strategy ?? "balanced" });
       return;
     }
     const { locale, strategy, breakLongWords, forcedBreaks, protectInlineCode } = options;
@@ -71,6 +75,7 @@ export const observeInline = (element: HTMLElement, getOptions: () => InlineKowr
     // Generated breaks can mask structural CSS changes during a viewport resize.
     if (!forceAuthorRead && !fromWindowResize && previous?.signature === signature && previous.measure === layout.measure) {
       onBreaks(previous.offsets);
+      if (diagnostic) emitDiagnostic(diagnostic, { phase: "wrapping", status: "reused", locale: locale ?? "ko", strategy: strategy ?? "balanced", width: layout.width });
       return;
     }
     const author = readAuthorMarkup ? readAuthorMarkup(() => readStyledRuns(element)) : rendered;
@@ -79,6 +84,7 @@ export const observeInline = (element: HTMLElement, getOptions: () => InlineKowr
     if (previous?.authorSignature === authorSignature && previous.measure === layout.measure) {
       onBreaks(previous.offsets);
       previous.signature = readAuthorMarkup ? signatureOf(readStyledRuns(element)) : signature;
+      if (diagnostic) emitDiagnostic(diagnostic, { phase: "wrapping", status: "reused", locale: locale ?? "ko", strategy: strategy ?? "balanced", width: layout.width });
       return;
     }
     const measures = new Map<string, Measure>();
@@ -90,7 +96,10 @@ export const observeInline = (element: HTMLElement, getOptions: () => InlineKowr
       const right = Math.min(end, run.end);
       return left < right ? width + measures.get(run.key)!(text.slice(left, right)) : width;
     }, 0);
-    let offsets = breakOffsets(wrap(text, { ...options, ...layout, measureRange }));
+    const wrapOptions = { ...options, ...layout, measureRange };
+    const result = diagnostic ? wrapWithDiagnostics(text, wrapOptions) : undefined;
+    let offsets = breakOffsets(result?.lines ?? wrap(text, wrapOptions));
+    let protectedFallback = false;
     if (protectInlineCode) {
       const ranges = new Map<Element, { start: number; end: number }>();
       for (const run of readInline(element).runs) {
@@ -101,22 +110,34 @@ export const observeInline = (element: HTMLElement, getOptions: () => InlineKowr
         else ranges.set(code, { start: run.start, end: run.end });
       }
       // If the planner chose a protected boundary, retain native wrapping for this paragraph.
-      if (offsets.some(offset => [...ranges.values()].some(range => range.start < offset && offset <= range.end))) offsets = [];
+      if (offsets.some(offset => [...ranges.values()].some(range => range.start < offset && offset <= range.end))) {
+        protectedFallback = true;
+        offsets = [];
+      }
     }
     onBreaks(offsets);
     previous = { signature: readAuthorMarkup ? signatureOf(readStyledRuns(element)) : signature, authorSignature, measure: layout.measure, offsets };
-  });
+    if (diagnostic) emitDiagnostic(diagnostic, { phase: "wrapping", status: protectedFallback ? "fallback" : "computed", reason: protectedFallback ? "protected-inline-code" : undefined, locale: locale ?? "ko", strategy: strategy ?? "balanced", width: layout.width, plan: result?.diagnostics });
+  }, false, () => getOptions().onDiagnostic);
   return {
     ...observer,
     refresh: (force = true) => {
+      if (!active) return;
       forceAuthorRead = force;
       try { observer.refresh(); } finally { forceAuthorRead = false; }
+    },
+    destroy: () => {
+      if (!active) return;
+      active = false;
+      previous = undefined;
+      observer.destroy();
     },
   };
 };
 
 export const mountInline = (element: HTMLElement, initial: InlineKowrapOptions) => {
   let options = initial;
+  let active = true;
   let undo: (() => void)[] = [];
   let previous: number[] = [];
   const generated = new Set<HTMLBRElement>();
@@ -187,14 +208,23 @@ export const mountInline = (element: HTMLElement, initial: InlineKowrapOptions) 
     mutations.observe(element, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class", "style", "lang"] });
   }
   const refresh = () => {
+    if (!active) return;
     const records = mutations?.takeRecords() ?? [];
     if (records.some((record) => record.type !== "attributes")) restore();
     observer.refresh();
   };
   return {
-    update: (next: InlineKowrapOptions) => { options = next; refresh(); },
+    update: (next: InlineKowrapOptions) => { if (active) { options = next; refresh(); } },
     refresh,
-    destroy: () => { observer.destroy(); mutations?.disconnect(); restore(); },
-    restore,
+    destroy: () => {
+      if (!active) return;
+      active = false;
+      observer.destroy();
+      mutations?.disconnect();
+      restore();
+      mutations = undefined;
+      options = { inline: true };
+    },
+    restore: () => { if (active) restore(); },
   };
 };

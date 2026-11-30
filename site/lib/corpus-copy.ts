@@ -1,8 +1,14 @@
 export const corpusCopy = {
 	"ko": {
+		"noContrast": "현재 화면에서 사용할 수 있는 폭에서는 다른 줄바꿈을 찾지 못했습니다.",
+		"lineCount": "{count}줄",
+		"sameLayout": "이 폭에서는 두 방식의 줄바꿈 위치가 같습니다.",
+		"differentLayout": "이 폭에서는 두 방식의 줄바꿈 위치가 다릅니다. 줄 끝을 비교해 보세요.",
+		"measuring": "실제 줄바꿈 위치를 측정하고 있습니다.",
+		"findDifference": "차이가 있는 폭 찾기",
 		"eyebrow": "문학 코퍼스",
 		"heading": "실제 문학 문장으로 비교하기",
-		"description": "4개 언어의 원문에서 가져온 문장입니다. 문장 언어와 폭을 바꿔 두 줄바꿈을 비교하세요.",
+		"description": "4개 언어의 원문을 같은 글꼴과 폭에서 비교합니다. 처음에는 차이가 있는 폭을 찾고, 폭을 바꾸면 결과가 같을 수도 있습니다.",
 		"explore": "전체 코퍼스 보기",
 		"textLanguage": "문장 언어",
 		"width": "최대 비교 폭",
@@ -31,12 +37,18 @@ export const corpusCopy = {
 		"verification": "검증에 사용한 출처",
 		"widthHint": "원문과 두 방식의 폭 제한은 실제 브라우저 공간에 따라 달라질 수 있습니다.",
 		"language": "언어",
-		"results": "초기 검증: 코퍼스 테스트 58개 통과, 결정론적 레이아웃 1,152개 확인. 브라우저 Canvas 검증과 언어학적 주석 검토는 아직 완료되지 않았습니다."
+		"results": "초기 검증: 코퍼스 테스트 58개 통과, 결정론적 레이아웃 1,152개 확인. 개발용 브라우저 Canvas 레이아웃 840개를 추가로 검증했습니다. 독립적인 언어학적 주석 검토는 아직 완료되지 않았습니다."
 	},
 	"en": {
+		"noContrast": "No contrasting line breaks were found in the available width range.",
+		"lineCount": "{count} lines",
+		"sameLayout": "Both layouts have the same line breaks at this width.",
+		"differentLayout": "The line breaks differ at this width. Compare where the lines end.",
+		"measuring": "Measuring rendered line breaks.",
+		"findDifference": "Find a contrasting width",
 		"eyebrow": "Literature corpus",
 		"heading": "Compare real literary text",
-		"description": "These are original-language excerpts from four languages. Change the text language and width to compare both layouts.",
+		"description": "Compare original-language excerpts with the same font and width. The demo looks for a contrasting width first; other widths can produce identical line breaks.",
 		"explore": "Explore the full corpus",
 		"textLanguage": "Text language",
 		"width": "Maximum comparison width",
@@ -65,12 +77,18 @@ export const corpusCopy = {
 		"verification": "Verification source",
 		"widthHint": "Actual comparison width may be smaller on narrow screens.",
 		"language": "Language",
-		"results": "Initial evaluation: 58 corpus tests passed and 1,152 deterministic layouts were checked. Browser Canvas validation and independent linguistic annotation review are still pending."
+		"results": "Initial evaluation: 58 corpus tests passed and 1,152 deterministic layouts were checked. An additional 840 development browser Canvas layouts were validated. Independent linguistic annotation review is still pending."
 	},
 	"ja": {
+		"noContrast": "現在の画面で利用可能な幅には異なる改行位置が見つかりませんでした。",
+		"lineCount": "{count}行",
+		"sameLayout": "この幅では両方の改行位置が同じです。",
+		"differentLayout": "この幅では改行位置が異なります。行末を比較してください。",
+		"measuring": "実際の改行位置を計測しています。",
+		"findDifference": "改行が異なる幅を探す",
 		"eyebrow": "文学コーパス",
 		"heading": "実際の文学作品で比較する",
-		"description": "4言語の原文から抜粋した文章です。言語や幅を変更して、2つの改行結果を比較できます。",
+		"description": "4言語の原文を同じフォントと幅で比較します。最初は改行が異なる幅を探しますが、幅を変えると同じ結果になることもあります。",
 		"explore": "コーパス全体を見る",
 		"textLanguage": "文章の言語",
 		"width": "比較幅の上限",
@@ -99,12 +117,18 @@ export const corpusCopy = {
 		"verification": "照合した出典",
 		"widthHint": "画面が狭い場合、実際の比較幅は小さくなります。",
 		"language": "言語",
-		"results": "初期評価では58件のコーパステストが成功し、1,152件の決定論的レイアウトを確認しました。ブラウザのCanvas検証と独立した言語学的アノテーションの確認は未完了です。"
+		"results": "初期評価では58件のコーパステストが成功し、1,152件の決定論的レイアウトを確認しました。開発用ブラウザCanvasレイアウト840件を追加で検証しました。独立した言語学的アノテーションの確認は未完了です。"
 	},
 	"zh": {
+		"noContrast": "当前屏幕可用的宽度范围内没有找到不同的换行位置。",
+		"lineCount": "{count} 行",
+		"sameLayout": "在此宽度下，两种方式的换行位置相同。",
+		"differentLayout": "在此宽度下，换行位置不同。请比较每行的结尾。",
+		"measuring": "正在测量实际换行位置。",
+		"findDifference": "查找有差异的宽度",
 		"eyebrow": "文学语料库",
 		"heading": "用真实文学文本比较",
-		"description": "这些段落摘自四种语言的原文。切换文本语言和宽度，比较两种换行方式。",
+		"description": "使用相同字体和宽度比较四种语言的原文。演示先寻找有差异的宽度，调整宽度后也可能得到相同的换行结果。",
 		"explore": "查看完整语料库",
 		"textLanguage": "文本语言",
 		"width": "最大比较宽度",
@@ -133,6 +157,6 @@ export const corpusCopy = {
 		"verification": "验证来源",
 		"widthHint": "屏幕较窄时，实际比较宽度可能更小。",
 		"language": "语言",
-		"results": "初步评估：58项语料测试通过，检查了1,152种确定性布局。浏览器 Canvas 验证及独立语言标注审核尚未完成。"
+		"results": "初步评估：58项语料测试通过，检查了1,152种确定性布局。此外，已验证 840 个开发用浏览器 Canvas 布局。独立语言标注审核尚未完成。"
 	}
 } as const;

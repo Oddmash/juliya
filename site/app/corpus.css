@@ -22,3 +22,8 @@
 .corpus-provenance dl { display: grid; gap: var(--om-semantic-space-sm); }
 .corpus-provenance dt { color: var(--muted); }
 .corpus-provenance dd { margin: 0; overflow-wrap: anywhere; }
+
+.corpus-line-count { color: var(--muted); font-variant-numeric: tabular-nums; }
+.corpus-layout-feedback { display: flex; flex-wrap: wrap; align-items: center; gap: var(--om-semantic-space-sm); margin-block: var(--om-semantic-space-lg); }
+.corpus-layout-feedback p { color: var(--muted); flex: 1 1 auto; }
+.corpus-layout-feedback [data-layout-match="different"] { color: var(--ink); }

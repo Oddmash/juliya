@@ -1,0 +1,64 @@
+name: Corpus Benchmark
+
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - 'test/corpus/**'
+      - 'test/corpus*.test.mjs'
+      - 'src/core/**'
+      - '.github/workflows/corpus-benchmark.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  canvas-development:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
+      options: --ipc=host
+    env:
+      HOME: /root
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            test/next-app/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm --dir test/next-app install --frozen-lockfile
+      - name: Measure development corpus with Canvas fonts
+        run: |
+          node test/corpus/benchmark.mjs --browser --development > corpus-canvas.json
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            const report = JSON.parse(readFileSync("corpus-canvas.json", "utf8"));
+            console.log(JSON.stringify({
+              split: report.split,
+              fontEnvironment: report.fontEnvironment,
+              layouts: report.results.length,
+              locales: [...new Set(report.results.map(x => x.locale))],
+              maxOverflow: Math.max(...report.results.map(x => x.overflow))
+            }, null, 2));
+          '
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: corpus-canvas-development
+          path: corpus-canvas.json
+          if-no-files-found: warn
+          retention-days: 7

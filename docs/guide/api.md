@@ -63,6 +63,8 @@ interface JuliyaController {
 }
 ```
 
+DOM 옵션의 `onDiagnostic`으로 측정과 줄바꿈 계획을 관찰할 수 있습니다. 범위 적용에는 `JuliyaScopeDiagnostics`를 전달합니다. `JuliyaRuntimeDiagnostic`과 `JuliyaDiagnosticCallback` 타입은 `/dom`과 호환 진입점 `/browser`에서 가져올 수 있습니다. [진단 가이드](diagnostics.md)를 확인하세요.
+
 ## React
 
 | API | 경로 | 필수 입력 | 선택 입력 | 역할 |
@@ -71,6 +73,8 @@ interface JuliyaController {
 | `useJuliya` | `/react` | `text` | `locale`, 전략, 강제 경계, 콜백 등 | 직접 렌더링과 상태 제어 |
 | `JuliyaProvider` | `/react` | `children` | `locale` | 하위 컴포넌트와 훅에 언어 전달 |
 | `JuliyaSentenceText` | `/react/server` | `children` (string) | `as`, `locale`, `forcedBreaks` | 문장 단위 CSS 렌더링 |
+
+`JuliyaText`와 `useJuliya`의 선택 옵션 `onDiagnostic`은 클라이언트에서만 실행됩니다. `JuliyaScope`와 `useJuliyaScope` 역시 범위 진단 객체를 받습니다. 서버 렌더링에서는 콜백이 실행되지 않습니다.
 
 `JuliyaTextProps`, `UseJuliyaOptions`, `JuliyaProviderProps`, `JuliyaSentenceTextProps` 타입을 각각 해당 진입점에서 가져올 수 있습니다. [React 옵션 표](react.md#juliyatext)를 확인하세요.
 

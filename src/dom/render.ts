@@ -49,7 +49,8 @@ export const mountElement = (element: HTMLElement, initial: MountKowrapOptions):
     const restoreStyles = captureStyles(element);
     Object.assign(element.style, wrapStyles, { overflowWrap: initial.breakLongWords === false ? "normal" : "anywhere" });
     const controller = mountInline(element, initial);
-    return { ...controller, update: (next) => { if (!next.inline) throw new TypeError("Cannot change inline mode"); element.style.overflowWrap = next.breakLongWords === false ? "normal" : "anywhere"; controller.update(next); }, destroy: () => { controller.destroy(); restoreStyles(); } };
+    let active = true;
+    return { ...controller, update: (next) => { if (!active) return; if (!next.inline) throw new TypeError("Cannot change inline mode"); element.style.overflowWrap = next.breakLongWords === false ? "normal" : "anywhere"; controller.update(next); }, destroy: () => { if (!active) return; active = false; controller.destroy(); restoreStyles(); } };
   }
   const initialLines = manualLines(initial.text, initial.forcedBreaks);
   const style = element.style;
@@ -81,6 +82,8 @@ export const mountElement = (element: HTMLElement, initial: MountKowrapOptions):
       observer.destroy();
       restoreStyles();
       element.textContent = options.text;
+      previousLines = undefined;
+      options = { text: "" };
     },
   };
 };

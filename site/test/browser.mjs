@@ -320,10 +320,65 @@ try {
 	const corpus = await openPage(desktop);
 	await corpus.emulateMedia({ reducedMotion: "reduce" });
 	await corpus.goto(origin + "/");
+	const corpusRenderedLines = () => corpus.locator("#corpus-native, #corpus-juliya").evaluateAll(nodes => nodes.map(element => {
+		const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+		const range = document.createRange();
+		const lines = [];
+		let lastTop = Number.NEGATIVE_INFINITY;
+		const lineHeight = parseFloat(getComputedStyle(element).lineHeight);
+		while (walker.nextNode()) {
+			const node = walker.currentNode;
+			for (const { index, segment } of new Intl.Segmenter(element.lang, { granularity: "grapheme" }).segment(node.textContent)) {
+				if (/^\s+$/u.test(segment)) continue;
+				range.setStart(node, index);
+				range.setEnd(node, index + segment.length);
+				const rect = range.getBoundingClientRect();
+				if (!rect.width || !rect.height) continue;
+				if (rect.top > lastTop + lineHeight / 2) {
+					lines.push(segment);
+					lastTop = rect.top;
+				} else {
+					lines[lines.length - 1] += segment;
+				}
+			}
+		}
+		return lines;
+	}));
+	await corpus.waitForFunction(() => document.querySelector("#corpus-juliya br") && document.querySelector("#corpus-layout-status")?.getAttribute("data-layout-match") === "different");
+	const defaultLines = await corpusRenderedLines();
+	assert.notDeepEqual(defaultLines[0], defaultLines[1], "the default literature example must visibly contrast line boundaries");
+	console.log(`corpus default Korean width: ${await corpus.locator('output[for="corpus-width"]').textContent()}; ${JSON.stringify(defaultLines)}`);
+	const findContrast = corpus.locator("#corpus-find-contrast");
+	await corpus.locator("#corpus-width").press("Tab");
+	assert.ok(await findContrast.evaluate(element => document.activeElement === element), "contrast search is keyboard reachable after the slider");
+	await corpus.locator("#corpus-native, #corpus-juliya").evaluateAll(nodes => nodes.forEach(element => {
+		Object.assign(element.parentElement.style, { width: "120px", boxSizing: "border-box", alignSelf: "flex-start" });
+	}));
+	await corpus.waitForFunction(() => [...document.querySelectorAll("#corpus-native, #corpus-juliya")].every(element => element.getBoundingClientRect().width < 160));
+	await findContrast.press("Enter");
+	await corpus.locator("#corpus-layout-status[data-contrast-search=unavailable]").waitFor();
+	assert.ok(await findContrast.evaluate(element => document.activeElement === element), "failed keyboard search preserves focus");
+	await corpus.locator("#corpus-native, #corpus-juliya").evaluateAll(nodes => nodes.forEach(element => {
+		for (const property of ["width", "box-sizing", "align-self"]) element.parentElement.style.removeProperty(property);
+	}));
+	await corpus.locator("#corpus-layout-status[data-contrast-search=available]").waitFor();
+	assert.ok(await findContrast.evaluate(element => document.activeElement === element), "widening invalidates failed search without disturbing focus");
+	await findContrast.press("Enter");
+	await corpus.locator("#corpus-layout-status[data-layout-match=different][data-contrast-search=available]").waitFor();
+	assert.ok(await findContrast.evaluate(element => document.activeElement === element), "successful keyboard search preserves focus");
+	const widenedLines = await corpusRenderedLines();
+	assert.notDeepEqual(widenedLines[0], widenedLines[1], "search after widening displays contrasting line boundaries");
 	const corpusSelect = corpus.locator("#corpus-language");
-	await corpusSelect.press("Enter");
-	await corpus.getByRole("option", { name: "English", exact: true }).click();
-	await corpus.waitForFunction(() => document.querySelector("#corpus-native")?.lang === "en");
+	for (const [label, language] of [["日本語", "ja"], ["简体中文", "zh-Hans"], ["English", "en"]]) {
+		await corpusSelect.press("Enter");
+		await corpus.getByRole("option", { name: label, exact: true }).click();
+		await corpus.waitForFunction(language => document.querySelector("#corpus-native")?.lang === language && document.querySelector("#corpus-juliya")?.lang === language && document.querySelector("#corpus-layout-status")?.getAttribute("data-layout-match") !== "pending", language);
+		const localeLines = await corpusRenderedLines();
+		const mode = await corpus.locator("#corpus-layout-status").getAttribute("data-layout-match");
+		assert.equal(mode, JSON.stringify(localeLines[0]) === JSON.stringify(localeLines[1]) ? "same" : "different");
+		console.log(`corpus ${language} width: ${await corpus.locator('output[for="corpus-width"]').textContent()}; ${mode}`);
+	}
+
 	const slider = corpus.locator("#corpus-width");
 	const label = await corpus.locator('label[for="corpus-width"]').textContent();
 	assert.equal(await corpus.locator('label[for="corpus-width"] output').count(), 0);
@@ -335,6 +390,9 @@ try {
 	await corpus.waitForFunction(() => document.querySelector("#corpus-native")?.getBoundingClientRect().width === 160);
 	assert.equal(await corpus.locator("#corpus-native").textContent(), await corpus.locator("#corpus-juliya").textContent());
 	assert.ok(await corpus.locator("#corpus-juliya").evaluate(element => Math.abs(element.getBoundingClientRect().width - 160) <= 1));
+	await corpus.locator("#corpus-layout-status:not([data-layout-match=pending])").waitFor();
+	const sliderLines = await corpusRenderedLines();
+	assert.equal(await corpus.locator("#corpus-layout-status").getAttribute("data-layout-match"), JSON.stringify(sliderLines[0]) === JSON.stringify(sliderLines[1]) ? "same" : "different");
 	await corpus.locator("#corpus-showcase a[href$='/corpus/']").click();
 	await corpus.waitForURL(origin + "/corpus/");
 	assert.equal(await corpus.locator(".corpus-entry").count(), 48);
@@ -621,19 +679,180 @@ try {
 	}
 	// Separate entry points so a forced page unload cannot abort an active prefetch.
 	const legacyAnchors = await openPage(desktop);
+	const targetInView = ({ alias, target }) => {
+		const heading = document.getElementById(alias)?.closest("h2[id], h3[id]");
+		return heading?.id === target && heading.getBoundingClientRect().top < innerHeight && heading.getBoundingClientRect().bottom > 0;
+	};
 	for (const [route, alias, target] of [
 		["docs/", "패키지-이름-전환", "어떤-진입점을-사용하나요"],
 		["docs/react/", "기존-api에서-이전하기", "juliyatext"],
 		["docs/react/", "wraptext", "juliyatext"],
 		["docs/react/", "usekowrap-사용법", "usejuliya-사용법"],
+		["docs/react/", "juliyatext", "juliyatext"],
 	]) {
 		await legacyAnchors.goto(`${origin}/${route}#${encodeURIComponent(alias)}`);
-		await legacyAnchors.waitForFunction(({ alias, target }) => {
-			const heading = document.getElementById(alias)?.closest("h2[id], h3[id]");
-			return heading?.id === target && heading.getBoundingClientRect().top < innerHeight && heading.getBoundingClientRect().bottom > 0;
-		}, { alias, target });
+		await legacyAnchors.locator("#doc-content h1[data-juliya-prose]").waitFor({ state: "attached" });
+		await legacyAnchors.evaluate(async () => {
+			await document.fonts.ready;
+			await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+		});
+		try {
+			await legacyAnchors.waitForFunction(targetInView, { alias, target });
+		} catch (error) {
+			const details = await legacyAnchors.evaluate(({ alias, target }) => {
+				const heading = document.getElementById(alias)?.closest("h2[id], h3[id]");
+				const bounds = heading?.getBoundingClientRect();
+				return { target, hash: location.hash, heading: heading?.id, top: bounds?.top, bottom: bounds?.bottom, scrollY, innerHeight, fonts: document.fonts.status };
+			}, { alias, target });
+			throw new Error(`Fragment ${route}#${alias} did not align: ${JSON.stringify(details)}`, { cause: error });
+		}
+		assert.equal(decodeURIComponent(new URL(legacyAnchors.url()).hash.slice(1)), alias);
 	}
 	await legacyAnchors.close();
+	// Hold font readiness to exercise the bounded initial-alignment period deterministically.
+	const holdAnchorFonts = page => page.addInitScript(() => {
+		const actualFonts = document.fonts.ready;
+		const gate = new Promise(resolve => { window.releaseAnchorFonts = resolve; });
+		Object.defineProperty(document.fonts, "ready", {
+			configurable: true,
+			get: () => Promise.all([actualFonts, gate]).then(([fonts]) => fonts),
+		});
+	});
+	const anchorRecovery = await openPage(desktop);
+	await anchorRecovery.emulateMedia({ reducedMotion: "reduce" });
+	await holdAnchorFonts(anchorRecovery);
+	const recoveryTarget = { alias: "usekowrap-사용법", target: "usejuliya-사용법" };
+	await anchorRecovery.goto(`${origin}/docs/react/#${encodeURIComponent(recoveryTarget.alias)}`);
+	await anchorRecovery.locator("#doc-content h1[data-juliya-prose]").waitFor({ state: "attached" });
+	await anchorRecovery.waitForFunction(targetInView, recoveryTarget);
+	const displacedTop = await anchorRecovery.evaluate(target => {
+		const heading = document.getElementById(target);
+		const oldScroll = scrollY;
+		document.documentElement.style.overflowAnchor = "none";
+		const spacer = document.createElement("div");
+		spacer.id = "anchor-layout-shift";
+		spacer.style.height = `${innerHeight * 2}px`;
+		heading.before(spacer);
+		window.scrollTo({ top: oldScroll, behavior: "instant" });
+		return heading.getBoundingClientRect().top;
+	}, recoveryTarget.target);
+	assert.ok(displacedTop >= desktop.height, "test displaces the requested heading before correction");
+	await anchorRecovery.waitForFunction(targetInView, recoveryTarget);
+	// A real keyboard interaction must cancel recovery, even if another layout/font change follows.
+	await anchorRecovery.keyboard.press("Home");
+	await anchorRecovery.waitForFunction(() => scrollY <= 4);
+	await anchorRecovery.evaluate(() => {
+		document.getElementById("anchor-layout-shift").style.height = `${innerHeight * 3}px`;
+		window.releaseAnchorFonts();
+	});
+	await anchorRecovery.evaluate(async () => {
+		await document.fonts.ready;
+		await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+	});
+	await anchorRecovery.waitForTimeout(250);
+	assert.ok(await anchorRecovery.evaluate(() => scrollY <= 4), "user scroll is not undone by pending anchor alignment");
+	assert.equal(decodeURIComponent(new URL(anchorRecovery.url()).hash.slice(1)), recoveryTarget.alias);
+	await anchorRecovery.close();
+	// Reproduce a native smooth scroll whose target geometry changes while it is still visible.
+	const smoothAnchor = await openPage(desktop);
+	await smoothAnchor.emulateMedia({ reducedMotion: "no-preference" });
+	await holdAnchorFonts(smoothAnchor);
+	const canonicalTarget = { alias: "usejuliya-사용법", target: "usejuliya-사용법" };
+	await smoothAnchor.goto(`${origin}/docs/react/#${encodeURIComponent(canonicalTarget.alias)}`);
+	await smoothAnchor.locator("#doc-content h1[data-juliya-prose]").waitFor({ state: "attached" });
+	await smoothAnchor.waitForFunction(targetInView, canonicalTarget);
+	const smoothShift = await smoothAnchor.evaluate(async target => {
+		const heading = document.getElementById(target);
+		document.documentElement.style.overflowAnchor = "none";
+		const spacer = document.createElement("div");
+		spacer.id = "smooth-anchor-shift";
+		spacer.style.height = `${innerHeight}px`;
+		heading.before(spacer);
+		const margin = parseFloat(getComputedStyle(heading).scrollMarginTop) || 0;
+		const destination = scrollY + heading.getBoundingClientRect().top - margin;
+		window.scrollTo({ top: destination - innerHeight * 0.85, behavior: "instant" });
+		await new Promise(resolve => requestAnimationFrame(resolve));
+		const start = scrollY;
+		const observation = window.anchorSmoothObservation = { lastScroll: performance.now(), shifted: false, offscreen: false };
+		window.addEventListener("scroll", () => {
+			observation.lastScroll = performance.now();
+			const bounds = heading.getBoundingClientRect();
+			if (observation.shifted && (bounds.bottom <= 0 || bounds.top >= innerHeight)) observation.offscreen = true;
+		}, { passive: true });
+		window.scrollTo({ top: destination, behavior: "smooth" });
+		for (let frame = 0; frame < 20; frame++) {
+			await new Promise(resolve => requestAnimationFrame(resolve));
+			if (scrollY > start + 2) break;
+		}
+		const before = heading.getBoundingClientRect().top;
+		const shift = Math.max(0, before - 20);
+		spacer.style.height = `${innerHeight - shift}px`;
+		const after = heading.getBoundingClientRect().top;
+		observation.shifted = true;
+		observation.lastScroll = performance.now();
+		return { before, after, shift, started: scrollY > start + 2, viewport: innerHeight };
+	}, canonicalTarget.target);
+	assert.ok(smoothShift.started && smoothShift.before > 0 && smoothShift.before < smoothShift.viewport && smoothShift.after >= 0 && smoothShift.after < smoothShift.viewport && smoothShift.shift > smoothShift.viewport * 0.4, `heading stays visible through a real in-flight layout shift: ${JSON.stringify(smoothShift)}`);
+	await smoothAnchor.waitForFunction(target => {
+		const observation = window.anchorSmoothObservation;
+		const bounds = document.getElementById(target)?.getBoundingClientRect();
+		return observation.shifted && performance.now() - observation.lastScroll > 200 && bounds && bounds.top < innerHeight && bounds.bottom > 0;
+	}, canonicalTarget.target);
+	if (engine.name() === "chromium") assert.ok(await smoothAnchor.evaluate(() => window.anchorSmoothObservation.offscreen), "stale smooth destination displaced the heading before recovery");
+	// A real canonical TOC link supersedes the pending anchor and recovers its own delayed layout shift.
+	await smoothAnchor.getByRole("navigation", { name: "이 문서의 내용" }).locator('a[href="#juliyatext"]').click();
+	await smoothAnchor.waitForFunction(() => location.hash === "#juliyatext");
+	const clickedTarget = { alias: "juliyatext", target: "juliyatext" };
+	await smoothAnchor.waitForFunction(targetInView, clickedTarget);
+	const clickedDisplacement = await smoothAnchor.evaluate(() => {
+		const heading = document.getElementById("juliyatext");
+		const oldScroll = scrollY;
+		const spacer = document.createElement("div");
+		spacer.id = "clicked-anchor-shift";
+		spacer.style.height = `${innerHeight * 2}px`;
+		heading.before(spacer);
+		window.scrollTo({ top: oldScroll, behavior: "instant" });
+		return heading.getBoundingClientRect().top;
+	});
+	assert.ok(clickedDisplacement >= desktop.height, "ordinary canonical link target is displaced after navigation");
+	await smoothAnchor.waitForFunction(targetInView, clickedTarget);
+	await smoothAnchor.evaluate(() => {
+		document.getElementById("smooth-anchor-shift").style.height = `${innerHeight * 2}px`;
+		window.releaseAnchorFonts();
+	});
+	await smoothAnchor.evaluate(async () => {
+		await document.fonts.ready;
+		await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+	});
+	await smoothAnchor.waitForTimeout(250);
+	assert.ok(await smoothAnchor.evaluate(targetInView, { alias: "juliyatext", target: "juliyatext" }), "new hash is not overridden by old anchor recovery");
+	// Back/forward restores the user's scroll position instead of re-aligning a stale fragment.
+	await smoothAnchor.emulateMedia({ reducedMotion: "reduce" });
+	await smoothAnchor.evaluate(() => { history.scrollRestoration = "auto"; });
+	await smoothAnchor.keyboard.press("End");
+	await smoothAnchor.waitForFunction(() => scrollY + innerHeight >= document.documentElement.scrollHeight - 4);
+	const savedScroll = await smoothAnchor.evaluate(() => scrollY);
+	await smoothAnchor.evaluate(() => { location.hash = "wraptext"; });
+	await smoothAnchor.waitForFunction(targetInView, { alias: "wraptext", target: "juliyatext" });
+	await smoothAnchor.evaluate(() => {
+		const nativeScrollTo = window.scrollTo.bind(window);
+		window.historyCorrections = [];
+		window.scrollTo = (...args) => {
+			if (typeof args[0] === "object" && args[0]?.behavior === "instant") window.historyCorrections.push(args[0].top);
+			return nativeScrollTo(...args);
+		};
+	});
+	await smoothAnchor.goBack();
+	await smoothAnchor.waitForFunction(() => location.hash === "#juliyatext");
+	await smoothAnchor.waitForTimeout(300);
+	const backHistory = await smoothAnchor.evaluate(() => ({ scroll: scrollY, corrections: window.historyCorrections }));
+	assert.deepEqual(backHistory.corrections, [], `back uses native history restoration, not app alignment (saved ${savedScroll}, restored ${backHistory.scroll})`);
+	await smoothAnchor.goForward();
+	await smoothAnchor.waitForFunction(() => location.hash === "#wraptext");
+	await smoothAnchor.waitForTimeout(300);
+	const forwardHistory = await smoothAnchor.evaluate(() => ({ scroll: scrollY, corrections: window.historyCorrections }));
+	assert.deepEqual(forwardHistory.corrections, [], "forward uses native history restoration, not app alignment");
+	await smoothAnchor.close();
 	const docs = await openPage(desktop);
 	await docs.goto(`${origin}/docs/`);
 	await docs.locator("#doc-content h1[data-juliya-prose]").waitFor({ state: "attached" });
@@ -870,6 +1089,8 @@ try {
 	await api.goto(`${origin}/docs/api/#dom`);
 	const apiToc = api.getByRole("navigation", { name: "이 문서의 내용" });
 	await apiToc.locator('a[href="#dom"][aria-current="location"]').waitFor();
+	// Begin a deliberate user scroll before exercising the steady-state scroll spy.
+	await api.keyboard.press("PageDown");
 	await api.locator("#react").evaluate((heading) => heading.scrollIntoView());
 	await apiToc.locator('a[href="#react"][aria-current="location"]').waitFor();
 	assert.equal(await apiToc.locator('[aria-current="location"]').count(), 1);
