@@ -219,7 +219,13 @@ test("localized literature showcase and corpus routes preserve source fixtures",
 		assert.ok(landing.includes(basePath + "/" + prefix + "corpus/"));
 		const corpus = read(prefix + "corpus/index.html");
 		for (const fixture of fixtures) {
-			assert.ok(corpus.includes('id="' + fixture.id + '"'), fixture.id);
+			const articleStart = corpus.indexOf('id="' + fixture.id + '"');
+			assert.ok(articleStart >= 0, fixture.id);
+			const article = corpus.slice(articleStart, corpus.indexOf("</article>", articleStart));
+			const excerpt = article.match(/<blockquote[^>]*>([\s\S]*?)<\/blockquote>/)?.[1];
+			assert.ok(excerpt, fixture.id);
+			const decoded = excerpt.replace(/<[^>]*>/g, "").replace(/&(amp|lt|gt|quot|#x27|#39);/g, (_, entity) => ({ amp: "&", lt: "<", gt: ">", quot: '"', "#x27": "'", "#39": "'" })[entity]);
+			assert.equal(decoded, fixture.text, fixture.id);
 			if (fixture.source) assert.ok(corpus.includes(fixture.source.replaceAll("&", "&amp;")), fixture.id);
 		}
 		assert.ok(corpus.includes("https://creativecommons.org/licenses/by-sa/4.0/"));

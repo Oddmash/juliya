@@ -312,12 +312,19 @@ try {
 	await corpus.locator("#corpus-showcase a[href$='/corpus/']").click();
 	await corpus.waitForURL(origin + "/corpus/");
 	assert.equal(await corpus.locator(".corpus-entry").count(), 48);
+	const checkCorpusAnchor = async () => {
+		await corpus.locator('.corpus-index a[href="#corpus-ja"]').click();
+		await corpus.waitForFunction(() => Math.abs(document.querySelector("#corpus-ja").getBoundingClientRect().top - 84) < 2);
+		assert.equal(await corpus.locator("#corpus-ja").evaluate(element => getComputedStyle(element).scrollMarginTop), "84px");
+	};
+	await checkCorpusAnchor();
 	await corpus.locator("#en-frankenstein summary").press("Enter");
 	assert.equal(await corpus.locator("#en-frankenstein details").getAttribute("open"), "");
 	await corpus.locator(".nav .language-select").click();
 	await corpus.getByRole("option", { name: "English", exact: true }).click();
 	await corpus.waitForURL(origin + "/en/corpus/");
 	await corpus.setViewportSize({ width: 320, height: 812 });
+	await checkCorpusAnchor();
 	assert.ok(await corpus.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2));
 	await corpus.close();
 	const comparison = await openPage({ width: 1280, height: 1400 });

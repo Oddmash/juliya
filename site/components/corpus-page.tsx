@@ -3,6 +3,7 @@ import { JuliyaText } from "@oddmash/juliya/react";
 import { corpusFixtures, corpusMethodUrl, type CorpusFixture } from "../lib/corpus";
 import { corpusCopy } from "../lib/corpus-copy";
 import { engineLocale, languageNames, languagePath, languages, type SiteLocale } from "../lib/locales";
+import tokens from "../theme/tokens.json";
 import "../app/corpus.css";
 
 const Fixture = ({ fixture, locale }: { fixture: CorpusFixture; locale: SiteLocale }) => {
@@ -54,7 +55,7 @@ export const CorpusPage = ({ locale }: { locale: SiteLocale }) => {
 			<JuliyaText as="p" locale={engineLocale(locale)}>{copy.results}</JuliyaText>
 			<a className="text-link" href={corpusMethodUrl}>{copy.methodLink}</a>
 		</section>
-		{ordered.map(language => <section key={language} id={"corpus-" + language} className="corpus-language-section">
+		{ordered.map(language => <section key={language} id={"corpus-" + language} className="corpus-language-section" style={{ scrollMarginTop: tokens.layout.corpusScrollOffset }}>
 			<h2 lang={engineLocale(language)}>{languageNames[language]}</h2>
 			<div className="corpus-grid">{corpusFixtures.filter(fixture => fixture.locale === language).map(fixture => <Fixture key={fixture.id} fixture={fixture} locale={locale} />)}</div>
 		</section>)}
