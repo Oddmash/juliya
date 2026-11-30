@@ -265,3 +265,15 @@ test("agent-readable index points to exported public localized guides", () => {
   assert.ok(full.includes(configuration));
   assert.ok(full.includes("juliyaScopeDirective") && full.includes("use:juliyaScope"));
 });
+
+
+test("every landing follows the same product-to-integration flow and grouped navigation", () => {
+	for (const prefix of ["", "en/", "ja/", "zh/"]) {
+		const html = read(prefix + "index.html");
+		const ids = ["hero-title", "editor", "integration-title", "install", "configuration", "corpus-showcase"];
+		const offsets = ids.map(id => html.indexOf(`id="${id}"`));
+		assert.ok(offsets.every((offset, index) => offset >= 0 && (index === 0 || offset > offsets[index - 1])), prefix || "ko");
+		assert.ok(html.includes('class="nav-primary"') && html.includes('class="nav-search"') && html.includes('class="nav-actions"'));
+		assert.ok(html.includes(`href="${basePath}/${prefix}docs/inline/"`) && html.includes(`href="${basePath}/${prefix}docs/dom/"`) && html.includes(`href="${basePath}/${prefix}docs/ssr/"`));
+	}
+});

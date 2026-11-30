@@ -52,6 +52,8 @@ const theme = {
 	"--danger": tokens.color.danger,
 	"--sans": tokens.font.sans,
 	"--mono": tokens.font.mono,
+	"--header-control-height": tokens.layout.headerControlHeight,
+	"--header-search-width": tokens.layout.headerSearchWidth,
 	"--radius-sm": tokens.radius.small,
 	"--radius-md": tokens.radius.medium,
 	"--radius-lg": tokens.radius.large,
@@ -73,8 +75,7 @@ export const SiteDocument = ({ children, locale }: { children: ReactNode; locale
 			</a>
 			<SiteHeader className="header">
 				<SiteHeaderInner className="nav container">
-					<SiteBrand locale={locale} version={manifest.version}><Logo /></SiteBrand>
-					<SiteNavigation locale={locale} items={getGuides().map(({ slug, title, group, body }) => ({ slug, title, group, body, href: guideHref(slug) }))} />
+					<SiteNavigation locale={locale} brand={<SiteBrand locale={locale} version={manifest.version}><Logo /></SiteBrand>} items={getGuides().map(({ slug, title, group, body }) => ({ slug, title, group, body, href: guideHref(slug) }))} />
 				</SiteHeaderInner>
 			</SiteHeader>
 			{children}

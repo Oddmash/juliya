@@ -264,6 +264,20 @@ const verifyLandingGeometry = async (page) => {
 		return innerWidth > 900 ? copy.right <= specimen.left + 1 : copy.bottom <= specimen.top + 1;
 	}), "brand copy is left of the demo on desktop and above it on smaller screens");
 	assert.equal(await page.locator(".specimen-examples, .specimen-progress, .landing-proof-note").count(), 0);
+	assert.ok(await page.locator(".nav").evaluate(nav => {
+		const primary = nav.querySelector(".nav-primary");
+		const search = nav.querySelector(".header-search-trigger");
+		const picker = nav.querySelector(".language-select");
+		if (!primary?.contains(nav.querySelector(".nav-docs-link")) || !search || !picker) return false;
+		const { left, right } = nav.getBoundingClientRect();
+		const searchBox = search.getBoundingClientRect();
+		const pickerBox = picker.getBoundingClientRect();
+		if (Math.abs(searchBox.height - pickerBox.height) > 1 || searchBox.height < 44) return false;
+		if (searchBox.left < left - 1 || pickerBox.right > right + 1 || searchBox.right > pickerBox.left) return false;
+		return innerWidth > 760
+			? Math.abs((searchBox.left + searchBox.right) / 2 - (left + right) / 2) <= 2
+			: Math.abs(searchBox.top - pickerBox.top) <= 1;
+	}), "header search is centered on desktop, grouped with an equal-height language control, and both fit mobile");
 	assert.ok(await page.locator(".code-toolbar").evaluate(toolbar => {
 		const list = toolbar.querySelector(".code-tabs");
 		const copy = toolbar.querySelector(".copy-code");
@@ -274,8 +288,8 @@ const verifyLandingGeometry = async (page) => {
 		};
 		return getComputedStyle(list).overflowY === "visible" && list.scrollHeight <= list.clientHeight + 1 &&
 			[...list.querySelectorAll('[role="tab"]'), copy].every(inside) &&
-			document.querySelector("#install").compareDocumentPosition(document.querySelector("#editor")) & Node.DOCUMENT_POSITION_FOLLOWING;
-	}), "framework tabs have no internal scrollbar, controls fit, and installation precedes the editor");
+			document.querySelector("#editor").compareDocumentPosition(document.querySelector("#install")) & Node.DOCUMENT_POSITION_FOLLOWING;
+	}), "framework tabs have no internal scrollbar, controls fit, and the try-first flow precedes integration");
 };
 let browser;
 try {
@@ -457,7 +471,7 @@ try {
 	assert.equal(await page.getByRole("navigation", { name: "주 메뉴" }).getByRole("link", { name: "체험하기", exact: true }).count(), 0);
 	assert.ok(await page.locator(".landing-intro").evaluate(hero => hero.getBoundingClientRect().height >= innerHeight - 80), "desktop hero fills the first view");
 	await verifyLandingGeometry(page);
-	assert.equal(await page.locator(".capability-grid article").count(), 3);
+	assert.equal(await page.locator(".integration-links a").count(), 3);
 	assert.equal(await page.locator(".landing a[href$='/comparison/']").count(), 0);
 	assert.equal(await page.locator(".case-comparison").count(), 0);
 	if (engine.name() === "chromium") {
