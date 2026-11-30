@@ -1,7 +1,7 @@
 import { boundariesOf, candidatesFrom } from "./boundaries.js";
 import { visibleText } from "./segmentation.js";
 import { lineCost } from "./scoring.js";
-import type { Boundary, LineCandidate, ParagraphOptions, PlannedLine } from "./types.js";
+import type { Boundary, LineCandidate, ParagraphOptions, PlannedLine, WrapDecision } from "./types.js";
 
 interface Choice {
   count: number;
@@ -10,19 +10,21 @@ interface Choice {
   width: number;
 }
 
-const greedyPlan = (text: string, points: Boundary[], options: ParagraphOptions): PlannedLine[] => {
+const greedyPlan = (text: string, points: Boundary[], options: ParagraphOptions, trace?: (decision: WrapDecision) => void): PlannedLine[] => {
   const lines: PlannedLine[] = [];
   for (let start = 0; start < points.length - 1;) {
     let chosen: LineCandidate | undefined;
     for (const candidate of candidatesFrom(text, points, start, options)) chosen = candidate;
     if (!chosen) throw new Error("No line candidate");
-    lines.push({ start: points[start]!.offset, end: points[chosen.next]!.offset, width: chosen.width });
+    const line = { start: points[start]!.offset, end: points[chosen.next]!.offset, width: chosen.width };
+    lines.push(line);
+    trace?.({ ...line, reason: "greedy" });
     start = chosen.next;
   }
   return lines;
 };
 
-const balancedPlan = (text: string, points: Boundary[], options: ParagraphOptions): PlannedLine[] => {
+const balancedPlan = (text: string, points: Boundary[], options: ParagraphOptions, trace?: (decision: WrapDecision) => void): PlannedLine[] => {
   const last = points.length - 1;
   const choices: Choice[] = [];
   const nextWords = (options.locale ?? "ko") === "ko"
@@ -47,16 +49,22 @@ const balancedPlan = (text: string, points: Boundary[], options: ParagraphOption
   const lines: PlannedLine[] = [];
   for (let start = 0; start < last;) {
     const choice = choices[start]!;
-    lines.push({ start: points[start]!.offset, end: points[choice.next]!.offset, width: choice.width });
+    const line = { start: points[start]!.offset, end: points[choice.next]!.offset, width: choice.width };
+    lines.push(line);
+    trace?.({ ...line, reason: "balanced", cost: choice.cost - choices[choice.next]!.cost, remainingCost: choice.cost });
     start = choice.next;
   }
   return lines;
 };
 
-export const planParagraph = (text: string, options: ParagraphOptions): PlannedLine[] => {
+export const planParagraph = (text: string, options: ParagraphOptions, trace?: (decision: WrapDecision) => void): PlannedLine[] => {
   const visible = visibleText(text);
   const fullWidth = options.measureRange ? options.measureRange(0, visible.length) : options.measure(visible);
-  if (!text || fullWidth <= options.width) return [{ start: 0, end: text.length, width: fullWidth }];
+  if (!text || fullWidth <= options.width) {
+    const line = { start: 0, end: text.length, width: fullWidth };
+    trace?.({ ...line, reason: "fits" });
+    return [line];
+  }
   const points = boundariesOf(text, options);
-  return options.strategy === "greedy" ? greedyPlan(text, points, options) : balancedPlan(text, points, options);
+  return options.strategy === "greedy" ? greedyPlan(text, points, options, trace) : balancedPlan(text, points, options, trace);
 };

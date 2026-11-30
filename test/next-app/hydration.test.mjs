@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createElement, act, Fragment } from "react";
+import { createElement, act, Fragment, StrictMode } from "react";
 import { renderToString } from "react-dom/server";
 import { hydrateRoot } from "react-dom/client";
 import { JSDOM } from "jsdom";
 import { wrap } from "@oddmash/juliya";
-import { JuliyaProvider, JuliyaText, useJuliya, WrapText, useKowrap } from "@oddmash/juliya/react";
+import { JuliyaProvider, JuliyaText, JuliyaScope, useJuliya, WrapText, useKowrap } from "@oddmash/juliya/react";
 
 test("hydrates original SSR text and recalculates on a resize", async () => {
   const text = "오늘은 모든 사람이 함께 자연스러운 한국어 줄바꿈을 경험합니다.";
@@ -138,6 +138,45 @@ test("Juliya hydrates locale context and recalculates on provider changes", asyn
     assert.deepEqual(linesOf(override), expected("ja"));
     assert.deepEqual(layout.lines.map((line) => line.text), expected("ko"));
     assert.equal(title.textContent, text);
+    assert.deepEqual(errors, []);
+  } finally {
+    if (root) await act(async () => root.unmount());
+    globalThis.window = oldWindow;
+    globalThis.document = oldDocument;
+    globalThis.IS_REACT_ACT_ENVIRONMENT = oldActEnvironment;
+    window.close();
+  }
+});
+
+test("React scope hydrates owned HTML, inherits config and replaces changed content safely", async () => {
+  const markup = '<p id="prose">한국어 <a href="#docs">문서를 읽습니다</a> 자연스러운 문장입니다.</p>';
+  const next = '<p id="prose">새로운 문장을 읽습니다.</p>';
+  const view = html => createElement(StrictMode, null,
+    createElement(JuliyaProvider, { config: { locale: "ko", include: ["p"] } },
+      createElement(JuliyaScope, { as: "article", html })));
+  const dom = new JSDOM(`<div id="root">${renderToString(view(markup))}</div>`);
+  const { window } = dom;
+  const oldWindow = globalThis.window;
+  const oldDocument = globalThis.document;
+  const oldActEnvironment = globalThis.IS_REACT_ACT_ENVIRONMENT;
+  globalThis.window = window;
+  globalThis.document = window.document;
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  Object.defineProperty(window.HTMLElement.prototype, "clientWidth", { get: () => 55 });
+  window.HTMLCanvasElement.prototype.getContext = () => ({ font: "", measureText: value => ({ width: [...value].length * 10 }) });
+  const errors = [];
+  let root;
+  try {
+    assert.equal(window.document.querySelector("#prose br"), null);
+    await act(async () => { root = hydrateRoot(window.document.getElementById("root"), view(markup), { onRecoverableError: error => errors.push(error.message) }); });
+    const old = window.document.querySelector("#prose");
+    assert.ok(old.querySelector("br[data-kowrap-break]"));
+    assert.equal(old.querySelector("a").getAttribute("href"), "#docs");
+    await act(async () => root.render(view(next)));
+    const current = window.document.querySelector("#prose");
+    assert.notEqual(current, old);
+    assert.equal(current.textContent, "새로운 문장을 읽습니다.");
+    assert.ok(current.querySelector("br[data-kowrap-break]"));
     assert.deepEqual(errors, []);
   } finally {
     if (root) await act(async () => root.unmount());

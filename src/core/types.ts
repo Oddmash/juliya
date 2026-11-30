@@ -51,3 +51,21 @@ export interface PlannedLine {
   end: number;
   width: number;
 }
+
+export interface WrapDecision {
+  start: number;
+  end: number;
+  width: number;
+  reason: "fits" | "greedy" | "balanced";
+  cost?: number;
+  remainingCost?: number;
+}
+
+export interface WrapDiagnostics {
+  locale: WrapLocale;
+  strategy: NonNullable<WrapOptions["strategy"]>;
+  width: number;
+  lineCount: number;
+  durationMs: number;
+  decisions: WrapDecision[];
+}

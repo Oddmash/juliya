@@ -5,7 +5,7 @@ import type { CSSProperties, ReactNode, ReactElement } from "react";
 import type { WrapOptions } from "../../core/types.js";
 import type { TextProps } from "./types.js";
 import { useWrapLayout } from "./use-wrap-layout.js";
-import { useJuliyaLocale } from "./juliya-provider.js";
+import { useJuliyaDefaults } from "./juliya-provider.js";
 import { breakOffsets, inlineBreakAttribute, observeInline } from "../../dom/inline.js";
 import { manualLines } from "../../core/segmentation.js";
 
@@ -27,7 +27,7 @@ const baseStyle: CSSProperties = {
 
 const PlainText = ({ children, as: Tag = "span", locale, strategy = "balanced", breakLongWords = true, forcedBreaks, style, className, ...props }: WrapTextProps & { children: string }) => {
   const { ref, lines } = useWrapLayout({ text: children, locale, strategy, breakLongWords, forcedBreaks, style, className, tag: Tag });
-  return <Tag {...props} lang={props.lang ?? locale} className={className} style={{ ...baseStyle, overflowWrap: breakLongWords ? "anywhere" : "normal", ...style }} ref={ref}>
+  return <Tag {...props} lang={props.lang ?? locale} className={className} style={{ ...baseStyle, overflowWrap: breakLongWords ? "anywhere" : "normal", ...style }} data-juliya-managed="" ref={ref}>
     {lines.length > 1 ? lines.map((line, index) => <Fragment key={line.start}>
       {line.text}{line.breakAfter || (index < lines.length - 1 ? <br /> : null)}
     </Fragment>) : children}
@@ -80,16 +80,16 @@ const InlineText = ({ children, as: Tag = "span", locale, strategy = "balanced",
     });
     return observer.destroy;
   }, [key, children, locale, strategy, breakLongWords, style, className, Tag]);
-  return <Tag {...props} lang={props.lang ?? locale} className={className} style={{ ...baseStyle, overflowWrap: breakLongWords ? "anywhere" : "normal", ...style }} ref={(element) => { ref.current = element; }}>{renderInline(children, offsets)}</Tag>;
+  return <Tag {...props} lang={props.lang ?? locale} className={className} style={{ ...baseStyle, overflowWrap: breakLongWords ? "anywhere" : "normal", ...style }} data-juliya-managed="" ref={(element) => { ref.current = element; }}>{renderInline(children, offsets)}</Tag>;
 };
 
 export type JuliyaTextProps = WrapTextProps;
 
 export const JuliyaText = (props: JuliyaTextProps) => {
-  const locale = useJuliyaLocale(props.locale);
+  const options = useJuliyaDefaults(props);
   return typeof props.children === "string"
-    ? <PlainText {...props} locale={locale} children={props.children} />
-    : <InlineText {...props} locale={locale} />;
+    ? <PlainText {...props} {...options} children={props.children} />
+    : <InlineText {...props} {...options} />;
 };
 
 export const WrapText = JuliyaText;

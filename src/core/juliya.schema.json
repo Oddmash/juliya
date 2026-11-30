@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Juliya project configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "locale": {
+      "enum": [
+        "ko",
+        "en",
+        "ja",
+        "zh",
+        "zh-Hans"
+      ]
+    },
+    "strategy": {
+      "enum": [
+        "balanced",
+        "greedy"
+      ]
+    },
+    "breakLongWords": {
+      "type": "boolean"
+    },
+    "include": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      }
+    },
+    "exclude": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      }
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "selector"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "selector": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "locale": {
+            "enum": [
+              "ko",
+              "en",
+              "ja",
+              "zh",
+              "zh-Hans"
+            ]
+          },
+          "strategy": {
+            "enum": [
+              "balanced",
+              "greedy"
+            ]
+          },
+          "breakLongWords": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

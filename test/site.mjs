@@ -199,11 +199,54 @@ test("sitemap lists every public localized route and only exported pages", () =>
 	const urls = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
 	const expected = ["comparison/"];
 	for (const prefix of ["", "en/", "ja/", "zh/"]) {
-		expected.push(prefix, prefix + "docs/");
-		for (const slug of ["core", "forced-breaks", "inline", "dom", "react", "vue", "svelte", "ssr", "api", "troubleshooting"]) {
+		expected.push(prefix, prefix + "docs/", prefix + "corpus/");
+		for (const slug of ["configuration", "scope", "react-scope", "framework-scopes", "diagnostics", "performance", "core", "forced-breaks", "inline", "dom", "react", "vue", "svelte", "ssr", "api", "troubleshooting"]) {
 			expected.push(prefix + "docs/" + slug + "/");
 		}
 	}
 	assert.deepEqual(urls.sort(), expected.map(route => origin + route).sort());
 	for (const route of expected) assert.ok(existsSync(new URL(route + "index.html", output)), route);
+});
+
+test("localized literature showcase and corpus routes preserve source fixtures", () => {
+	const fixtures = JSON.parse(readFileSync(new URL("./corpus/fixtures.json", import.meta.url), "utf8"));
+	for (const prefix of ["", "en/", "ja/", "zh/"]) {
+		const landing = read(prefix + "index.html");
+		assert.match(landing, /id="corpus-showcase"/);
+		assert.match(landing, /id="corpus-width"/);
+		assert.match(landing, /id="corpus-native"/);
+		assert.match(landing, /id="corpus-juliya"/);
+		assert.ok(landing.includes(basePath + "/" + prefix + "corpus/"));
+		const corpus = read(prefix + "corpus/index.html");
+		for (const fixture of fixtures) {
+			const articleStart = corpus.indexOf('id="' + fixture.id + '"');
+			assert.ok(articleStart >= 0, fixture.id);
+			const article = corpus.slice(articleStart, corpus.indexOf("</article>", articleStart));
+			const excerpt = article.match(/<blockquote[^>]*>([\s\S]*?)<\/blockquote>/)?.[1];
+			assert.ok(excerpt, fixture.id);
+			const decoded = excerpt.replace(/<[^>]*>/g, "").replace(/&(amp|lt|gt|quot|#x27|#39);/g, (_, entity) => ({ amp: "&", lt: "<", gt: ">", quot: '"', "#x27": "'", "#39": "'" })[entity]);
+			assert.equal(decoded, fixture.text, fixture.id);
+			if (fixture.source) assert.ok(corpus.includes(fixture.source.replaceAll("&", "&amp;")), fixture.id);
+		}
+		assert.ok(corpus.includes("https://creativecommons.org/licenses/by-sa/4.0/"));
+	}
+});
+
+test("localized landing introduces project configuration and links to exported guides", () => {
+  for (const prefix of ["", "en/", "ja/", "zh/"]) {
+    const landing = read(prefix + "index.html");
+    assert.match(landing, /id="configuration"/);
+    assert.ok(landing.includes("juliya.json"));
+    assert.ok(landing.includes("document.querySelector") && landing.includes("mountJuliyaScope"));
+    assert.ok(landing.includes(basePath + "/" + prefix + "docs/configuration/"));
+    const guide = read(prefix + "docs/configuration/index.html");
+    assert.ok(guide.includes("parseConfig") && guide.includes("JuliyaProvider"));
+  }
+});
+
+test("translated framework scope guides include actual directive and action bindings", () => {
+  for (const prefix of ["en/", "ja/", "zh/"]) {
+    const guide = read(prefix + "docs/framework-scopes/index.html");
+    assert.ok(guide.includes("v-juliya-scope") && guide.includes("use:juliyaScope") && guide.includes("parseConfig"));
+  }
 });

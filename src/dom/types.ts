@@ -8,6 +8,7 @@ export interface KowrapOptions extends Pick<WrapOptions, "strategy" | "breakLong
 export interface InlineKowrapOptions extends Pick<WrapOptions, "strategy" | "breakLongWords" | "forcedBreaks" | "locale"> {
   inline: true;
   text?: never;
+  protectInlineCode?: boolean;
 }
 
 export type MountKowrapOptions = KowrapOptions | InlineKowrapOptions;

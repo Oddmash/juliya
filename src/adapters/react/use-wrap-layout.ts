@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { observeKowrap } from "../../dom/observe.js";
+import { claimExplicit } from "../../dom/ownership.js";
 import { manualLines } from "../../core/segmentation.js";
 import type { WrapOptions, WrappedLine } from "../../core/types.js";
 import type { TextTag } from "./types.js";
@@ -39,7 +40,13 @@ export const useWrapLayout = (options: LayoutOptions) => {
   const breakKey = keyOf(forcedBreaks);
   const fallback = useMemo(() => manualLines(text, forcedBreaks), [text, breakKey]);
   const elementRef = useRef<HTMLElement | null>(null);
-  const ref = useCallback((element: HTMLElement | null) => { elementRef.current = element; }, []);
+  const release = useRef<(() => void) | undefined>(undefined);
+  const ref = useCallback((element: HTMLElement | null) => {
+    if (elementRef.current === element) return;
+    release.current?.();
+    elementRef.current = element;
+    release.current = element ? claimExplicit(element) : undefined;
+  }, []);
   const [layout, setLayout] = useState<Layout>();
 
   useEffect(() => {

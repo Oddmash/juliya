@@ -18,14 +18,14 @@
     <label><input id="force" type="checkbox"> 의도적인 줄바꿈</label>
     <p id="preview" style="width: 320px">오늘은 모든 사람이 함께 자연스러운 한국어 줄바꿈을 경험합니다.</p>
     <script type="module">
-      import { mountKowrap } from '../../dist/dom/index.js';
+      import { mountJuliya } from '../../dist/dom/index.js';
 
       const preview = document.getElementById('preview');
       const width = document.getElementById('width');
       const force = document.getElementById('force');
       const size = document.getElementById('size');
       const text = preview.textContent;
-      const controller = mountKowrap(preview, { text });
+      const controller = mountJuliya(preview, { text });
       width.addEventListener('input', () => {
         preview.style.width = `${width.value}px`;
         size.value = width.value;

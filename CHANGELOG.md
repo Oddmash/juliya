@@ -1,5 +1,12 @@
 # 변경 이력
 
+## [0.5.0](docs/releases/v0.5.0.md)
+
+- Add typed project configuration and a bundled JSON Schema, opt-in DOM scopes, CSS overrides, React/Vue/Svelte scope adapters and diagnostics.
+- Preserve legacy export aliases and existing markup; protect inline and fenced code in scoped prose.
+- Add localized configuration and scope guides and a multilingual literature showcase.
+- Improve Korean predicate-boundary evaluation and add a comparative scope benchmark harness.
+
 ## [0.4.4](docs/releases/v0.4.4.md)
 
 - Preserve Korean adverbial modifier and predicate pairs when the same line count and width allow it.

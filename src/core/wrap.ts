@@ -1,6 +1,6 @@
 import { planParagraph } from "./layout.js";
 import { segmentsWithBreaks } from "./segmentation.js";
-import type { Measure, ParagraphOptions, WrapOptions, WrappedLine } from "./types.js";
+import type { Measure, ParagraphOptions, WrapOptions, WrappedLine, WrapDecision, WrapDiagnostics } from "./types.js";
 
 const checkedMeasure = (measure: Measure): Measure => (value) => {
   if (!value) return 0;
@@ -9,7 +9,7 @@ const checkedMeasure = (measure: Measure): Measure => (value) => {
   return result;
 };
 
-export const wrap = (text: string, options: WrapOptions): WrappedLine[] => {
+const wrapInternal = (text: string, options: WrapOptions, trace?: (decision: WrapDecision) => void): WrappedLine[] => {
   if (!Number.isFinite(options.width) || options.width <= 0) throw new RangeError("width must be positive and finite");
   const paragraphOptions: ParagraphOptions = {
     locale: options.locale ?? "ko",
@@ -24,7 +24,7 @@ export const wrap = (text: string, options: WrapOptions): WrappedLine[] => {
       const result = options.measureRange!(paragraph.start + start, paragraph.start + end);
       if (!Number.isFinite(result) || result < 0) throw new RangeError("measureRange must return a non-negative finite number");
       return result;
-    } : undefined });
+    } : undefined }, trace ? decision => trace({ ...decision, start: decision.start + paragraph.start, end: decision.end + paragraph.start }) : undefined);
     for (const [index, line] of plan.entries()) {
       lines.push({
         text: paragraph.text.slice(line.start, line.end),
@@ -36,4 +36,13 @@ export const wrap = (text: string, options: WrapOptions): WrappedLine[] => {
     }
   }
   return lines;
+};
+
+export const wrap = (text: string, options: WrapOptions): WrappedLine[] => wrapInternal(text, options);
+
+export const wrapWithDiagnostics = (text: string, options: WrapOptions): { lines: WrappedLine[]; diagnostics: WrapDiagnostics } => {
+  const decisions: WrapDecision[] = [];
+  const start = performance.now();
+  const lines = wrapInternal(text, options, decision => decisions.push(decision));
+  return { lines, diagnostics: { locale: options.locale ?? "ko", strategy: options.strategy ?? "balanced", width: options.width, lineCount: lines.length, durationMs: performance.now() - start, decisions } };
 };

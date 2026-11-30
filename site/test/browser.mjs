@@ -298,6 +298,43 @@ try {
 	await refresh.reload({ waitUntil: "domcontentloaded" });
 	assert.deepEqual(await refresh.locator(".specimen-stage").evaluate(element => ({ opacity: getComputedStyle(element).opacity, animation: getComputedStyle(element).animationName })), firstPaint, "refresh keeps the hero visible without an entrance animation");
 	await refresh.close();
+	const corpus = await openPage(desktop);
+	await corpus.emulateMedia({ reducedMotion: "reduce" });
+	await corpus.goto(origin + "/");
+	const corpusSelect = corpus.locator("#corpus-language");
+	await corpusSelect.press("Enter");
+	await corpus.getByRole("option", { name: "English", exact: true }).click();
+	await corpus.waitForFunction(() => document.querySelector("#corpus-native")?.lang === "en");
+	const slider = corpus.locator("#corpus-width");
+	const label = await corpus.locator('label[for="corpus-width"]').textContent();
+	assert.equal(await corpus.locator('label[for="corpus-width"] output').count(), 0);
+	await slider.press("Home");
+	assert.equal(await corpus.locator('label[for="corpus-width"]').textContent(), label);
+	assert.equal(await corpus.locator('output[for="corpus-width"]').textContent(), "160px");
+	const typography = await corpus.locator("#corpus-native, #corpus-juliya").evaluateAll(nodes => nodes.map(node => [getComputedStyle(node).fontSize, getComputedStyle(node).lineHeight]));
+	assert.deepEqual(typography[0], typography[1]);
+	await corpus.waitForFunction(() => document.querySelector("#corpus-native")?.getBoundingClientRect().width === 160);
+	assert.equal(await corpus.locator("#corpus-native").textContent(), await corpus.locator("#corpus-juliya").textContent());
+	assert.ok(await corpus.locator("#corpus-juliya").evaluate(element => Math.abs(element.getBoundingClientRect().width - 160) <= 1));
+	await corpus.locator("#corpus-showcase a[href$='/corpus/']").click();
+	await corpus.waitForURL(origin + "/corpus/");
+	assert.equal(await corpus.locator(".corpus-entry").count(), 48);
+	const checkCorpusAnchor = async (language) => {
+		const id = `#corpus-${language}`;
+		await corpus.locator(`.corpus-index a[href="${id}"]`).click();
+		await corpus.waitForFunction(selector => Math.abs(document.querySelector(selector).getBoundingClientRect().top - 84) < 2, id);
+		assert.equal(await corpus.locator(id).evaluate(element => getComputedStyle(element).scrollMarginTop), "84px");
+	};
+	await checkCorpusAnchor("ja");
+	await corpus.locator("#en-frankenstein summary").press("Enter");
+	assert.equal(await corpus.locator("#en-frankenstein details").getAttribute("open"), "");
+	await corpus.locator(".nav .language-select").click();
+	await corpus.getByRole("option", { name: "English", exact: true }).click();
+	await corpus.waitForURL(origin + "/en/corpus/#corpus-ja");
+	await corpus.setViewportSize({ width: 320, height: 812 });
+	await checkCorpusAnchor("ko");
+	assert.ok(await corpus.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2));
+	await corpus.close();
 	const comparison = await openPage({ width: 1280, height: 1400 });
 	await comparison.goto(`${origin}/comparison/`);
 	assert.equal(await comparison.locator(".example-case").count(), 3);
@@ -501,7 +538,7 @@ try {
 	await page.getByRole("tab", { name: "Vue", exact: true }).click();
 	assert.ok(
 		(await page.getByRole("tabpanel").textContent()).includes(
-			"kowrapDirective",
+			"juliyaDirective",
 		),
 	);
 	await page.getByRole("tab", { name: "Core", exact: true }).click();
@@ -515,7 +552,7 @@ try {
 	assert.equal(await page.evaluate(() => window.copiedText), coreSnippet);
 	assert.equal(await page.locator(".code-toolbar .copy-code").evaluate(button => document.activeElement === button), true);
 	assert.equal(await page.locator(".copy-toast-region .om-toast").count(), 1);
-	assert.ok(await page.locator(".code-body:visible").evaluate(body => parseFloat(getComputedStyle(body).paddingTop) <= 20), "code starts close to the toolbar");
+	assert.ok(await page.locator("#install .code-body:visible").evaluate(body => parseFloat(getComputedStyle(body).paddingTop) <= 20), "code starts close to the toolbar");
 	await page.locator(".copy-toast-region").getByRole("button", { name: "알림 닫기" }).click();
 	await page.locator(".copy-toast-region .om-toast").waitFor({ state: "hidden" });
 	await page.locator(".code-toolbar").getByRole("button", { name: "복사", exact: true }).waitFor();

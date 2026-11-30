@@ -76,3 +76,5 @@ import { JuliyaProvider, JuliyaText } from '@oddmash/juliya/react';
 줄이야는 제목과 짧은 문장에 적합합니다. 강조와 링크를 포함한 중첩 인라인 텍스트도 지원합니다.
 
 [기여 안내](../../CONTRIBUTING.md)
+
+DOM 및 프레임워크의 새 권장 이름은 `mountJuliya`, `observeJuliya`, `juliyaDirective`, `juliya`입니다. 기존 이름도 동일한 별칭으로 유지됩니다.
