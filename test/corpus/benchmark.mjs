@@ -4,18 +4,15 @@ import { wrap } from "@oddmash/juliya";
 import { corpus, evaluate, graphemes, models } from "./evaluate.mjs";
 import { createReviewReport, parseReviewArguments } from "./review-report.mjs";
 import { scoreReviewedLayout } from "./reviewed-layout.mjs";
+import { parseBenchmarkArguments, assertFrozenCandidate } from "./benchmark-options.mjs";
 
-if (process.argv.includes("--development") && process.argv.includes("--holdout")) throw new TypeError("Choose one benchmark split");
-const split = process.argv.includes("--development") ? "development" : "holdout";
+const { split, browser: browserMode, reviewArgs } = parseBenchmarkArguments(process.argv.slice(2));
 const selected = corpus.filter(item => item.split === split);
-const reviewArgs = process.argv.slice(2).filter(arg => arg !== "--development" && arg !== "--browser");
 const reviewInput = reviewArgs.length ? parseReviewArguments(reviewArgs) : null;
 const review = reviewInput && createReviewReport(corpus, reviewInput.packets, { ...reviewInput, split });
 if (review && split === "holdout") {
   const checkout = { cwd: new URL("../../", import.meta.url), encoding: "utf8" };
-  if (execFileSync("git", ["rev-parse", "HEAD"], checkout).trim() !== review.candidate || execFileSync("git", ["status", "--porcelain", "--untracked-files=no"], checkout).trim()) {
-    throw new Error("Build and evaluate at the clean frozen holdout candidate checkout");
-  }
+  assertFrozenCandidate(review.candidate, execFileSync("git", ["rev-parse", "HEAD"], checkout), execFileSync("git", ["status", "--porcelain", "--untracked-files=no"], checkout));
 }
 const results = [];
 let fontEnvironment = null;
@@ -27,7 +24,7 @@ const record = (fixture, width, measure, model) => {
   }
 };
 
-if (process.argv.includes("--browser")) {
+if (browserMode) {
   const require = createRequire(new URL("../next-app/package.json", import.meta.url));
   const { chromium } = require("playwright");
   const browser = await chromium.launch();
@@ -78,5 +75,5 @@ if (process.argv.includes("--browser")) {
   }
 }
 
-console.log(JSON.stringify({ split, mode: process.argv.includes("--browser") ? "canvas" : "deterministic", ...(fontEnvironment && { fontEnvironment }), ...(review && { reviewedCoverage: review.byLocale, candidate: review.candidate }), results }, null, 2));
+console.log(JSON.stringify({ split, mode: browserMode ? "canvas" : "deterministic", ...(fontEnvironment && { fontEnvironment }), ...(review && { reviewedCoverage: review.byLocale, candidate: review.candidate }), results }, null, 2));
 if (results.some(result => !result.restored || !result.ranges || !result.graphemeSafe || result.overflow > 0)) process.exitCode = 1;

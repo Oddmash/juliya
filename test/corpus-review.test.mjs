@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createReviewPacket } from "./corpus/review-packet.mjs";
-import { createReviewReport } from "./corpus/review-report.mjs";
+import { createReviewReport, parseReviewArguments } from "./corpus/review-report.mjs";
+import { parseBenchmarkArguments, assertFrozenCandidate } from "./corpus/benchmark-options.mjs";
 
 test("independent review packet includes every fixture with unlabeled grapheme boundaries", () => {
   const fixtures = JSON.parse(readFileSync(new URL("./corpus/fixtures.json", import.meta.url), "utf8"));
@@ -63,6 +64,7 @@ test("reconciliation separates consensus, disagreement and unknown coverage by l
   assert.equal(reconciled.records[1].status, "adjudicated");
   assert.throws(() => createReviewReport(reviewFixtures, [a, b], { adjudications: [{ ...decision, votes: decision.votes.slice(0, 1) }] }), /Invalid or stale/);
   assert.throws(() => createReviewReport(reviewFixtures, [a, b], { adjudications: [{ ...decision, adjudicator: "reviewer-a" }] }), /Invalid or stale/);
+  assert.throws(() => createReviewReport(reviewFixtures, [a, b], { adjudications: [decision, decision] }), /Invalid or stale/);
 });
 
 test("rejects stale source metadata, invalid offsets, reviewer duplication and unreviewed packet metadata", () => {
@@ -74,6 +76,7 @@ test("rejects stale source metadata, invalid offsets, reviewer duplication and u
     packet => { packet.fixtures[0].split = "holdout"; },
     packet => { packet.fixtures[0].locale = "en"; },
     packet => { packet.fixtures[0].boundaries[0].offset = 0; },
+    packet => { packet.fixtures[0].boundaries[1].offset = packet.fixtures[0].boundaries[0].offset; },
     packet => { packet.fixtures[0].boundaries[0].label = "unknown"; },
     packet => { packet.fixtures[0].boundaries[0].reason = ""; },
     packet => { packet.fixtures[0].boundaries.pop(); },
@@ -96,4 +99,20 @@ test("holdout annotations never enter the development report and need a frozen c
   assert.equal(frozen.byLocale.ko.boundaries, 0);
   assert.equal(frozen.byLocale.en.boundaries, 2);
   assert.equal(frozen.byLocale.en.reviewed, 1);
+});
+
+test("benchmark split and browser flags do not activate annotation import", () => {
+  assert.deepEqual(parseBenchmarkArguments(["--holdout"]), { split: "holdout", browser: false, reviewArgs: [] });
+  assert.deepEqual(parseBenchmarkArguments([]), parseBenchmarkArguments(["--holdout"]));
+  assert.deepEqual(parseBenchmarkArguments(["--development", "--browser"]), { split: "development", browser: true, reviewArgs: [] });
+  assert.deepEqual(parseBenchmarkArguments(["--holdout", "--packet=review.json"]).reviewArgs, ["--packet=review.json"]);
+  assert.throws(() => parseBenchmarkArguments(["--development", "--holdout"]), /Choose one/);
+  assert.throws(() => parseReviewArguments(["--unknown"]), /Unknown review argument/);
+});
+
+test("annotated holdout benchmark rejects a changed or dirty frozen checkout", () => {
+  const candidate = "a".repeat(40);
+  assert.doesNotThrow(() => assertFrozenCandidate(candidate, candidate + "\n", ""));
+  assert.throws(() => assertFrozenCandidate(candidate, "b".repeat(40), ""), /clean frozen/);
+  assert.throws(() => assertFrozenCandidate(candidate, candidate, " M src/core/wrap.ts"), /clean frozen/);
 });
