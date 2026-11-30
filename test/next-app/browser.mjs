@@ -283,6 +283,58 @@ try {
     });
     assert.ok(scoped.narrow > 0 && scoped.wide < scoped.narrow, JSON.stringify(scoped));
     assert.ok(scoped.preserved && scoped.clicks === 1 && scoped.added && scoped.ignored && scoped.restored, JSON.stringify(scoped));
+    await page.setViewportSize({ width: 1000, height: 800 });
+    await page.evaluate(async () => {
+      const { mountJuliyaScope } = await import("/__juliya-dist/dom/index.js");
+      const style = document.createElement("style");
+      style.textContent = "#css-scope { --juliya-break-long-words: false; --juliya-locale: en; } @media (max-width: 600px) { #css-scope { --juliya-break-long-words: true; --juliya-locale: ko; } }";
+      document.head.append(style);
+      const root = document.createElement("article");
+      root.id = "css-scope";
+      root.innerHTML = '<p style="width: 140px">A long Korean 한국어 example with <a href="#docs">a link</a>.</p>';
+      document.body.append(root);
+      const paragraph = root.querySelector("p");
+      const original = root.innerHTML;
+      const events = [];
+      const controller = mountJuliyaScope(root, { include: ["p"], locale: "ja", rules: [{ selector: "p", locale: "zh" }] }, { onDecision: (_, event) => events.push(event) });
+      window.scopeCssFixture = { root, paragraph, original, controller, style, events };
+    });
+    await page.waitForFunction(() => window.scopeCssFixture.paragraph.style.overflowWrap === "normal");
+    assert.equal(await page.evaluate(() => window.scopeCssFixture.events.find(event => event.status === "mounted").options.locale), "en");
+    await page.setViewportSize({ width: 480, height: 800 });
+    await page.waitForFunction(() => window.scopeCssFixture.paragraph.style.overflowWrap === "anywhere");
+    assert.equal(await page.evaluate(() => window.scopeCssFixture.events.filter(event => event.status === "updated").at(-1).options.locale), "ko");
+    await page.evaluate(() => window.scopeCssFixture.paragraph.setAttribute("data-juliya-break-long-words", "false"));
+    await page.waitForFunction(() => window.scopeCssFixture.paragraph.style.overflowWrap === "normal");
+    const cssScopeRestored = await page.evaluate(() => {
+      const { root, paragraph, original, controller, style } = window.scopeCssFixture;
+      paragraph.removeAttribute("data-juliya-break-long-words");
+      controller.destroy();
+      const restored = { matches: root.innerHTML === original, original, actual: root.innerHTML };
+      root.remove();
+      style.remove();
+      delete window.scopeCssFixture;
+      return restored;
+    });
+    assert.ok(cssScopeRestored.matches, JSON.stringify(cssScopeRestored));
+    const callerStyle = await page.evaluate(async () => {
+      const { mountJuliyaScope } = await import("/__juliya-dist/dom/index.js");
+      const root = document.createElement("article");
+      root.innerHTML = '<p style="width: 140px">한국어 문장을 자연스럽게 표시합니다.</p>';
+      document.body.append(root);
+      const paragraph = root.querySelector("p");
+      const controller = mountJuliyaScope(root, { include: ["p"] }, { onDecision: () => { throw new Error("diagnostic callback"); } });
+      const mounted = paragraph.style.whiteSpace === "pre-wrap";
+      controller.update({ include: ["p"], breakLongWords: false });
+      const updated = paragraph.style.overflowWrap === "normal";
+      const replacement = "width: 140px; /* updated */";
+      paragraph.setAttribute("style", replacement);
+      controller.destroy();
+      const restored = paragraph.getAttribute("style") === replacement && !paragraph.querySelector("br[data-kowrap-break]");
+      root.remove();
+      return { mounted, updated, restored };
+    });
+    assert.deepEqual(callerStyle, { mounted: true, updated: true, restored: true });
     const authorStyle = await page.evaluate(async () => {
       const { mountKowrap } = await import("/__juliya-dist/dom/index.js");
       const stylesheet = document.createElement("style");

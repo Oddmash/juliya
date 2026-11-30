@@ -237,6 +237,7 @@ test("localized landing introduces project configuration and links to exported g
     const landing = read(prefix + "index.html");
     assert.match(landing, /id="configuration"/);
     assert.ok(landing.includes("juliya.json"));
+    assert.ok(landing.includes("document.querySelector") && landing.includes("mountJuliyaScope"));
     assert.ok(landing.includes(basePath + "/" + prefix + "docs/configuration/"));
     const guide = read(prefix + "docs/configuration/index.html");
     assert.ok(guide.includes("parseConfig") && guide.includes("JuliyaProvider"));
@@ -248,4 +249,19 @@ test("translated framework scope guides include actual directive and action bind
     const guide = read(prefix + "docs/framework-scopes/index.html");
     assert.ok(guide.includes("v-juliya-scope") && guide.includes("use:juliyaScope") && guide.includes("parseConfig"));
   }
+});
+
+test("agent-readable index points to exported public localized guides", () => {
+  const index = read("llms.txt");
+  assert.match(index, /^# Juliya/);
+  const links = [...index.matchAll(/\]\(https:\/\/oddmash\.github\.io\/juliya\/([^)]*)\)/g)].map(match => match[1]);
+  assert.ok(links.includes("docs/configuration/"));
+  for (const prefix of ["en/", "ja/", "zh/"]) assert.ok(links.includes(prefix + "docs/scope/"));
+  assert.ok(links.includes("llms-full.txt"));
+  for (const link of links) assert.ok(existsSync(new URL(link.endsWith(".txt") ? link : link + "index.html", output)), link);
+  const full = read("llms-full.txt");
+  for (const locale of ["ko", "en", "ja", "zh"]) assert.ok(full.includes(`# Juliya (${locale})`));
+  const configuration = readFileSync(new URL("../docs/guide/configuration.md", import.meta.url), "utf8").trim();
+  assert.ok(full.includes(configuration));
+  assert.ok(full.includes("juliyaScopeDirective") && full.includes("use:juliyaScope"));
 });
