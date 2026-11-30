@@ -28,15 +28,19 @@ const validateSelectors = (root: HTMLElement, config: JuliyaConfig) => {
   }
 };
 
-const attributes = (element: HTMLElement): JuliyaDefaults => {
+const parseElementOptions = (locale: string | null, strategy: string | null, breakLongWords: string | null): JuliyaDefaults => {
   const result: JuliyaDefaults = {};
-  const locale = element.getAttribute("data-juliya-locale");
-  const strategy = element.getAttribute("data-juliya-strategy");
-  const breakLongWords = element.getAttribute("data-juliya-break-long-words");
   if (locale === "ko" || locale === "en" || locale === "ja" || locale === "zh" || locale === "zh-Hans") result.locale = locale;
   if (strategy === "balanced" || strategy === "greedy") result.strategy = strategy;
   if (breakLongWords === "true" || breakLongWords === "false") result.breakLongWords = breakLongWords === "true";
   return result;
+};
+
+const attributes = (element: HTMLElement) => parseElementOptions(element.getAttribute("data-juliya-locale"), element.getAttribute("data-juliya-strategy"), element.getAttribute("data-juliya-break-long-words"));
+
+const cssOptions = (element: HTMLElement): JuliyaDefaults => {
+  const style = element.ownerDocument.defaultView?.getComputedStyle(element);
+  return parseElementOptions(style?.getPropertyValue("--juliya-locale").trim() ?? null, style?.getPropertyValue("--juliya-strategy").trim() ?? null, style?.getPropertyValue("--juliya-break-long-words").trim() ?? null);
 };
 
 export const mountJuliyaScope = (root: HTMLElement, initial: JuliyaConfig = {}): JuliyaScopeController => {
@@ -49,6 +53,7 @@ export const mountJuliyaScope = (root: HTMLElement, initial: JuliyaConfig = {}):
   let pending = false;
   let observer: MutationObserver | undefined;
   const parent = closestScope(root.parentElement);
+  const view = root.ownerDocument.defaultView;
 
   const detach = (element: HTMLElement) => {
     const item = mounted.get(element);
@@ -79,7 +84,7 @@ export const mountJuliyaScope = (root: HTMLElement, initial: JuliyaConfig = {}):
       }
       for (const element of mounted.keys()) if (!wanted.has(element)) detach(element);
       for (const element of wanted) {
-        const options = resolveJuliyaDefaults(resolveJuliyaRules(config, selector => element.matches(selector)), attributes(element));
+        const options = resolveJuliyaDefaults(resolveJuliyaRules(config, selector => element.matches(selector)), cssOptions(element), attributes(element));
         const key = JSON.stringify(options);
         const item = mounted.get(element);
         if (item) {
@@ -118,6 +123,7 @@ export const mountJuliyaScope = (root: HTMLElement, initial: JuliyaConfig = {}):
       if (!active) return;
       active = false;
       observer?.disconnect();
+      view?.removeEventListener("resize", schedule);
       for (const element of mounted.keys()) detach(element);
       scopes.delete(root);
       parent?.refresh();
@@ -128,7 +134,8 @@ export const mountJuliyaScope = (root: HTMLElement, initial: JuliyaConfig = {}):
   try {
     parent?.refresh();
     refresh();
-    const Mutation = root.ownerDocument.defaultView?.MutationObserver;
+    view?.addEventListener("resize", schedule);
+    const Mutation = view?.MutationObserver;
     if (Mutation) {
       observer = new Mutation(schedule);
       observer.observe(root, { subtree: true, attributes: true, childList: true, characterData: true });

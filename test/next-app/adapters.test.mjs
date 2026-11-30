@@ -191,3 +191,23 @@ test("nested scopes and explicit mounts do not duplicate ownership", () => {
     dom.window.close();
   }
 });
+
+test("CSS custom properties override selector rules and data attributes override CSS", async () => {
+  const dom = new JSDOM('<main><p data-juliya style="--juliya-break-long-words: false">LongTextWithoutSpaces</p></main>');
+  const root = dom.window.document.querySelector("main");
+  const paragraph = root.querySelector("p");
+  const scope = mountJuliyaScope(root, { breakLongWords: true });
+  try {
+    assert.equal(paragraph.style.overflowWrap, "normal");
+    paragraph.setAttribute("data-juliya-break-long-words", "true");
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.equal(paragraph.style.overflowWrap, "anywhere");
+    paragraph.removeAttribute("data-juliya-break-long-words");
+    paragraph.style.setProperty("--juliya-break-long-words", "invalid");
+    scope.refresh();
+    assert.equal(paragraph.style.overflowWrap, "anywhere");
+  } finally {
+    scope.destroy();
+    dom.window.close();
+  }
+});
