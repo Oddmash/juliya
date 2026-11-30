@@ -13,6 +13,8 @@ import { CorpusShowcase } from "./corpus-showcase";
 import { representativeFixtures } from "../lib/corpus";
 import "../app/landing.css";
 
+const playgroundScrollLabel = { ko: "체험 영역으로 이동", en: "Scroll to playground", ja: "体験エリアに移動", zh: "跳到体验区域" } as const;
+
 const integrationCopy = {
 	ko: { title: "기존 코드에 연결하기", description: "프레임워크에 맞는 방법으로 시작하고, 프로젝트 전체에는 공유 설정을 적용하세요.", guide: "적용할 때 참고할 가이드" },
 	en: { title: "Integrate into your project", description: "Start with the API for your framework, then share defaults across the project.", guide: "Guides for your integration" },
@@ -38,7 +40,7 @@ export const TranslatedLanding = ({ locale, displayClass }: { locale: SiteLocale
 					</div>
 				</div>
 				<LandingSpecimen key={locale} initialLocale={locale} />
-				<a className="hero-scroll" href="#editor" aria-label={copy.try}><span aria-hidden="true" /></a>
+				<a className="hero-scroll" href="#editor" aria-label={playgroundScrollLabel[locale]}><span aria-hidden="true" /></a>
 			</header>
 
 			<section id="editor" className="landing-editor" aria-labelledby="playground-title" tabIndex={-1}>

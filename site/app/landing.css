@@ -70,7 +70,6 @@ body:has(.landing) > .header { position: sticky; top: 0; z-index: 30; background
 .landing-install .install-command code { white-space: normal; overflow-wrap: anywhere; }
 .landing-install .code-window { min-width: 0; }
 .landing-section-heading { margin-block-end: 26px; }
-.inline-guide-link { display: inline-block; margin-block-start: var(--om-semantic-space-lg); }
 .landing .playground { box-shadow: none; border-radius: 16px; }
 .landing .playground-header { padding-block: var(--om-semantic-space-lg); justify-content: flex-start; }
 .landing .comparison-card { border-radius: 12px; }

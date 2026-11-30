@@ -257,13 +257,8 @@ const verifyBrand = async (page, language) => {
 	assert.match(await page.locator(".header .brand .version").textContent(), /^v\d+\.\d+\.\d+/);
 };
 
-const verifyLandingGeometry = async (page) => {
-	assert.ok(await page.locator(".landing-intro").evaluate(hero => {
-		const copy = hero.querySelector(".hero-copy").getBoundingClientRect();
-		const specimen = hero.querySelector(".specimen").getBoundingClientRect();
-		return innerWidth > 900 ? copy.right <= specimen.left + 1 : copy.bottom <= specimen.top + 1;
-	}), "brand copy is left of the demo on desktop and above it on smaller screens");
-	assert.equal(await page.locator(".specimen-examples, .specimen-progress, .landing-proof-note").count(), 0);
+const verifyHeaderGeometry = async (page) => {
+	await page.locator(".nav .language-select").waitFor();
 	assert.ok(await page.locator(".nav").evaluate(nav => {
 		const primary = nav.querySelector(".nav-primary");
 		const search = nav.querySelector(".header-search-trigger");
@@ -278,6 +273,15 @@ const verifyLandingGeometry = async (page) => {
 			? Math.abs((searchBox.left + searchBox.right) / 2 - (left + right) / 2) <= 2
 			: Math.abs(searchBox.top - pickerBox.top) <= 1;
 	}), "header search is centered on desktop, grouped with an equal-height language control, and both fit mobile");
+};
+const verifyLandingGeometry = async (page) => {
+	assert.ok(await page.locator(".landing-intro").evaluate(hero => {
+		const copy = hero.querySelector(".hero-copy").getBoundingClientRect();
+		const specimen = hero.querySelector(".specimen").getBoundingClientRect();
+		return innerWidth > 900 ? copy.right <= specimen.left + 1 : copy.bottom <= specimen.top + 1;
+	}), "brand copy is left of the demo on desktop and above it on smaller screens");
+	assert.equal(await page.locator(".specimen-examples, .specimen-progress, .landing-proof-note").count(), 0);
+	await verifyHeaderGeometry(page);
 	assert.ok(await page.locator(".code-toolbar").evaluate(toolbar => {
 		const list = toolbar.querySelector(".code-tabs");
 		const copy = toolbar.querySelector(".copy-code");
@@ -482,7 +486,7 @@ try {
 	assert.equal(new URL(page.url()).hash, "#editor");
 	assert.equal(await page.locator("#editor").evaluate((editor) => document.activeElement === editor), true);
 	assert.equal(await page.locator(".inline-details").count(), 0);
-	assert.match(await page.locator(".inline-guide-link").getAttribute("href"), /docs\/inline\/$/);
+	assert.match(await page.locator(".integration-links a[href$='/docs/inline/']").getAttribute("href"), /docs\/inline\/$/);
 	await page
 		.locator("#kowrap-preview br")
 		.first()
@@ -690,6 +694,7 @@ try {
 		for (const width of [320, 375, 430]) {
 			await compact.setViewportSize({ width, height: 812 });
 			await compact.evaluate(() => document.fonts.ready);
+			await verifyHeaderGeometry(compact);
 			assert.ok(await compact.locator(".landing").evaluate(landing => [...landing.querySelectorAll(".hero-description, h2")].every(element => element.scrollWidth <= element.clientWidth + 1)), "localized hero and section copy fit the mobile viewport");
 			assert.ok(await compact.locator(".landing-intro").evaluate(hero => {
 				const specimen = hero.querySelector(".specimen").getBoundingClientRect();
@@ -784,7 +789,7 @@ try {
 	await mobile.locator(".actual-width").waitFor();
 	assert.ok(await mobile.locator(".actual-width").textContent().then((text) => /실제 비교 폭: \d+px/.test(text)));
 	await mobile.getByRole("link", { name: "내 문장으로 체험하기" }).click();
-	await mobile.locator(".inline-guide-link").click();
+	await mobile.locator(".integration-links a[href$='/docs/inline/']").click();
 	await mobile.waitForURL("**/docs/inline/");
 	const inlineCode = await mobile.locator(".doc-code pre").first().evaluate((element) => ({
 		left: element.getBoundingClientRect().left,
