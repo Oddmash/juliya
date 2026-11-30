@@ -317,6 +317,24 @@ try {
       return restored;
     });
     assert.ok(cssScopeRestored.matches, JSON.stringify(cssScopeRestored));
+    const callerStyle = await page.evaluate(async () => {
+      const { mountJuliyaScope } = await import("/__juliya-dist/dom/index.js");
+      const root = document.createElement("article");
+      root.innerHTML = '<p style="width: 140px">한국어 문장을 자연스럽게 표시합니다.</p>';
+      document.body.append(root);
+      const paragraph = root.querySelector("p");
+      const controller = mountJuliyaScope(root, { include: ["p"] }, { onDecision: () => { throw new Error("diagnostic callback"); } });
+      const mounted = paragraph.style.whiteSpace === "pre-wrap";
+      controller.update({ include: ["p"], breakLongWords: false });
+      const updated = paragraph.style.overflowWrap === "normal";
+      const replacement = "width: 140px; /* updated */";
+      paragraph.setAttribute("style", replacement);
+      controller.destroy();
+      const restored = paragraph.getAttribute("style") === replacement && !paragraph.querySelector("br[data-kowrap-break]");
+      root.remove();
+      return { mounted, updated, restored };
+    });
+    assert.deepEqual(callerStyle, { mounted: true, updated: true, restored: true });
     const authorStyle = await page.evaluate(async () => {
       const { mountKowrap } = await import("/__juliya-dist/dom/index.js");
       const stylesheet = document.createElement("style");

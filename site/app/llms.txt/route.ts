@@ -13,5 +13,5 @@ export const GET = () => {
       : translatedGuides(locale).map(guide => ({ title: guide.title, href: guide.href }));
     return [`## ${locale}`, ...guides.map(guide => `- [${guide.title.replaceAll("[", "").replaceAll("]", "")}](${origin}${guide.href})`), `- [Corpus](${origin}${languagePath(locale)}/corpus/)`].join("\n");
   });
-  return new Response(["# Juliya", "", "> Locale-aware text wrapping for Korean, English, Japanese and Simplified Chinese.", "", "Use opt-in scopes for DOM-owned content; use components or hooks for React-owned JSX. See the guides for unsupported markup and performance limitations.", "", ...groups].join("\n\n") + "\n", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
+  return new Response(["# Juliya", "", "> Locale-aware text wrapping for Korean, English, Japanese and Simplified Chinese.", "", "Use opt-in scopes for DOM-owned content; use components or hooks for React-owned JSX. See the guides for unsupported markup and performance limitations.", "", `- [Full Markdown documentation](${origin}/llms-full.txt)`, ...groups].join("\n\n") + "\n", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 };

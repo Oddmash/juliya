@@ -257,5 +257,11 @@ test("agent-readable index points to exported public localized guides", () => {
   const links = [...index.matchAll(/\]\(https:\/\/oddmash\.github\.io\/juliya\/([^)]*)\)/g)].map(match => match[1]);
   assert.ok(links.includes("docs/configuration/"));
   for (const prefix of ["en/", "ja/", "zh/"]) assert.ok(links.includes(prefix + "docs/scope/"));
-  for (const link of links) assert.ok(existsSync(new URL(link + "index.html", output)), link);
+  assert.ok(links.includes("llms-full.txt"));
+  for (const link of links) assert.ok(existsSync(new URL(link.endsWith(".txt") ? link : link + "index.html", output)), link);
+  const full = read("llms-full.txt");
+  for (const locale of ["ko", "en", "ja", "zh"]) assert.ok(full.includes(`# Juliya (${locale})`));
+  const configuration = readFileSync(new URL("../docs/guide/configuration.md", import.meta.url), "utf8").trim();
+  assert.ok(full.includes(configuration));
+  assert.ok(full.includes("juliyaScopeDirective") && full.includes("use:juliyaScope"));
 });

@@ -17,6 +17,8 @@ const captureStyles = (element: HTMLElement) => {
   const names = ["white-space", "word-break", "overflow-wrap"];
   const entries = names.map(name => ({ name, value: element.style.getPropertyValue(name), priority: element.style.getPropertyPriority(name) }));
   return () => {
+    // The caller may already have replaced all wrapping styles with its own attribute.
+    if (element.style.cssText === originalCssText) return;
     for (const { name, value, priority } of entries) {
       if (value) element.style.setProperty(name, value, priority);
       else element.style.removeProperty(name);
