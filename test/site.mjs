@@ -242,3 +242,10 @@ test("localized landing introduces project configuration and links to exported g
     assert.ok(guide.includes("parseConfig") && guide.includes("JuliyaProvider"));
   }
 });
+
+test("translated framework scope guides include actual directive and action bindings", () => {
+  for (const prefix of ["en/", "ja/", "zh/"]) {
+    const guide = read(prefix + "docs/framework-scopes/index.html");
+    assert.ok(guide.includes("v-juliya-scope") && guide.includes("use:juliyaScope") && guide.includes("parseConfig"));
+  }
+});

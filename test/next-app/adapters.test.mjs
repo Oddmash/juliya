@@ -330,3 +330,19 @@ test("scope diagnostics report eligible and ignored elements only when requested
     dom.window.close();
   }
 });
+
+test("destroy during diagnostic callback stops the refresh and restores matching elements", () => {
+  const dom = new JSDOM('<main></main>');
+  const root = dom.window.document.querySelector("main");
+  const events = [];
+  const scope = mountJuliyaScope(root, { include: ["p"] }, { onDecision: (_, event) => {
+    events.push(event);
+    if (event.status === "mounted") scope.destroy();
+  } });
+  root.innerHTML = "<p>First</p><p>Second</p>";
+  scope.refresh();
+  assert.deepEqual([...root.querySelectorAll("p")].map(node => node.style.whiteSpace), ["", ""]);
+  assert.equal(events.filter(event => event.status === "mounted").length, 1);
+  assert.ok(events.some(event => event.status === "unmounted" && event.reason === "destroyed"));
+  dom.window.close();
+});

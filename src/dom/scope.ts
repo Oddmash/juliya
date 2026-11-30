@@ -6,7 +6,7 @@ import type { KowrapController } from "./types.js";
 
 export interface JuliyaScopeDecision {
   status: "mounted" | "updated" | "skipped" | "unmounted";
-  reason?: "excluded" | "nested-scope" | "managed" | "unsupported-markup" | "empty" | "no-longer-matches";
+  reason?: "excluded" | "nested-scope" | "managed" | "unsupported-markup" | "empty" | "no-longer-matches" | "destroyed" | "ownership-transferred";
   options?: JuliyaDefaults;
 }
 
@@ -68,13 +68,13 @@ export const mountJuliyaScope = (root: HTMLElement, initial: JuliyaConfig = {}, 
     try { diagnostics.onDecision(element, decision); } catch { /* Diagnostic observers must not interrupt wrapping. */ }
   });
 
-  const detach = (element: HTMLElement) => {
+  const detach = (element: HTMLElement, reason: JuliyaScopeDecision["reason"] = "no-longer-matches") => {
     const item = mounted.get(element);
     if (!item) return;
     mounted.delete(element);
     releaseScoped(element);
     item.controller.destroy();
-    emit?.(element, { status: "unmounted", reason: "no-longer-matches" });
+    emit?.(element, { status: "unmounted", reason });
   };
 
   const refresh = () => {
@@ -96,8 +96,13 @@ export const mountJuliyaScope = (root: HTMLElement, initial: JuliyaConfig = {}, 
       for (const element of [...wanted]) {
         for (let ancestor = element.parentElement; ancestor && root.contains(ancestor); ancestor = ancestor.parentElement) wanted.delete(ancestor);
       }
-      for (const element of mounted.keys()) if (!wanted.has(element)) detach(element);
+      if (!active) return;
+      for (const element of mounted.keys()) {
+        if (!active) return;
+        if (!wanted.has(element)) detach(element);
+      }
       for (const element of wanted) {
+        if (!active) return;
         const options = resolveJuliyaDefaults(resolveJuliyaRules(config, selector => element.matches(selector)), cssOptions(element), attributes(element));
         const key = JSON.stringify(options);
         const item = mounted.get(element);
@@ -109,7 +114,7 @@ export const mountJuliyaScope = (root: HTMLElement, initial: JuliyaConfig = {}, 
           }
           continue;
         }
-        if (!claimScoped(element, () => detach(element))) continue;
+        if (!claimScoped(element, () => detach(element, "ownership-transferred"))) continue;
         try {
           mounted.set(element, { controller: mountElement(element, { inline: true, protectInlineCode: true, ...options }), key });
           emit?.(element, { status: "mounted", options });
@@ -142,7 +147,7 @@ export const mountJuliyaScope = (root: HTMLElement, initial: JuliyaConfig = {}, 
       active = false;
       observer?.disconnect();
       view?.removeEventListener("resize", schedule);
-      for (const element of mounted.keys()) detach(element);
+      for (const element of mounted.keys()) detach(element, "destroyed");
       scopes.delete(root);
       closestScope(root.parentElement)?.refresh();
     },
