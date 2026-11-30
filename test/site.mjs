@@ -99,7 +99,7 @@ test("localized READMEs point to the matching exported documentation and editor"
 		const prefix = language ? `${language}/` : "";
 		assert.ok(source.includes(`https://oddmash.github.io/juliya/${prefix}docs/`));
 		assert.ok(source.includes(`https://oddmash.github.io/juliya/${prefix}#editor`));
-		assert.ok(source.includes("@oddmash/kowrap@0.4.0"));
+		assert.ok(!source.includes("@oddmash/kowrap"));
 		assert.ok(source.includes("@oddmash/juliya"));
 		for (const locale of ["ko", "ja", "zh"]) {
 			assert.ok(source.includes(`https://github.com/Oddmash/juliya/blob/main/docs/readme/${locale}.md`));

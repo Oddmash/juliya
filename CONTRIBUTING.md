@@ -46,9 +46,9 @@ pnpm --dir "$benchmark_dir" add --save-exact @chenglou/pretext@1.0.0
 node test/next-app/compare-wrap.mjs "$benchmark_dir/node_modules/@chenglou/pretext"
 ```
 
-랜딩의 원래 예제 3개를 화면 폭 160, 240, 320px와 글꼴·글자 크기 조합 3개에서 렌더링합니다. CSS `keep-all`, kowrap, Pretext의 실제 줄 수, 넘침, 줄 너비 편차를 기록합니다. 줄 너비 편차는 각 예제에서 가장 넓은 줄과 가장 좁은 줄의 차이를 컨테이너 폭으로 나눈 뒤 평균한 값입니다. 표시 시간은 브라우저 레이아웃과 DOM 갱신을 포함한 반복 렌더링의 중앙값이며, Pretext의 초기 준비와 글꼴 로딩을 포함하지 않습니다.
+랜딩의 원래 예제 3개를 화면 폭 160, 240, 320px와 글꼴·글자 크기 조합 3개에서 렌더링합니다. CSS `keep-all`, Juliya, Pretext의 실제 줄 수, 넘침, 줄 너비 편차를 기록합니다. 줄 너비 편차는 각 예제에서 가장 넓은 줄과 가장 좁은 줄의 차이를 컨테이너 폭으로 나눈 뒤 평균한 값입니다. 표시 시간은 브라우저 레이아웃과 DOM 갱신을 포함한 반복 렌더링의 중앙값이며, Pretext의 초기 준비와 글꼴 로딩을 포함하지 않습니다.
 
-macOS의 세 브라우저에서 각 구현은 27개 조합당 100줄을 표시했고 넘침은 없었습니다. 줄 너비 편차는 kowrap이 20.4~20.6%, CSS와 Pretext가 35.6~35.9%였습니다. 렌더링 중앙값은 CSS 0.010~0.026ms, Pretext 0.015~0.041ms, kowrap 0.036~0.085ms였습니다. 이 결과는 고정된 예제의 폭 균형을 비교하며 한국어 의미 단위의 정확도를 평가하지 않습니다.
+macOS의 세 브라우저에서 각 구현은 27개 조합당 100줄을 표시했고 넘침은 없었습니다. 줄 너비 편차는 Juliya이 20.4~20.6%, CSS와 Pretext가 35.6~35.9%였습니다. 렌더링 중앙값은 CSS 0.010~0.026ms, Pretext 0.015~0.041ms, Juliya 0.036~0.085ms였습니다. 이 결과는 측정 당시 구현과 고정된 예제의 폭 균형을 비교하며 현재 버전의 성능이나 한국어 의미 단위의 정확도를 보장하지 않습니다.
 
 ## 문서 사이트
 
@@ -60,7 +60,7 @@ pnpm --dir site install --frozen-lockfile
 pnpm --dir site dev
 ```
 
-로컬 개발 서버에서 랜딩의 실제 적용 전후 비교, 입력 변경, 강제 개행 및 문서 검색을 확인합니다. 비교는 실제 일반 p 요소와 kowrap의 WrapText를 사용하며 코드가 설정과 동기화되어야 합니다.
+로컬 개발 서버에서 랜딩의 실제 적용 전후 비교, 입력 변경, 강제 개행 및 문서 검색을 확인합니다. 비교는 실제 일반 p 요소와 JuliyaText를 사용하며 코드가 설정과 동기화되어야 합니다.
 
 카본 블랙과 중립 회색 토큰은 `site/theme/tokens.json`에 둡니다. 파란색은 포커스, 빨간색은 오류에 사용합니다. UI에서 긴 대시를 장식 문자로 사용하지 않습니다. 첫 화면은 네 언어의 예제를 자연스럽게 반복 전환하며 일시 정지 및 모션 감소 설정을 지원합니다. 화면 밖에서는 일시 정지합니다. 실제 측정된 원래 줄과 결과 줄의 위치를 사용해 이동할 텍스트를 강조합니다.
 
@@ -82,11 +82,11 @@ GitHub 저장소의 Settings > Pages > Build and deployment에서 Source를 GitH
 
 ## npm 릴리스
 
-앞으로 `@oddmash/juliya`만 발행합니다. `@oddmash/kowrap@0.4.0`은 마지막 레거시 버전입니다. 최초 Juliya 발행 및 Trusted Publisher 설정은 소유자가 검증합니다. 릴리스 워크플로는 Juliya tarball만 생성하고 검증합니다.
+`@oddmash/juliya`를 발행합니다. 릴리스 워크플로는 해당 패키지의 tarball을 생성하고 검증하며 npm Trusted Publisher로 배포합니다.
 
-최초 패키지 등록 이후에는 `package.json` 버전과 동일한 `vX.Y.Z` 태그로 GitHub Release를 발행합니다. 안정 버전 릴리스 발행 시 `Publish npm package` 워크플로가 자동 실행됩니다. main에서 수동으로 버전을 입력해 publish를 끈 상태로 검증할 수도 있습니다. 기존 npm 버전은 다시 발행하지 않으며 테스트를 통과한 tarball만 배포합니다.
+`package.json` 버전과 동일한 `vX.Y.Z` 태그로 GitHub Release를 발행합니다. 안정 버전 릴리스 발행 시 `Release` 워크플로가 자동 실행됩니다. main에서 수동으로 버전을 입력해 publish를 끈 상태로 검증할 수도 있습니다. 기존 npm 버전은 다시 발행하지 않으며 테스트를 통과한 tarball만 배포합니다.
 
-릴리스 노트는 [변경 이력](CHANGELOG.md)과 `docs/releases/vX.Y.Z.md`에 기록합니다. 최초 이력 정리는 0.2.0 변경사항을 커밋한 후 `node scripts/prepare-release-history.mjs`를 실행합니다. 기존 태그를 덮어쓰지 않으며 v0.1.1과 v0.2.0은 순차로 발행합니다.
+릴리스 노트는 [변경 이력](CHANGELOG.md)과 `docs/releases/vX.Y.Z.md`에 기록합니다. 기존 태그와 릴리스는 덮어쓰지 않습니다.
 
 npm Trusted Publisher 설정은 다음과 같습니다.
 
@@ -99,18 +99,7 @@ npm Trusted Publisher 설정은 다음과 같습니다.
 | Environment | 비워 둠 |
 | Allowed actions | npm publish 허용 |
 
-### 브랜드 및 저장소 전환
-
-GitHub 저장소명은 `Oddmash/juliya`이며 npm Trusted Publisher도 같은 이름을 사용합니다. Pages는 실제 저장소명으로 base path를 설정합니다. 이전 GitHub 저장소명은 재사용하지 않습니다. 이전 Pages URL은 자동 리디렉션을 보장하지 않습니다.
-
-최초 버전이 없다면 소유자가 npm 로그인 및 2FA로 공개 패키지를 등록하고 OIDC를 연결합니다.
-
-```bash
-npm login
-npm publish --access public
-```
-
-워크플로에는 장기 npm 토큰을 사용하지 않습니다. 라이선스 및 공개 범위를 확정한 뒤 실제 발행을 진행하세요.
+워크플로에는 장기 npm 토큰을 사용하지 않습니다. Pages는 `Oddmash/juliya` 저장소명으로 base path를 설정합니다.
 
 ## 라이선스
 
