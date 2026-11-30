@@ -335,6 +335,35 @@ try {
       return { mounted, updated, restored };
     });
     assert.deepEqual(callerStyle, { mounted: true, updated: true, restored: true });
+    const coalesced = await page.evaluate(async () => {
+      const { mountJuliyaScope } = await import("/__juliya-dist/dom/index.js");
+      const root = document.createElement("article");
+      document.body.append(root);
+      const originalQuery = root.querySelectorAll.bind(root);
+      let scans = 0;
+      root.querySelectorAll = (...args) => { scans++; return originalQuery(...args); };
+      const scope = mountJuliyaScope(root, { include: ["p"] });
+      const frames = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const before = scans;
+      await Promise.all(Array.from({ length: 12 }, () => new Promise(resolve => requestAnimationFrame(() => {
+        const paragraph = document.createElement("p");
+        paragraph.textContent = "자동으로 적용되는 한국어 문장입니다.";
+        root.append(paragraph);
+        resolve();
+      }))));
+      await frames();
+      const automaticScans = scans - before;
+      const mounted = [...originalQuery("p")].every(paragraph => paragraph.style.whiteSpace === "pre-wrap");
+      root.append(document.createElement("p"));
+      await Promise.resolve();
+      scope.destroy();
+      const destroyedAt = scans;
+      await frames();
+      const cancelled = scans === destroyedAt;
+      root.remove();
+      return { automaticScans, mounted, cancelled };
+    });
+    assert.ok(coalesced.automaticScans <= 2 && coalesced.mounted && coalesced.cancelled, JSON.stringify(coalesced));
     const authorStyle = await page.evaluate(async () => {
       const { mountKowrap } = await import("/__juliya-dist/dom/index.js");
       const stylesheet = document.createElement("style");

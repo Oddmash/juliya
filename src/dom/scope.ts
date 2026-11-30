@@ -61,6 +61,7 @@ export const mountJuliyaScope = (root: HTMLElement, initial: JuliyaConfig = {}, 
   let active = true;
   let refreshing = false;
   let pending = false;
+  let pendingFrame: number | undefined;
   let observer: MutationObserver | undefined;
   const parent = closestScope(root.parentElement);
   const view = root.ownerDocument.defaultView;
@@ -130,7 +131,14 @@ export const mountJuliyaScope = (root: HTMLElement, initial: JuliyaConfig = {}, 
   const schedule = () => {
     if (pending || !active) return;
     pending = true;
-    queueMicrotask(() => { pending = false; refresh(); });
+    const flush = () => {
+      pendingFrame = undefined;
+      pending = false;
+      refresh();
+    };
+    // Coalesce mutations from independently scheduled paragraph layouts into one scan.
+    if (view?.requestAnimationFrame && root.ownerDocument.visibilityState !== "hidden") pendingFrame = view.requestAnimationFrame(flush);
+    else queueMicrotask(flush);
   };
 
   const controller: JuliyaScopeController = {
@@ -145,6 +153,7 @@ export const mountJuliyaScope = (root: HTMLElement, initial: JuliyaConfig = {}, 
     destroy: () => {
       if (!active) return;
       active = false;
+      if (pendingFrame !== undefined) view?.cancelAnimationFrame(pendingFrame);
       observer?.disconnect();
       view?.removeEventListener("resize", schedule);
       for (const element of mounted.keys()) detach(element, "destroyed");
