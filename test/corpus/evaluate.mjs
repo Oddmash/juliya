@@ -86,6 +86,7 @@ export const evaluate = (wrap, fixture, width, measure, strategy) => {
     width,
     strategy,
     lineCount: lines.length,
+    automaticBreaks: breaks,
     restored: lines.map(line => line.text + line.breakAfter).join("") === text,
     ranges: lines.every((line, index) => (
       text.slice(line.start, line.end) === line.text && line.start === (index === 0 ? 0 : lines[index - 1].end + lines[index - 1].breakAfter.length)

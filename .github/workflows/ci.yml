@@ -72,6 +72,8 @@ jobs:
         env:
           HOME: /root
       - run: node --test test/package.mjs
+        env:
+          HOME: /root
   site-build:
     needs: scope
     if: needs.scope.outputs.site == 'true'

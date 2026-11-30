@@ -18,12 +18,12 @@ export type UseJuliyaOptions = UseKowrapOptions;
 
 export const useJuliya = ({
   text, locale: explicitLocale, strategy: explicitStrategy, breakLongWords: explicitBreakLongWords, forcedBreaks: controlledBreaks,
-  initialForcedBreaks = [], onForcedBreaksChange, style, className, tag = "span",
+  initialForcedBreaks = [], onForcedBreaksChange, style, className, tag = "span", onDiagnostic,
 }: UseJuliyaOptions) => {
   const { locale, strategy = "balanced", breakLongWords = true } = useJuliyaDefaults({ locale: explicitLocale, strategy: explicitStrategy, breakLongWords: explicitBreakLongWords });
   const [internal, setInternal] = useState({ text, breaks: initialForcedBreaks });
   const forcedBreaks = controlledBreaks ?? (internal.text === text ? internal.breaks : []);
-  const layout = useWrapLayout({ text, locale, strategy, breakLongWords, forcedBreaks, style, className, tag });
+  const layout = useWrapLayout({ text, locale, strategy, breakLongWords, forcedBreaks, style, className, tag, onDiagnostic });
   const setForcedBreaks = useCallback((breaks: readonly number[]) => {
     manualLines(text, breaks);
     if (controlledBreaks === undefined) setInternal({ text, breaks: [...breaks] });

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
+import { rewriteGuideLinks } from "../site/lib/published-guide-links.mjs";
 import { renderMarkdown } from "../site/lib/markdown.mjs";
 
 const output = new URL("../site/out/", import.meta.url);
@@ -340,4 +341,46 @@ test("explicit section IDs remain attached to their topic when headings move and
 		assert.match(react, /<h2 id="juliyatext"[^>]*><span id="기존-api에서-이전하기"[^>]*><\/span><span id="wraptext"/);
 		assert.match(react, /<h2 id="usejuliya-사용법"[^>]*><span id="usekowrap-사용법"/);
 	}
+});
+
+test("agent-readable export rewrites prose links but preserves inline and fenced examples", () => {
+  const source = [
+    "[Core](core.md#wrap)",
+    "Literal: `[Core](core.md#wrap)`",
+    "Multiple: ``[Core](core.md) `code` ``",
+    "Multi-line: `[Core](core.md)",
+    "literal`",
+    "[`Provider`](react.md#juliyaprovider)",
+    "```md",
+    "[Core](core.md)",
+    "```",
+    "~~~md",
+    "[DOM](dom.md)",
+    "~~~",
+    "",
+    "Paragraph with a lone `",
+    "",
+    "[Core](core.md)",
+    "",
+    "Another lone `",
+    "",
+    "10. Nested code",
+    "",
+    "    ```md",
+    "    [Core](core.md)",
+    "    ```",
+    "",
+    "[DOM](dom.md)",
+  ].join("\n");
+  const result = rewriteGuideLinks(source, (slug, hash) => "https://oddmash.github.io/juliya/en/docs/" + slug + "/" + hash);
+  assert.ok(result.includes("[Core](https://oddmash.github.io/juliya/en/docs/core/#wrap)"));
+  assert.ok(result.includes("Literal: `[Core](core.md#wrap)`"));
+  assert.ok(result.includes("Multiple: ``[Core](core.md) `code` ``"));
+  assert.ok(result.includes("Multi-line: `[Core](core.md)\nliteral`"));
+  assert.ok(result.includes("[`Provider`](https://oddmash.github.io/juliya/en/docs/react/#juliyaprovider)"));
+  assert.ok(result.includes("```md\n[Core](core.md)\n```"));
+  assert.ok(result.includes("~~~md\n[DOM](dom.md)\n~~~"));
+  assert.ok(result.includes("Paragraph with a lone `\n\n[Core](https://oddmash.github.io/juliya/en/docs/core/)\n\nAnother lone `"));
+  assert.ok(result.includes("    ```md\n    [Core](core.md)\n    ```"));
+  assert.ok(result.endsWith("[DOM](https://oddmash.github.io/juliya/en/docs/dom/)"));
 });

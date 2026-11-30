@@ -33,7 +33,7 @@ node test/corpus/benchmark.mjs --browser --development
 node test/corpus/benchmark.mjs --browser
 ```
 
-Build the library before running the standalone benchmark. The deterministic benchmark uses two proportional/monospace models and six widths. The optional canvas benchmark uses three CSS font stacks and five pixel widths; installed fonts and fallback differ by environment, so record the actual font environment. It measures the engine with precomputed Canvas widths, not DOM painting or reflow. Runtime values are medians of five calls and are informational only, not CI pass/fail criteria.
+Build the library before running the standalone benchmark. The deterministic benchmark uses two proportional/monospace models and six widths. The optional canvas benchmark uses three CSS font stacks and five pixel widths; installed fonts and fallback differ by environment, so record the actual font environment. The optional path-scoped Corpus Benchmark workflow runs development-split Canvas measurements in the pinned Playwright container and preserves the JSON report for seven days. Its report includes browser/platform metadata and requested font stacks, not physical fallback-face resolution. It measures the engine with precomputed Canvas widths, not DOM painting or reflow. Runtime values are medians of five calls and are informational only, not CI pass/fail criteria.
 
 The CI test covers source restoration, contiguous UTF-16 ranges and grapheme-safe boundaries, zero overflow at tested widths, and a balanced line count no greater than greedy. It also checks explicit newlines and a longer paragraph batch per language/split.
 
@@ -73,3 +73,30 @@ Add new rights-verified passages across genres and lengths with a stable source 
 ## Independent annotation packet
 
 Generate an unlabeled packet with `node test/corpus/review-packet.mjs`. It includes every internal grapheme boundary expressed as UTF-16 offsets, the exact source text, and the existing split. It intentionally omits engine predictions and previous preference annotations. Reviewers should independently label boundaries as preferred, acceptable, minor-disruption, or major-disruption and record reasons for disputed boundaries. Keep reviewer identity and review date in the returned packet; reconcile disagreements before marking a fixture gold. Do not use holdout annotations for tuning. Generating this packet does not establish human-validated gold labels.
+
+### Submit, reconcile and evaluate independent reviews
+
+Generate separate packets per language and split and share only the unlabeled packet with each reviewer:
+
+```sh
+node test/corpus/review-packet.mjs --development --locale=ko > ko-development.json
+node test/corpus/review-packet.mjs --holdout --locale=ko > ko-holdout.json
+node test/corpus/review-report.mjs --packet=review-a.json --packet=review-b.json
+```
+
+Use a stable, consented pseudonymous reviewer ID (lowercase ASCII letters/digits, underscore or hyphen) in `reviewer`, and an ISO date (`YYYY-MM-DD`) in `reviewedAt`. Leave offsets, text, fixture IDs, locale and split unchanged. Label each reviewed boundary with one of the four rubric choices and a nonblank reason. An unreviewed boundary must have both label and reason null. Reviewers may submit distinct fixture subsets, but a reviewer cannot submit a fixture twice. Keep personal details and reviewer qualifications outside the repository; the importer validates packet consistency, not a person's identity, independence or fluency.
+
+The report includes per-language counts of total, at-least-one, multiple reviewers (two or more distinct IDs), unanimous, adjudicated, unresolved and usable reviewed boundaries. Unreviewed or single-review boundaries and unresolved disagreements are excluded from linguistic scoring. Review packets and adjudications are external inputs, never generated as gold labels or committed by this workflow.
+
+A third independent adjudicator can reconcile a disputed boundary by supplying a JSON array of records containing `fixtureId`, `offset`, `label`, `adjudicator` (a distinct ID), `reviewedAt`, `reason`, and `votes` copied exactly from that boundary's report disagreement. Include the file as `--adjudications=decisions.json`. Reconciliation is rejected if the votes have changed or the original reviewers did not disagree.
+
+To score the existing deterministic or optional Canvas benchmark against imported reconciled annotations:
+
+```sh
+pnpm build
+node test/corpus/benchmark.mjs --development --packet=review-a.json --packet=review-b.json
+node test/corpus/benchmark.mjs --browser --development --packet=review-a.json --packet=review-b.json
+node test/corpus/benchmark.mjs --packet=holdout-a.json --packet=holdout-b.json --candidate=FULL_FROZEN_COMMIT_SHA
+```
+
+Development reports never emit holdout labels or disagreement records. Holdout reports require `--holdout --candidate=FULL_FROZEN_COMMIT_SHA` (the benchmark defaults to holdout when development is not selected). Replace the placeholder with the actual frozen 40-character commit SHA, rebuild at that clean revision before evaluating, and keep an independent record of the candidate. The benchmark verifies the stated SHA against the clean tracked checkout before evaluating imported holdout annotations, but cannot attest that a binary came from that revision or that the candidate was not previously tuned on holdout results. The benchmark reports unknown, preferred, acceptable, minor and major chosen automatic breaks, plus avoidable minor/major breaks under the same line-count budget. Forced source breaks are never counted as automatic linguistic decisions. Keep results separated by locale and split; these counts do not claim gold quality in the absence of human review.
