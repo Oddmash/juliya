@@ -8,7 +8,7 @@ import { Card } from "@oddmash/ui/card";
 import { Slider } from "@oddmash/ui/slider";
 import { SelectDropdown } from "@oddmash/ui/select";
 import { corpusCopy } from "../lib/corpus-copy";
-import { corpusWidths, findContrastWidth, renderedLineStarts, sameLineStarts } from "../lib/corpus-layout";
+import { contrastWidthLimit, corpusWidths, findContrastWidth, renderedLineStarts, sameLineStarts } from "../lib/corpus-layout";
 import { engineLocale, languageNames, languagePath, languages, type SiteLocale } from "../lib/locales";
 import type { CorpusFixture } from "../lib/corpus";
 import tokens from "../theme/tokens.json";
@@ -19,7 +19,8 @@ export const CorpusShowcase = ({ locale, samples }: { locale: SiteLocale; sample
 	const [language, setLanguage] = useState(locale);
 	const [width, setWidth] = useState(corpusWidths.initial as number);
 	const [layout, setLayout] = useState<{ native: number; juliya: number; equal: boolean }>();
-	const [noContrast, setNoContrast] = useState(false);
+	const [failedWidthLimit, setFailedWidthLimit] = useState<number>();
+	const noContrast = failedWidthLimit !== undefined;
 	const comparison = useRef<HTMLDivElement>(null);
 	const autoWidth = useRef(true);
 	const sample = samples.find(item => item.locale === language) ?? samples[0];
@@ -30,7 +31,7 @@ export const CorpusShowcase = ({ locale, samples }: { locale: SiteLocale; sample
 		const juliya = comparison.current?.querySelector<HTMLElement>("#corpus-juliya");
 		if (!native || !juliya) return;
 		const next = findContrastWidth(native, juliya, sample.text, lang, width);
-		setNoContrast(next === undefined);
+		setFailedWidthLimit(next === undefined ? contrastWidthLimit(native, juliya) : undefined);
 		if (next !== undefined) setWidth(next);
 	};
 
@@ -53,6 +54,8 @@ export const CorpusShowcase = ({ locale, samples }: { locale: SiteLocale; sample
 		const measure = () => {
 			frame = undefined;
 			if (!active) return;
+			const widthLimit = contrastWidthLimit(native, juliya);
+			setFailedWidthLimit(previous => previous === widthLimit ? previous : undefined);
 			const left = renderedLineStarts(native);
 			const right = renderedLineStarts(juliya);
 			if (!left.length || !right.length || Math.abs(native.getBoundingClientRect().width - juliya.getBoundingClientRect().width) > 0.5) {
@@ -68,6 +71,8 @@ export const CorpusShowcase = ({ locale, samples }: { locale: SiteLocale; sample
 		const resize = new ResizeObserver(schedule);
 		resize.observe(native);
 		resize.observe(juliya);
+		if (native.parentElement) resize.observe(native.parentElement);
+		if (juliya.parentElement) resize.observe(juliya.parentElement);
 		const mutations = new MutationObserver(schedule);
 		mutations.observe(juliya, { childList: true, subtree: true, characterData: true });
 		document.fonts.addEventListener("loadingdone", schedule);
@@ -92,11 +97,11 @@ export const CorpusShowcase = ({ locale, samples }: { locale: SiteLocale; sample
 			<div className="corpus-controls">
 				<div className="control-range">
 					<label htmlFor="corpus-language">{copy.textLanguage}</label>
-					<SelectDropdown id="corpus-language" value={language} options={languages.map(value => ({ value, label: languageNames[value] }))} onValueChange={value => { if (value !== language) { autoWidth.current = true; setNoContrast(false); setLayout(undefined); setLanguage(value as SiteLocale); } }} />
+					<SelectDropdown id="corpus-language" value={language} options={languages.map(value => ({ value, label: languageNames[value] }))} onValueChange={value => { if (value !== language) { autoWidth.current = true; setFailedWidthLimit(undefined); setLayout(undefined); setLanguage(value as SiteLocale); } }} />
 				</div>
 				<div className="control-range">
 					<div className="corpus-width-label"><label htmlFor="corpus-width">{copy.width}</label><output htmlFor="corpus-width">{width}px</output></div>
-					<Slider id="corpus-width" min={corpusWidths.min} max={corpusWidths.max} step={corpusWidths.step} value={width} onChange={event => { autoWidth.current = false; setNoContrast(false); setWidth(Number(event.target.value)); }} />
+					<Slider id="corpus-width" min={corpusWidths.min} max={corpusWidths.max} step={corpusWidths.step} value={width} onChange={event => { autoWidth.current = false; setFailedWidthLimit(undefined); setWidth(Number(event.target.value)); }} />
 				</div>
 			</div>
 			<p className="corpus-hint">{copy.widthHint}</p>
@@ -112,8 +117,8 @@ export const CorpusShowcase = ({ locale, samples }: { locale: SiteLocale; sample
 				</Card>
 			</div>
 			<div className="corpus-layout-feedback">
-				<p id="corpus-layout-status" role="status" data-layout-match={layout ? (layout.equal ? "same" : "different") : "pending"}>{layout ? (layout.equal ? (noContrast ? copy.noContrast : copy.sameLayout) : copy.differentLayout) : copy.measuring}</p>
-				{layout?.equal && !noContrast && <Button variant="secondary" size="sm" onClick={() => { autoWidth.current = false; findDifference(); }}>{copy.findDifference}</Button>}
+				<p id="corpus-layout-status" role="status" data-layout-match={layout ? (layout.equal ? "same" : "different") : "pending"} data-contrast-search={noContrast ? "unavailable" : "available"}>{layout ? (layout.equal ? copy.sameLayout : copy.differentLayout) : copy.measuring}{noContrast && <> {copy.noContrast}</>}</p>
+				<Button id="corpus-find-contrast" variant="secondary" size="sm" aria-describedby="corpus-layout-status" onClick={() => { autoWidth.current = false; findDifference(); }}>{copy.findDifference}</Button>
 			</div>
 			<p className="corpus-hint">{sample.attribution} · {sample.license} · {sample.transformation} {sample.source && <a href={sample.source}>{copy.source}</a>} {sample.license?.includes("CC BY-SA") && <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>}</p>
 			<Link className="text-link" href={languagePath(locale) + "/corpus/"}>{copy.explore}</Link>

@@ -348,6 +348,26 @@ try {
 	const defaultLines = await corpusRenderedLines();
 	assert.notDeepEqual(defaultLines[0], defaultLines[1], "the default literature example must visibly contrast line boundaries");
 	console.log(`corpus default Korean width: ${await corpus.locator('output[for="corpus-width"]').textContent()}; ${JSON.stringify(defaultLines)}`);
+	const findContrast = corpus.locator("#corpus-find-contrast");
+	await corpus.locator("#corpus-width").press("Tab");
+	assert.ok(await findContrast.evaluate(element => document.activeElement === element), "contrast search is keyboard reachable after the slider");
+	await corpus.locator("#corpus-native, #corpus-juliya").evaluateAll(nodes => nodes.forEach(element => {
+		Object.assign(element.parentElement.style, { width: "120px", boxSizing: "border-box", alignSelf: "flex-start" });
+	}));
+	await corpus.waitForFunction(() => [...document.querySelectorAll("#corpus-native, #corpus-juliya")].every(element => element.getBoundingClientRect().width < 160));
+	await findContrast.press("Enter");
+	await corpus.locator("#corpus-layout-status[data-contrast-search=unavailable]").waitFor();
+	assert.ok(await findContrast.evaluate(element => document.activeElement === element), "failed keyboard search preserves focus");
+	await corpus.locator("#corpus-native, #corpus-juliya").evaluateAll(nodes => nodes.forEach(element => {
+		for (const property of ["width", "box-sizing", "align-self"]) element.parentElement.style.removeProperty(property);
+	}));
+	await corpus.locator("#corpus-layout-status[data-contrast-search=available]").waitFor();
+	assert.ok(await findContrast.evaluate(element => document.activeElement === element), "widening invalidates failed search without disturbing focus");
+	await findContrast.press("Enter");
+	await corpus.locator("#corpus-layout-status[data-layout-match=different][data-contrast-search=available]").waitFor();
+	assert.ok(await findContrast.evaluate(element => document.activeElement === element), "successful keyboard search preserves focus");
+	const widenedLines = await corpusRenderedLines();
+	assert.notDeepEqual(widenedLines[0], widenedLines[1], "search after widening displays contrasting line boundaries");
 	const corpusSelect = corpus.locator("#corpus-language");
 	for (const [label, language] of [["日本語", "ja"], ["简体中文", "zh-Hans"], ["English", "en"]]) {
 		await corpusSelect.press("Enter");
