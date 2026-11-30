@@ -53,6 +53,16 @@ for (const name of names) {
               monitor.observe({ type, buffered: false });
               performanceObservers.push(monitor);
             }
+            let measurements = 0;
+            let resizeDeliveries = 0;
+            const observers = new Set();
+            const NativeResizeObserver = window.ResizeObserver;
+            window.ResizeObserver = class extends NativeResizeObserver {
+              constructor(callback) { super((entries, observer) => { resizeDeliveries++; callback(entries, observer); }); observers.add(this); }
+              disconnect() { observers.delete(this); super.disconnect(); }
+            };
+            const originalMeasure = CanvasRenderingContext2D.prototype.measureText;
+            CanvasRenderingContext2D.prototype.measureText = function (text) { measurements++; return originalMeasure.call(this, text); };
             const start = performance.now();
             const controllers = mode === "scope"
               ? [mountJuliyaScope(root, { include: ["p"], locale: "ko" })]
@@ -72,13 +82,16 @@ for (const name of names) {
             await frames();
             observer.disconnect();
             performanceObservers.forEach(monitor => monitor.disconnect());
-            return { mountMs, settleMs, resizeMs, disposeMs, mutations, longTasks, layoutShift, textPreserved, fits, restored: root.innerHTML === original };
+            const activeObservers = observers.size;
+            CanvasRenderingContext2D.prototype.measureText = originalMeasure;
+            window.ResizeObserver = NativeResizeObserver;
+            return { mountMs, settleMs, resizeMs, disposeMs, mutations, longTasks, layoutShift, measurements, resizeDeliveries, activeObservers, textPreserved, fits, restored: root.innerHTML === original };
           }, { count, mode });
-          assert.ok(sample.textPreserved && sample.fits && sample.restored, JSON.stringify({ count, mode, sample }));
+          assert.ok(sample.textPreserved && sample.fits && sample.restored && sample.activeObservers === 0, JSON.stringify({ count, mode, sample }));
           samples.push(sample);
         }
         const median = key => samples.map(sample => sample[key]).sort((a, b) => a - b)[1];
-        results.push({ browser: name, count, mode, ...Object.fromEntries(["mountMs", "settleMs", "resizeMs", "disposeMs", "mutations", "longTasks", "layoutShift"].map(key => [key, median(key)])) });
+        results.push({ browser: name, count, mode, ...Object.fromEntries(["mountMs", "settleMs", "resizeMs", "disposeMs", "mutations", "longTasks", "layoutShift", "measurements", "resizeDeliveries", "activeObservers"].map(key => [key, median(key)])) });
       }
     }
   } finally {

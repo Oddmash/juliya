@@ -250,3 +250,12 @@ test("translated framework scope guides include actual directive and action bind
     assert.ok(guide.includes("v-juliya-scope") && guide.includes("use:juliyaScope") && guide.includes("parseConfig"));
   }
 });
+
+test("agent-readable index points to exported public localized guides", () => {
+  const index = read("llms.txt");
+  assert.match(index, /^# Juliya/);
+  const links = [...index.matchAll(/\]\(https:\/\/oddmash\.github\.io\/juliya\/([^)]*)\)/g)].map(match => match[1]);
+  assert.ok(links.includes("docs/configuration/"));
+  for (const prefix of ["en/", "ja/", "zh/"]) assert.ok(links.includes(prefix + "docs/scope/"));
+  for (const link of links) assert.ok(existsSync(new URL(link + "index.html", output)), link);
+});

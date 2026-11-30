@@ -283,6 +283,40 @@ try {
     });
     assert.ok(scoped.narrow > 0 && scoped.wide < scoped.narrow, JSON.stringify(scoped));
     assert.ok(scoped.preserved && scoped.clicks === 1 && scoped.added && scoped.ignored && scoped.restored, JSON.stringify(scoped));
+    await page.setViewportSize({ width: 1000, height: 800 });
+    await page.evaluate(async () => {
+      const { mountJuliyaScope } = await import("/__juliya-dist/dom/index.js");
+      const style = document.createElement("style");
+      style.textContent = "#css-scope { --juliya-break-long-words: false; --juliya-locale: en; } @media (max-width: 600px) { #css-scope { --juliya-break-long-words: true; --juliya-locale: ko; } }";
+      document.head.append(style);
+      const root = document.createElement("article");
+      root.id = "css-scope";
+      root.innerHTML = '<p style="width: 140px">A long Korean 한국어 example with <a href="#docs">a link</a>.</p>';
+      document.body.append(root);
+      const paragraph = root.querySelector("p");
+      const original = root.innerHTML;
+      const events = [];
+      const controller = mountJuliyaScope(root, { include: ["p"], locale: "ja", rules: [{ selector: "p", locale: "zh" }] }, { onDecision: (_, event) => events.push(event) });
+      window.scopeCssFixture = { root, paragraph, original, controller, style, events };
+    });
+    await page.waitForFunction(() => window.scopeCssFixture.paragraph.style.overflowWrap === "normal");
+    assert.equal(await page.evaluate(() => window.scopeCssFixture.events.find(event => event.status === "mounted").options.locale), "en");
+    await page.setViewportSize({ width: 480, height: 800 });
+    await page.waitForFunction(() => window.scopeCssFixture.paragraph.style.overflowWrap === "anywhere");
+    assert.equal(await page.evaluate(() => window.scopeCssFixture.events.filter(event => event.status === "updated").at(-1).options.locale), "ko");
+    await page.evaluate(() => window.scopeCssFixture.paragraph.setAttribute("data-juliya-break-long-words", "false"));
+    await page.waitForFunction(() => window.scopeCssFixture.paragraph.style.overflowWrap === "normal");
+    const cssScopeRestored = await page.evaluate(() => {
+      const { root, paragraph, original, controller, style } = window.scopeCssFixture;
+      paragraph.removeAttribute("data-juliya-break-long-words");
+      controller.destroy();
+      const restored = root.innerHTML === original;
+      root.remove();
+      style.remove();
+      delete window.scopeCssFixture;
+      return restored;
+    });
+    assert.ok(cssScopeRestored);
     const authorStyle = await page.evaluate(async () => {
       const { mountKowrap } = await import("/__juliya-dist/dom/index.js");
       const stylesheet = document.createElement("style");

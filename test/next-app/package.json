@@ -6,7 +6,8 @@
   "scripts": {
     "build": "next build --webpack",
     "test:hydration": "node --test hydration.test.mjs adapters.test.mjs",
-    "test:browser": "node browser.mjs"
+    "test:browser": "node browser.mjs",
+    "test:scope-benchmark": "node scope-benchmark.mjs"
   },
   "dependencies": {
     "@oddmash/juliya": "file:../..",
