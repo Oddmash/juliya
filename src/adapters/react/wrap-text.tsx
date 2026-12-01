@@ -24,7 +24,7 @@ const PlainText = ({ children, as: Tag = "span", locale, strategy = "balanced", 
   const { ref, lines } = useWrapLayout({ text: children, locale, strategy, breakLongWords, forcedBreaks, style, className, tag: Tag, onDiagnostic });
   return <Tag {...props} lang={props.lang ?? locale} className={className} style={style} data-juliya-managed="" data-juliya-fallback={fallbackValue("react", breakLongWords)} ref={ref}>
     {lines.length > 1 ? lines.map((line, index) => <Fragment key={line.start}>
-      {line.text}{line.breakAfter ? <span {...{ [hardBreakAttribute]: "" }}>{line.breakAfter}</span> : index < lines.length - 1 ? <br /> : null}
+      {line.text}{line.breakAfter ? <span {...{ [hardBreakAttribute]: "" }} style={{ whiteSpace: "pre" }}>{line.breakAfter}</span> : index < lines.length - 1 ? <br /> : null}
     </Fragment>) : children}
   </Tag>;
 };
