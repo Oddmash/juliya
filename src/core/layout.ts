@@ -79,4 +79,3 @@ export const planParagraph = (text: string, options: ParagraphOptions, trace?: (
   const points = boundariesOf(text, options);
   return options.strategy === "greedy" ? greedyPlan(text, points, options, trace) : balancedPlan(text, points, options, trace);
 };
-

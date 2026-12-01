@@ -87,4 +87,3 @@ export const candidatesFrom = function* (text: string, points: Boundary[], start
     if (measured > width) break;
   }
 };
-

@@ -76,4 +76,3 @@ export const isKoreanAuxiliaryBoundary = (left: string, right: string) =>
   (/^(?:[가-힣]+)(?:아|어|여|해|고|지)$/u.test(left) &&
   isPredicate(left) &&
   /^(?:보|주|버리|놓|두|있|않|싶|말)(?:다|고|는|았다|었다|아요|어요|세요|습니다|니다|을|지|려|며|면|겠다|았|었|아|어|인)?[.!?。！？…,;:]?$/u.test(right));
-

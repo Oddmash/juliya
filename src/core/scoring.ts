@@ -53,4 +53,3 @@ export const lineCost = (candidate: LineCandidate, availableWidth: number, isLas
   const overflow = Math.max(0, candidate.width - availableWidth) / availableWidth;
   return slack ** 2 + overflow ** 2 * 4 + (isLast ? 0 : (preparedCost ?? boundaryCost(candidate, nextWord, locale, following)));
 };
-

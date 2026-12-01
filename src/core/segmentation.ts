@@ -69,4 +69,3 @@ export const segmentSentences = (text: string, locale = "ko"): TextSegment[] => 
   const sentences = segmenterFor(locale, "sentence");
   return Array.from(sentences.segment(text), ({ segment, index }) => ({ text: segment, start: index, end: index + segment.length }));
 };
-
