@@ -7,6 +7,60 @@ import { JSDOM } from "jsdom";
 import { wrap } from "@oddmash/juliya";
 import { JuliyaProvider, JuliyaText, JuliyaScope, useJuliya, WrapText, useKowrap } from "@oddmash/juliya/react";
 
+test("consumer styles control JuliyaText before and after hydration", async () => {
+  const text = "Start with your team today";
+  const view = createElement(Fragment, null,
+    createElement(JuliyaText, { as: "h2", className: "consumer", id: "plain", locale: "en", style: { color: "red" } }, text),
+    createElement(JuliyaText, { as: "p", className: "consumer", id: "rich", locale: "en" }, "Start with ", createElement("strong", null, "your team"), " today"),
+    createElement(JuliyaText, { id: "default", breakLongWords: false }, "A\nB"));
+  const dom = new JSDOM('<style>.consumer { display:inline-block; word-break:normal; text-wrap:balance; white-space:normal; overflow-wrap:normal }</style><div id="root">' + renderToString(view) + '</div>');
+  const { window } = dom;
+  const previous = { window: globalThis.window, document: globalThis.document, environment: globalThis.IS_REACT_ACT_ENVIRONMENT };
+  globalThis.window = window;
+  globalThis.document = window.document;
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  Object.defineProperty(window.HTMLElement.prototype, "clientWidth", { get: () => 170 });
+  window.HTMLCanvasElement.prototype.getContext = () => ({ font: "", measureText: value => ({ width: value.length * 10 }) });
+  const verify = () => {
+    for (const id of ["plain", "rich"]) {
+      const node = window.document.getElementById(id);
+      const computed = window.getComputedStyle(node);
+      assert.equal(node.style.display, "");
+      assert.equal(node.style.wordBreak, "");
+      assert.equal(computed.display, "inline-block");
+      assert.equal(computed.wordBreak, "normal");
+      assert.equal(computed.textWrap, "balance");
+      assert.equal(computed.whiteSpace, "normal");
+      assert.equal(computed.overflowWrap, "normal");
+      assert.equal(node.textContent, text);
+    }
+    assert.equal(window.document.getElementById("plain").style.color, "red");
+  };
+  let root;
+  const errors = [];
+  try {
+    verify();
+    assert.equal(window.document.getElementById("default").textContent, "A\nB");
+    assert.equal(window.document.querySelector("[data-juliya-fallback-styles]"), null);
+    await act(async () => { root = hydrateRoot(window.document.getElementById("root"), view, { onRecoverableError: error => errors.push(error.message) }); });
+    verify();
+    assert.equal(window.document.querySelectorAll("[data-juliya-fallback-styles]").length, 1);
+    const fallback = window.getComputedStyle(window.document.getElementById("default"));
+    assert.equal(fallback.display, "block");
+    assert.equal(fallback.whiteSpace, "pre-wrap");
+    assert.equal(fallback.overflowWrap, "normal");
+    assert.equal(window.document.getElementById("default").textContent, "A\nB");
+    assert.deepEqual(errors, []);
+  } finally {
+    if (root) await act(async () => root.unmount());
+    assert.equal(window.document.querySelector("[data-juliya-fallback-styles]"), null);
+    globalThis.window = previous.window;
+    globalThis.document = previous.document;
+    globalThis.IS_REACT_ACT_ENVIRONMENT = previous.environment;
+    window.close();
+  }
+});
+
 test("hydrates original SSR text and recalculates on a resize", async () => {
   const text = "오늘은 모든 사람이 함께 자연스러운 한국어 줄바꿈을 경험합니다.";
   const element = createElement(WrapText, { as: "h1", id: "title" }, text);

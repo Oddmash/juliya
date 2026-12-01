@@ -26,6 +26,10 @@ src/
     segmentation.ts
     boundaries.ts
     scoring.ts
+    korean-boundaries.ts
+    english-boundaries.ts
+    japanese-boundaries.ts
+    chinese-boundaries.ts
     layout.ts
     wrap.ts
   dom/
@@ -79,7 +83,7 @@ flowchart TD
 2. `segmentation.ts`가 Unicode grapheme과 공백, 문장 분리를 처리한다.
 3. `boundaries.ts`가 가능한 어절 경계를 생성한다. 긴 어절만 비상 grapheme 경계를 추가한다.
 4. `layout.ts`가 레이아웃 전략을 선택한다. `greedy`는 현재 줄에서 가장 긴 후보를 고르며 앞으로 진행하고, `balanced`는 동적 계획법으로 줄 수를 최소화한 뒤 비용을 비교한다.
-5. `scoring.ts`는 줄 여백, 넘침, 문장부호와 한국어 수식 관계에 대한 비용만 담당한다.
+5. `scoring.ts`는 공통 줄 여백, 넘침, 문장부호 비용과 언어별 점수의 연결을 담당한다. 언어별 모듈은 인접 단어의 결합 선호를 판단한다. Balanced 전략은 문단의 경계별 비용을 한 번 계산해 재사용하며, Greedy 전략은 기존 후보 선택 방식을 유지한다.
 6. `wrap.ts`가 내부 범위를 원문의 UTF-16 범위로 복원한다. `text + breakAfter`를 이어 붙이면 원문과 같아야 한다.
 
 ## React 및 SSR 경계
@@ -97,6 +101,6 @@ HTML, Vue, Svelte는 공통 브라우저 컨트롤러를 사용한다. `observeJ
 ## 변경 기준
 
 - 공개 경로 및 기존 타입은 호환성을 유지한다.
-- 한국어 휴리스틱 수정은 `scoring.ts`, 분리 규칙 수정은 `segmentation.ts`와 `boundaries.ts`에서 진행한다.
+- 언어별 휴리스틱은 각 `*-boundaries.ts` 모듈에 두고, 공통 비용은 `scoring.ts`, 분리 규칙은 `segmentation.ts`와 `boundaries.ts`에서 관리한다. 규칙은 완전한 형태소 분석을 대체하지 않는다.
 - 엔진 개선 시 브라우저나 React 의존성을 추가하지 않는다.
 - 패키지 빌드 전 이전 생성물만 제거하며, 배포 파일에 미사용 모듈이나 테스트를 남기지 않는다.

@@ -44,7 +44,7 @@ const lines = wrap('把团队的文档集中在一处，随时找到所需内容
 <title>Juliya 示例</title>
 <p id="title" style="max-width: 220px; font-size: 24px">把团队的文档集中在一处，随时找到所需内容。</p>
 <script type="module">
-  import { mountJuliya } from 'https://cdn.jsdelivr.net/npm/@oddmash/juliya@0.6.0/dist/dom/index.js/+esm';
+  import { mountJuliya } from 'https://cdn.jsdelivr.net/npm/@oddmash/juliya@0.6.1/dist/dom/index.js/+esm';
 
   const title = document.getElementById('title');
   mountJuliya(title, { text: title.textContent, locale: 'zh-Hans' });
@@ -68,6 +68,8 @@ const lines = wrap('把团队的文档集中在一处，随时找到所需内容
 - 原始文本、显式换行、嵌套链接和强调标记。
 - 容器宽度或字体变化时自动重新计算。
 - 在支持的内联和范围模式中保留现有标记，保护代码并排除交互控件。
+
+Balanced 策略在不增加行数的前提下，优先考虑韩语副词与谓语、英语助动词与动词、日语词语与助词、中文数词与量词等常见搭配。
 
 语言规则基于启发式方法，并非完整的语义分析。请用实际内容验证；某些宽度下可能与 CSS 的结果相同。
 

@@ -37,6 +37,8 @@ export interface ParagraphOptions {
 export interface Boundary {
   offset: number;
   emergency: boolean;
+  leftWord?: string;
+  rightWord?: string;
 }
 
 export interface LineCandidate {

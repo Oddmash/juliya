@@ -1,7 +1,7 @@
 {
   "name": "@oddmash/juliya",
   "license": "MIT",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "description": "Locale-aware text wrapping for Korean, English, Japanese and Simplified Chinese",
   "homepage": "https://oddmash.github.io/juliya/",
   "keywords": ["text-wrapping", "line-breaking", "typography", "internationalization", "korean", "japanese", "chinese", "react", "vue", "svelte"],
@@ -18,7 +18,8 @@
     "./react": { "types": "./dist/adapters/react/index.d.ts", "import": "./dist/adapters/react/index.js" },
     "./react/server": { "types": "./dist/adapters/react/server.d.ts", "import": "./dist/adapters/react/server.js" },
     "./vue": { "types": "./dist/adapters/vue/index.d.ts", "import": "./dist/adapters/vue/index.js" },
-    "./svelte": { "types": "./dist/adapters/svelte/index.d.ts", "import": "./dist/adapters/svelte/index.js" }
+    "./svelte": { "types": "./dist/adapters/svelte/index.d.ts", "import": "./dist/adapters/svelte/index.js" },
+    "./fallback.css": "./dist/fallback.css"
   },
   "files": ["dist", "README.md", "NOTICE.md"],
   "publishConfig": {
@@ -29,7 +30,7 @@
   "scripts": {
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix --max-warnings 0",
-    "build": "node scripts/clean-dist.mjs && tsc -p tsconfig.json && node scripts/copy-config-schema.mjs",
+    "build": "node scripts/clean-dist.mjs && tsc -p tsconfig.json && node scripts/copy-config-schema.mjs && node scripts/build-fallback-css.mjs",
     "test": "pnpm run build && node --test test/*.test.mjs",
     "test:next": "pnpm run build && pnpm --dir test/next-app run build",
     "test:hydration": "pnpm run build && pnpm --dir test/next-app run test:hydration",

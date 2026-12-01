@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.7.0](docs/releases/v0.7.0.md)
+
+- Extend balanced wrapping with contextual Korean predicate and auxiliary preferences, English grammatical and unit preferences, Japanese particle and auxiliary preferences, and Simplified Chinese modifier and classifier preferences.
+- Reuse bounded Intl.Segmenter caches and precompute boundary scores while maintaining source integrity, line counts, width limits and the existing greedy strategy.
+- Add deterministic baseline and real Chromium comparisons, mixed-script regressions, and synchronized multilingual documentation.
+
+- Avoid feasible single-word English heading edges, including standalone symbols; preserve longer prose phrase scoring.
+- Recognize common Korean imperative and propositive endings, conservative homographs and ㄹ-deletion contractions.
+- Respect consumer CSS across React, DOM, Vue and Svelte, preserving explicit source breaks and providing scoped Shadow DOM and external CSP-compatible fallback styles.
+
 ## [0.6.1](docs/releases/v0.6.1.md)
 
 - Recognize common Korean lexical and derived adverbs and conservative predicate inflections in balanced wrapping.

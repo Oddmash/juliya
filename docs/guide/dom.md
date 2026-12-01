@@ -13,7 +13,7 @@ HTML 요소의 줄바꿈을 화면에 적용할 때는 `mountJuliya`를 사용�
 <title>Juliya 예제</title>
 <p id="title" style="max-width: 220px; font-size: 24px">팀의 모든 문서를 한곳에서 관리하세요</p>
 <script type="module">
-  import { mountJuliya } from 'https://cdn.jsdelivr.net/npm/@oddmash/juliya@0.6.0/dist/dom/index.js/+esm';
+  import { mountJuliya } from 'https://cdn.jsdelivr.net/npm/@oddmash/juliya@0.6.1/dist/dom/index.js/+esm';
 
   const title = document.getElementById('title');
   mountJuliya(title, { text: title.textContent, locale: 'ko' });
@@ -40,6 +40,14 @@ if (!element) throw new Error('Title not found');
 const controller = mountJuliya(element, {
   text: element.textContent ?? '',
 });
+```
+
+DOM, Vue, Svelte 어댑터의 기본 줄바꿈 CSS는 낮은 우선순위로 마운트 시 적용되며 작성한 클래스와 인라인 스타일을 덮어쓰지 않습니다.
+
+인라인 스타일시트를 금지하는 CSP 환경에서는 패키지의 `@oddmash/juliya/fallback.css` 파일을 허용된 정적 경로로 제공하고, 마운트 전에 아래 링크를 문서 또는 Shadow Root에 추가하세요. 기본 스타일 레이어를 먼저 로드하면 사용자 CSS가 우선 적용됩니다.
+
+```html
+<link rel="stylesheet" data-juliya-fallback-styles href="/assets/juliya-fallback.css">
 ```
 
 문자열 모드는 요소의 자식 DOM을 관리합니다. 기존 인라인 요소를 유지하려면 `inline: true`를 사용합니다. 요소에는 측정 가능한 블록 폭이 있어야 합니다.
@@ -98,7 +106,7 @@ controller.destroy();
 | --- | --- |
 | `update(options)` | 새 텍스트와 전략, 강제 경계 적용 |
 | `refresh()` | 현재 요소 크기와 글꼴 다시 측정 |
-| `destroy()` | 관찰자 해제, 원문 텍스트와 초기 인라인 스타일 복원 |
+| `destroy()` | 관찰자 해제, 원문 텍스트 복원 및 기본 스타일 해제 |
 
 인라인 모드에서는 창 크기가 바뀌면 컨테이너 너비가 그대로여도 작성한 마크업의 스타일을 다시 확인합니다. 창 크기나 관찰 중인 요소에 변화 없이 외부 스타일시트만 바뀔 때 즉시 갱신하려면 `controller.refresh()`를 호출하세요.
 

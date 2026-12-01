@@ -44,8 +44,9 @@ test("provider defaults are isolated and explicit options override nested defaul
   const render = (locale) => renderToStaticMarkup(h(JuliyaProvider, { config: parseConfig({ locale, breakLongWords: false }) }, h(JuliyaProvider, { strategy: "greedy" }, h(JuliyaText, null, "Text"), h(JuliyaText, { locale: "ja", breakLongWords: true }, "Text"))));
   const first = render("en");
   assert.match(first, /lang="en"/);
-  assert.match(first, /overflow-wrap:normal/);
+  assert.match(first, /lang="en"[^>]*data-juliya-fallback="react-no-break"/);
   assert.match(first, /lang="ja"/);
-  assert.match(first, /overflow-wrap:anywhere/);
+  assert.match(first, /lang="ja"[^>]*data-juliya-fallback="react"/);
+  assert.doesNotMatch(first, /style=/);
   assert.doesNotMatch(render("zh"), /lang="en"/);
 });

@@ -42,6 +42,22 @@ const isConjugatedStem = (stem: string) => {
   return candidates.some(candidate => isKnownStem(prefix + String.fromCharCode(0xac00 + open + (candidate - vowel) * 28)));
 };
 
+const imperativeEnding = /^([가-힣]+?)(?:으?세요|으?십시오|셔요|읍시다|자)$/u;
+const nominalPropositiveHomographs = new Set(["하자", "피자", "주자", "서자"]);
+const isImperativeOrPropositive = (head: string) => {
+  if (nominalPropositiveHomographs.has(head)) return false;
+  const explicit = imperativeEnding.exec(head);
+  if (explicit && isConjugatedStem(explicit[1]!)) return true;
+  if (!head.endsWith("시다")) return false;
+  const stem = head.slice(0, -2);
+  if (!stem) return false;
+  const last = stem.charCodeAt(stem.length - 1) - 0xac00;
+  if (last % 28 !== 17) return false;
+  const prefix = stem.slice(0, -1);
+  const open = 0xac00 + last - 17;
+  return isKnownStem(prefix + String.fromCharCode(open)) || isKnownStem(prefix + String.fromCharCode(open + 8));
+};
+
 const nominalAttributiveHomographs = new Set(["간", "본", "볼", "줄", "잔", "선", "핀", "온"]);
 
 const isInflectedPredicate = (head: string) => {
@@ -53,14 +69,26 @@ const isInflectedPredicate = (head: string) => {
   return vowelPredicateStems.has(stem) || productiveStem.test(stem);
 };
 
-const isPredicate = (word: string) => {
+const isPredicate = (word: string, following = "") => {
   const match = /^([가-힣]+)[.!?。！？…,;:]?$/u.exec(word);
   if (!match) return false;
   const head = match[1]!;
-  if (explicitPredicateEnding.test(head) || isInflectedPredicate(head)) return true;
+  // A following dependent noun is stronger evidence than the spelling alone.
+  if (nominalAttributiveHomographs.has(head)) {
+    const final = (head.charCodeAt(head.length - 1) - 0xac00) % 28;
+    return (final === 8 && /^수(?:도|는|가|만)? (?:있|없)/u.test(following)) ||
+      /^(?:것|듯)(?:[은는이가을를도만에]|\s|$)/u.test(following);
+  }
+  if (explicitPredicateEnding.test(head) || isInflectedPredicate(head) || isImperativeOrPropositive(head)) return true;
   const ambiguous = ambiguousEnding.exec(head);
   return ambiguous !== null && isConjugatedStem(ambiguous[1]!);
 };
 
-export const isKoreanAdverbPredicateBoundary = (left: string, right: string) =>
-  isAdverbial(left.replace(/^[([{「『“‘]+/u, "")) && isPredicate(right);
+export const isKoreanAdverbPredicateBoundary = (left: string, right: string, following = "") =>
+  isAdverbial(left.replace(/^[([{「『“‘]+/u, "")) && isPredicate(right, following);
+
+export const isKoreanAuxiliaryBoundary = (left: string, right: string) =>
+  (/^수(?:도|는|가|만)?$/u.test(left) && /^(?:있|없)/u.test(right)) ||
+  (/^(?:[가-힣]+)(?:아|어|여|해|고|지)$/u.test(left) &&
+  isPredicate(left) &&
+  /^(?:보|주|버리|놓|두|있|않|싶|말)(?:다|고|는|았다|었다|아요|어요|세요|습니다|니다|을|지|려|며|면|겠다|았|었|아|어|인)?[.!?。！？…,;:]?$/u.test(right));

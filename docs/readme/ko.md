@@ -44,7 +44,7 @@ const lines = wrap('팀의 모든 문서를 한곳에서 관리하세요', {
 <title>Juliya 예제</title>
 <p id="title" style="max-width: 220px; font-size: 24px">팀의 모든 문서를 한곳에서 관리하세요</p>
 <script type="module">
-  import { mountJuliya } from 'https://cdn.jsdelivr.net/npm/@oddmash/juliya@0.6.0/dist/dom/index.js/+esm';
+  import { mountJuliya } from 'https://cdn.jsdelivr.net/npm/@oddmash/juliya@0.6.1/dist/dom/index.js/+esm';
 
   const title = document.getElementById('title');
   mountJuliya(title, { text: title.textContent, locale: 'ko' });
@@ -68,6 +68,8 @@ const lines = wrap('팀의 모든 문서를 한곳에서 관리하세요', {
 - 원본 문자열, 명시적인 개행, 중첩된 링크와 강조.
 - 컨테이너 너비나 글꼴이 바뀔 때 자동 재계산.
 - 지원되는 인라인 및 범위 모드에서 기존 마크업을 유지하고 코드를 보호하며 조작 요소를 제외합니다.
+
+Balanced 전략은 줄 수를 늘리지 않는 범위에서 한국어 부사어와 용언, 영어 조동사와 동사, 일본어 조사와 앞말, 중국어 수사와 양사처럼 자주 결합하는 표현을 함께 배치하도록 고려합니다.
 
 언어 규칙은 휴리스틱이며 완전한 의미 분석이 아닙니다. 실제 콘텐츠로 확인하세요. 일부 너비에서는 기본 CSS와 결과가 같을 수 있습니다.
 

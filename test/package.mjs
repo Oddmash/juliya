@@ -15,6 +15,7 @@ test("published entrypoints exist and the tarball excludes development files", (
   assert.equal(pack.name, manifest.name);
   assert.equal(pack.version, manifest.version);
   for (const entry of Object.values(manifest.exports)) {
+    if (typeof entry === "string") { assert.ok(files.has(entry.slice(2))); continue; }
     assert.ok(files.has(entry.types.slice(2)));
     assert.ok(files.has(entry.import.slice(2)));
   }
@@ -52,6 +53,7 @@ test("the installed npm tarball runs the consumer matrix in an isolated director
     assert.deepEqual(consumerManifest.exports, manifest.exports);
     const schema = JSON.parse(readFileSync(join(installed, "dist", "juliya.schema.json"), "utf8"));
     assert.ok(schema.properties.locale && schema.properties.include);
+    assert.match(readFileSync(join(installed, "dist", "fallback.css"), "utf8"), /data-juliya-hard-break/);
     for (const [fixture, dependencies] of [
       ["next-app", ["next", "react", "react-dom", "jsdom", "playwright"]],
       ["framework-app", ["vue", "svelte"]],
@@ -60,7 +62,7 @@ test("the installed npm tarball runs the consumer matrix in an isolated director
         symlinkSync(realpathSync(fileURLToPath(new URL(`test/${fixture}/node_modules/${dependency}`, root))), join(modules, dependency), "junction");
       }
     }
-    writeFileSync(join(directory, "entrypoints.mjs"), `import assert from "node:assert/strict";\nconst entries = ${JSON.stringify(Object.keys(manifest.exports))};\nconst imported = new Map(await Promise.all(entries.map(async entry => [entry, await import(${JSON.stringify(manifest.name)} + entry.slice(1))])));\nfor (const locale of ["ko", "en", "ja", "zh"]) assert.equal(typeof imported.get("./" + locale).wrap, "function");\nassert.equal(imported.get("./browser").mountJuliya, imported.get("./dom").mountJuliya);\nassert.equal(imported.get("./react").WrapText, imported.get("./react").JuliyaText);\nassert.equal(imported.get("./react").useKowrap, imported.get("./react").useJuliya);\nassert.equal(imported.get("./react/server").SentenceText, imported.get("./react/server").JuliyaSentenceText);\n`);
+    writeFileSync(join(directory, "entrypoints.mjs"), `import assert from "node:assert/strict";\nconst entries = ${JSON.stringify(Object.keys(manifest.exports).filter(entry => entry !== "./fallback.css"))};\nconst imported = new Map(await Promise.all(entries.map(async entry => [entry, await import(${JSON.stringify(manifest.name)} + entry.slice(1))])));\nfor (const locale of ["ko", "en", "ja", "zh"]) assert.equal(typeof imported.get("./" + locale).wrap, "function");\nassert.equal(imported.get("./browser").mountJuliya, imported.get("./dom").mountJuliya);\nassert.equal(imported.get("./react").WrapText, imported.get("./react").JuliyaText);\nassert.equal(imported.get("./react").useKowrap, imported.get("./react").useJuliya);\nassert.equal(imported.get("./react/server").SentenceText, imported.get("./react/server").JuliyaSentenceText);\n`);
     run(process.execPath, ["entrypoints.mjs"]);
     for (const path of [
       "test/next-app/hydration.test.mjs", "test/next-app/adapters.test.mjs", "test/next-app/browser.mjs",
