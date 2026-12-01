@@ -4,7 +4,17 @@
 	align-items: end;
 	gap: var(--om-semantic-space-lg);
 }
-.corpus-controls > * { flex: 1 1 200px; min-width: 0; }
+.corpus-controls > .control-range {
+	flex: 1 1 200px;
+	min-width: 0;
+	max-width: none;
+	flex-direction: column;
+	align-items: stretch;
+}
+.corpus-controls .om-select-dropdown { min-inline-size: 0; }
+.corpus-controls .om-select-dropdown-trigger { inline-size: 100%; white-space: nowrap; }
+.corpus-controls [role="option"] { white-space: nowrap; overflow-wrap: normal; word-break: normal; }
+.corpus-width-label { display: flex; justify-content: space-between; gap: var(--om-semantic-space-sm); }
 .corpus-controls input { width: 100%; }
 .corpus-hint, .corpus-credit { color: var(--muted); overflow-wrap: anywhere; }
 .corpus-hint a, .corpus-provenance a, .corpus-index a { text-decoration: underline; }
