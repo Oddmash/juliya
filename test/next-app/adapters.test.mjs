@@ -5,6 +5,37 @@ import { mountKowrap, observeKowrap, mountJuliyaScope } from "@oddmash/juliya/br
 import { kowrapDirective } from "@oddmash/juliya/vue";
 import { kowrap } from "@oddmash/juliya/svelte";
 
+test("DOM, Vue and Svelte share cascade-safe defaults and restore authored styles", () => {
+  const dom = new JSDOM('<style>.consumer {display:inline-block;word-break:normal;text-wrap:balance;white-space:normal;overflow-wrap:normal}</style><p id="dom" class="consumer" style="color:red">Text</p><p id="vue" class="consumer">Text</p><p id="svelte" class="consumer">Text</p>');
+  const { window } = dom;
+  const nodes = ["dom", "vue", "svelte"].map(id => window.document.getElementById(id));
+  const original = nodes.map(node => node.getAttribute("style"));
+  const options = { text: "Start with your team today", locale: "en" };
+  const controller = mountKowrap(nodes[0], options);
+  kowrapDirective.mounted(nodes[1], { value: options });
+  const action = kowrap(nodes[2], options);
+  try {
+    assert.equal(window.document.querySelectorAll("[data-juliya-fallback-styles]").length, 1);
+    for (const [index, node] of nodes.entries()) {
+      const computed = window.getComputedStyle(node);
+      assert.equal(node.getAttribute("style"), original[index]);
+      assert.equal(computed.display, "inline-block");
+      assert.equal(computed.wordBreak, "normal");
+      assert.equal(computed.textWrap, "balance");
+      assert.equal(computed.whiteSpace, "normal");
+      assert.equal(computed.overflowWrap, "normal");
+    }
+  } finally {
+    controller.destroy();
+    kowrapDirective.beforeUnmount(nodes[1]);
+    action.destroy();
+    assert.ok(nodes.every(node => !node.hasAttribute("data-juliya-fallback")));
+    assert.deepEqual(nodes.map(node => node.getAttribute("style")), original);
+    assert.equal(window.document.querySelector("[data-juliya-fallback-styles]"), null);
+    window.close();
+  }
+});
+
 const fixture = () => {
   const dom = new JSDOM('<p id="text" style="white-space:normal;padding:10px">원문</p>');
   const element = dom.window.document.getElementById("text");
@@ -154,10 +185,10 @@ test("scope mounts existing prose, excludes controls, and restores author markup
     dynamic.textContent = "추가 텍스트입니다";
     root.append(dynamic);
     await new Promise(resolve => setTimeout(resolve, 0));
-    assert.equal(dynamic.style.whiteSpace, "pre-wrap");
+    assert.equal(dom.window.getComputedStyle(dynamic).whiteSpace, "pre-wrap");
     dynamic.setAttribute("data-juliya-ignore", "");
     await new Promise(resolve => setTimeout(resolve, 0));
-    assert.equal(dynamic.style.whiteSpace, "");
+    assert.equal(dynamic.hasAttribute("data-juliya-fallback"), false);
     assert.throws(() => scope.update({ include: ["["] }), /Invalid Juliya selector/);
   } finally {
     scope.destroy();
@@ -201,14 +232,14 @@ test("scope ownership excludes ancestors of nested scopes and explicit overlappi
   const outer = mountJuliyaScope(root, { include: ["p"] });
   const inner = mountJuliyaScope(span, { include: ["span"] });
   try {
-    assert.equal(paragraph.style.whiteSpace, "");
-    assert.equal(span.style.whiteSpace, "pre-wrap");
+    assert.equal(paragraph.hasAttribute("data-juliya-fallback"), false);
+    assert.equal(dom.window.getComputedStyle(span).whiteSpace, "pre-wrap");
     const explicit = mountKowrap(section, { inline: true });
     try {
       outer.refresh();
       inner.refresh();
-      assert.equal(span.style.whiteSpace, "");
-      assert.equal(paragraph.style.whiteSpace, "");
+      assert.equal(span.hasAttribute("data-juliya-fallback"), false);
+      assert.equal(paragraph.hasAttribute("data-juliya-fallback"), false);
     } finally { explicit.destroy(); }
   } finally { inner.destroy(); outer.destroy(); dom.window.close(); }
 });
@@ -225,9 +256,9 @@ test("moved nested scope returns ownership to its current parent", async () => {
   try {
     b.append(child);
     await new Promise(resolve => setTimeout(resolve, 0));
-    assert.equal(paragraph.style.whiteSpace, "");
+    assert.equal(paragraph.hasAttribute("data-juliya-fallback"), false);
     inner.destroy();
-    assert.equal(paragraph.style.whiteSpace, "pre-wrap");
+    assert.equal(dom.window.getComputedStyle(paragraph).whiteSpace, "pre-wrap");
   } finally { inner.destroy(); first.destroy(); second.destroy(); dom.window.close(); }
 });
 
@@ -236,7 +267,11 @@ test("scope teardown restores authored inline style priorities", () => {
   const root = dom.window.document.querySelector("main");
   const paragraph = root.querySelector("p");
   const scope = mountJuliyaScope(root, { include: ["p"] });
-  try { assert.equal(paragraph.style.whiteSpace, "pre-wrap"); }
+  try {
+    assert.equal(paragraph.style.whiteSpace, "nowrap");
+    assert.equal(paragraph.style.getPropertyPriority("white-space"), "important");
+    assert.equal(paragraph.style.getPropertyPriority("word-break"), "important");
+  }
   finally {
     scope.destroy();
     assert.equal(paragraph.style.whiteSpace, "nowrap");
@@ -252,14 +287,14 @@ test("CSS custom properties override selector rules and data attributes override
   const paragraph = root.querySelector("p");
   const scope = mountJuliyaScope(root, { breakLongWords: true });
   try {
-    assert.equal(paragraph.style.overflowWrap, "normal");
+    assert.equal(dom.window.getComputedStyle(paragraph).overflowWrap, "normal");
     paragraph.setAttribute("data-juliya-break-long-words", "true");
     await new Promise(resolve => setTimeout(resolve, 0));
-    assert.equal(paragraph.style.overflowWrap, "anywhere");
+    assert.equal(dom.window.getComputedStyle(paragraph).overflowWrap, "anywhere");
     paragraph.removeAttribute("data-juliya-break-long-words");
     paragraph.style.setProperty("--juliya-break-long-words", "invalid");
     scope.refresh();
-    assert.equal(paragraph.style.overflowWrap, "anywhere");
+    assert.equal(dom.window.getComputedStyle(paragraph).overflowWrap, "anywhere");
   } finally {
     scope.destroy();
     dom.window.close();
@@ -279,7 +314,7 @@ test("scope preserves inline code while mounting surrounding prose", () => {
   dom.window.HTMLCanvasElement.prototype.getContext = () => ({ font: "", measureText: value => ({ width: [...value].length * 10 }) });
   const scope = mountJuliyaScope(root, { include: ["p", "code", "pre"] });
   try {
-    assert.equal(p.style.whiteSpace, "pre-wrap");
+    assert.equal(dom.window.getComputedStyle(p).whiteSpace, "pre-wrap");
     assert.equal(code.innerHTML, codeHtml);
     assert.equal(block.outerHTML, blockHtml);
     assert.equal(p.querySelector("code"), code);
@@ -306,7 +341,7 @@ test("rendered documentation Markdown protects code examples and link identity",
   try {
     assert.equal(root.textContent, text);
     assert.equal(root.querySelector("a"), link);
-    assert.equal(root.querySelector("p").style.whiteSpace, "pre-wrap");
+    assert.equal(dom.window.getComputedStyle(root.querySelector("p")).whiteSpace, "pre-wrap");
     for (const { node, html } of blocks) assert.equal(node.outerHTML, html);
     assert.ok(root.querySelector("ol") && root.querySelector("ul") && root.querySelector("table") && root.querySelector("blockquote"));
   } finally {
@@ -341,7 +376,7 @@ test("destroy during diagnostic callback stops the refresh and restores matching
   } });
   root.innerHTML = "<p>First</p><p>Second</p>";
   scope.refresh();
-  assert.deepEqual([...root.querySelectorAll("p")].map(node => node.style.whiteSpace), ["", ""]);
+  assert.deepEqual([...root.querySelectorAll("p")].map(node => node.hasAttribute("data-juliya-fallback")), [false, false]);
   assert.equal(events.filter(event => event.status === "mounted").length, 1);
   assert.ok(events.some(event => event.status === "unmounted" && event.reason === "destroyed"));
   dom.window.close();

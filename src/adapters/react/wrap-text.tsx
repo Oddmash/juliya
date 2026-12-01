@@ -1,7 +1,7 @@
 "use client";
 
 import { Children, cloneElement, Fragment, isValidElement, useEffect, useRef, useState } from "react";
-import type { CSSProperties, ReactNode, ReactElement } from "react";
+import type { ReactNode, ReactElement } from "react";
 import type { WrapOptions } from "../../core/types.js";
 import type { JuliyaDiagnosticCallback } from "../../dom/types.js";
 import type { TextProps } from "./types.js";
@@ -9,6 +9,7 @@ import { useWrapLayout } from "./use-wrap-layout.js";
 import { useJuliyaDefaults } from "./juliya-provider.js";
 import { breakOffsets, inlineBreakAttribute, observeInline } from "../../dom/inline.js";
 import { manualLines } from "../../core/segmentation.js";
+import { fallbackValue, retainFallbackStyles } from "../../dom/fallback-styles.js";
 
 export interface WrapTextProps extends Omit<TextProps, "children"> {
   children: ReactNode;
@@ -19,17 +20,9 @@ export interface WrapTextProps extends Omit<TextProps, "children"> {
   onDiagnostic?: JuliyaDiagnosticCallback;
 }
 
-const baseStyle: CSSProperties = {
-  display: "block",
-  whiteSpace: "pre-wrap",
-  wordBreak: "keep-all",
-  overflowWrap: "anywhere",
-  textWrap: "pretty",
-};
-
 const PlainText = ({ children, as: Tag = "span", locale, strategy = "balanced", breakLongWords = true, forcedBreaks, style, className, onDiagnostic, ...props }: WrapTextProps & { children: string }) => {
   const { ref, lines } = useWrapLayout({ text: children, locale, strategy, breakLongWords, forcedBreaks, style, className, tag: Tag, onDiagnostic });
-  return <Tag {...props} lang={props.lang ?? locale} className={className} style={{ ...baseStyle, overflowWrap: breakLongWords ? "anywhere" : "normal", ...style }} data-juliya-managed="" ref={ref}>
+  return <Tag {...props} lang={props.lang ?? locale} className={className} style={style} data-juliya-managed="" data-juliya-fallback={fallbackValue("react", breakLongWords)} ref={ref}>
     {lines.length > 1 ? lines.map((line, index) => <Fragment key={line.start}>
       {line.text}{line.breakAfter || (index < lines.length - 1 ? <br /> : null)}
     </Fragment>) : children}
@@ -80,12 +73,13 @@ const InlineText = ({ children, as: Tag = "span", locale, strategy = "balanced",
   const offsets = layout?.key === key ? layout.offsets : breakOffsets(manualLines(text, forcedBreaks));
   useEffect(() => {
     if (!ref.current) return;
+    const releaseFallback = retainFallbackStyles(ref.current.ownerDocument);
     const observer = observeInline(ref.current, () => ({ inline: true, locale, strategy, breakLongWords, forcedBreaks, onDiagnostic: diagnosticsEnabled ? event => diagnosticRef.current?.(event) : undefined }), (next) => {
       setLayout((previous) => previous?.key === key && previous.offsets.join(",") === next.join(",") ? previous : { key, offsets: next });
     });
-    return observer.destroy;
+    return () => { observer.destroy(); releaseFallback(); };
   }, [key, children, locale, strategy, breakLongWords, style, className, Tag, diagnosticsEnabled]);
-  return <Tag {...props} lang={props.lang ?? locale} className={className} style={{ ...baseStyle, overflowWrap: breakLongWords ? "anywhere" : "normal", ...style }} data-juliya-managed="" ref={(element) => { ref.current = element; }}>{renderInline(children, offsets)}</Tag>;
+  return <Tag {...props} lang={props.lang ?? locale} className={className} style={style} data-juliya-managed="" data-juliya-fallback={fallbackValue("react", breakLongWords)} ref={(element) => { ref.current = element; }}>{renderInline(children, offsets)}</Tag>;
 };
 
 export type JuliyaTextProps = WrapTextProps;

@@ -4,32 +4,7 @@ import { observeKowrap } from "./observe.js";
 import type { KowrapController, MountKowrapOptions } from "./types.js";
 import { mountInline } from "./inline.js";
 import { claimExplicit } from "./ownership.js";
-
-const wrapStyles = {
-  whiteSpace: "pre-wrap",
-  wordBreak: "keep-all",
-  overflowWrap: "anywhere",
-} as const;
-
-const captureStyles = (element: HTMLElement) => {
-  const originalStyle = element.getAttribute("style");
-  const originalCssText = element.style.cssText;
-  const names = ["white-space", "word-break", "overflow-wrap"];
-  const entries = names.map(name => ({ name, value: element.style.getPropertyValue(name), priority: element.style.getPropertyPriority(name) }));
-  return () => {
-    // The caller may already have replaced all wrapping styles with its own attribute.
-    if (element.style.cssText === originalCssText) return;
-    for (const { name, value, priority } of entries) {
-      if (value) element.style.setProperty(name, value, priority);
-      else element.style.removeProperty(name);
-    }
-    if (element.style.cssText === originalCssText) {
-      // Flush pending CSSOM serialization before removing an originally absent attribute.
-      element.setAttribute("style", originalStyle ?? "");
-      if (originalStyle === null) element.removeAttribute("style");
-    }
-  };
-};
+import { mountFallbackStyles } from "./fallback-styles.js";
 
 const renderLines = (element: HTMLElement, lines: WrappedLine[]) => {
   const doc = element.ownerDocument;
@@ -46,24 +21,25 @@ const sameLines = (previous: WrappedLine[] | undefined, next: WrappedLine[]) => 
 
 export const mountElement = (element: HTMLElement, initial: MountKowrapOptions): KowrapController => {
   if (initial.inline) {
-    const restoreStyles = captureStyles(element);
-    Object.assign(element.style, wrapStyles, { overflowWrap: initial.breakLongWords === false ? "normal" : "anywhere" });
-    const controller = mountInline(element, initial);
-    let active = true;
-    return { ...controller, update: (next) => { if (!active) return; if (!next.inline) throw new TypeError("Cannot change inline mode"); element.style.overflowWrap = next.breakLongWords === false ? "normal" : "anywhere"; controller.update(next); }, destroy: () => { if (!active) return; active = false; controller.destroy(); restoreStyles(); } };
+    const fallback = mountFallbackStyles(element, initial.breakLongWords !== false);
+    try {
+      const controller = mountInline(element, initial);
+      let active = true;
+      return { ...controller, update: (next) => { if (!active) return; if (!next.inline) throw new TypeError("Cannot change inline mode"); fallback.update(next.breakLongWords !== false); controller.update(next); }, destroy: () => { if (!active) return; active = false; try { controller.destroy(); } finally { fallback.destroy(); } } };
+    } catch (error) {
+      fallback.destroy();
+      throw error;
+    }
   }
   const initialLines = manualLines(initial.text, initial.forcedBreaks);
-  const style = element.style;
-  const restoreStyles = captureStyles(element);
+  const fallback = mountFallbackStyles(element, initial.breakLongWords !== false);
   let options = initial;
   let previousLines: WrappedLine[] | undefined;
   let active = true;
-  const applyStyles = () => Object.assign(style, wrapStyles, { overflowWrap: options.breakLongWords === false ? "normal" : "anywhere" });
   const render = (lines: WrappedLine[]) => {
     if (!sameLines(previousLines, lines)) renderLines(element, lines);
     previousLines = lines;
   };
-  applyStyles();
   render(initialLines);
   const observer = observeKowrap(element, initial, ({ lines }) => render(lines));
   return {
@@ -72,7 +48,7 @@ export const mountElement = (element: HTMLElement, initial: MountKowrapOptions):
       if (next.inline) throw new TypeError("Cannot change inline mode");
       manualLines(next.text, next.forcedBreaks);
       options = next;
-      applyStyles();
+      fallback.update(options.breakLongWords !== false);
       observer.update(next);
     },
     refresh: observer.refresh,
@@ -80,7 +56,7 @@ export const mountElement = (element: HTMLElement, initial: MountKowrapOptions):
       if (!active) return;
       active = false;
       observer.destroy();
-      restoreStyles();
+      fallback.destroy();
       element.textContent = options.text;
       previousLines = undefined;
       options = { text: "" };
