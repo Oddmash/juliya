@@ -44,7 +44,7 @@ const lines = wrap('팀의 모든 문서를 한곳에서 관리하세요', {
 <title>Juliya 예제</title>
 <p id="title" style="max-width: 220px; font-size: 24px">팀의 모든 문서를 한곳에서 관리하세요</p>
 <script type="module">
-  import { mountJuliya } from 'https://cdn.jsdelivr.net/npm/@oddmash/juliya@0.6.1/dist/dom/index.js/+esm';
+  import { mountJuliya } from 'https://cdn.jsdelivr.net/npm/@oddmash/juliya@0.7.0/dist/dom/index.js/+esm';
 
   const title = document.getElementById('title');
   mountJuliya(title, { text: title.textContent, locale: 'ko' });
