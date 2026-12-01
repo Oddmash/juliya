@@ -35,11 +35,11 @@ test("Vue scope directive restores before reactive children update", async () =>
   try {
     app.mount("#root");
     const target = document.getElementById("scoped");
-    assert.equal(target.style.whiteSpace, "pre-wrap");
+    assert.equal(dom.window.getComputedStyle(target).whiteSpace, "pre-wrap");
     text.value = "새 문장입니다.";
     await nextTick();
     assert.equal(target.textContent, text.value);
-    assert.equal(target.style.whiteSpace, "pre-wrap");
+    assert.equal(dom.window.getComputedStyle(target).whiteSpace, "pre-wrap");
   } finally {
     app.unmount();
     dom.window.close();
