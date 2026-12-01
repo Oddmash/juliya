@@ -382,3 +382,14 @@ test("keeps contracted predicates and disambiguates -ge nominal endings", () => 
     ["“잘,”", "읽고"], ["매우,", "커요."],
   ]) assert.ok(cost(left, right) <= 0.06, `${left} ${right}`);
 });
+
+
+test("conservatively distinguishes nominal attributive homographs from common predicates", () => {
+  const cost = (fragment, nextWord) => lineCost({ fragment, width: 8, emergency: false }, 8, false, nextWord, "ko");
+  for (const [left, right] of [
+    ["다시", "줄"], ["다시", "볼"], ["직접", "본"], ["먼저", "선"], ["직접", "핀"],
+  ]) assert.equal(cost(left, right), 0.06, `${left} ${right}`);
+  for (const [left, right] of [
+    ["조용하게", "걷고"], ["함께", "보일"], ["잘", "갈"], ["직접", "걸어요."],
+  ]) assert.equal(cost(left, right), 0.65, `${left} ${right}`);
+});

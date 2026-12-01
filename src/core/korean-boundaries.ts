@@ -7,7 +7,7 @@ const lexicalAdverbs = new Set([
 
 const vowelPredicateStems = new Set(["가", "오", "보", "주", "쓰", "켜", "끄", "뛰", "서", "자", "피", "치", "비치", "보이", "들리", "바꾸", "만드", "지나", "나오", "들어오"]);
 const predicateStems = new Set([
-  ...vowelPredicateStems, "읽", "닫", "열", "찾", "넣", "받", "먹", "듣", "알", "있", "없", "같",
+  ...vowelPredicateStems, "읽", "닫", "열", "찾", "넣", "받", "먹", "걷", "듣", "알", "있", "없", "같",
   "좋", "많", "적", "작", "크", "쉽", "어렵", "높", "낮", "길", "짧", "달리", "느끼", "만들", "맞",
   "틀리", "끝나", "살", "놓", "내", "빼", "보내", "지키", "바라", "기다리", "모르", "빠르", "느리",
   "배우", "바쁘", "움직이", "예쁘", "나쁘", "깊", "얕", "넓", "좁", "늦", "멀", "가깝",
@@ -42,7 +42,10 @@ const isConjugatedStem = (stem: string) => {
   return candidates.some(candidate => isKnownStem(prefix + String.fromCharCode(0xac00 + open + (candidate - vowel) * 28)));
 };
 
+const nominalAttributiveHomographs = new Set(["간", "본", "볼", "줄", "잔", "선", "핀", "온"]);
+
 const isInflectedPredicate = (head: string) => {
+  if (nominalAttributiveHomographs.has(head)) return false;
   const last = head.charCodeAt(head.length - 1) - 0xac00;
   const final = last % 28;
   if (final !== 4 && final !== 8) return false;

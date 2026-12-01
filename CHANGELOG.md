@@ -1,4 +1,4 @@
-# 변경 이력
+# Changelog
 
 ## [0.6.1](docs/releases/v0.6.1.md)
 
