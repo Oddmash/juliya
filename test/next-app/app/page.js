@@ -9,6 +9,7 @@ const Page = () => {
   const serverLines = wrap(text, { width: 12, measure: (value) => [...value].length });
   return <main>
     <WrapText as="h1" id="title" style={{ width: "min(480px, 90vw)", fontSize: 24 }}>{text}</WrapText>
+    <WrapText as="p" id="hard-break-fixture" className="hard-break-fixture" style={{ width: 200, lineHeight: "20px" }}>{"A\nB"}</WrapText>
     <section id="portfolio-prose">{portfolioCorpus.map((paragraph, index) => <WrapText key={index} as="p" data-prose={index} style={{ width: "min(850px, 90vw)", fontSize: 17, lineHeight: 1.9 }}>{paragraph}</WrapText>)}</section>
     <p id="server-count">{serverLines.length}</p>
     <SentenceText as="p" id="sentence">한 문장입니다. 다른 문장입니다.</SentenceText>

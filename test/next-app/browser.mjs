@@ -52,6 +52,36 @@ try {
     });
     await page.goto(origin);
     await page.locator("#title br").first().waitFor({ state: "attached" });
+    const consumerStyles = await page.evaluate(() => {
+      const title = document.querySelector("#title");
+      const stylesheet = document.createElement("style");
+      stylesheet.textContent = ".juliya-consumer-test { display:inline-block; word-break:normal; text-wrap:balance; }";
+      document.head.append(stylesheet);
+      title.classList.add("juliya-consumer-test");
+      const read = () => {
+        const computed = getComputedStyle(title);
+        return { display: computed.display, wordBreak: computed.wordBreak, textWrap: computed.textWrap };
+      };
+      const direct = read();
+      stylesheet.textContent = "@layer juliya-consumer-test { .juliya-consumer-test { display:inline-block; word-break:normal; text-wrap:balance; } }";
+      const layered = read();
+      title.classList.remove("juliya-consumer-test");
+      stylesheet.remove();
+      return { direct, layered };
+    });
+    assert.deepEqual(consumerStyles.direct, { display: "inline-block", wordBreak: "normal", textWrap: "balance" });
+    assert.deepEqual(consumerStyles.layered, consumerStyles.direct);
+    const hardBreak = await page.locator("#hard-break-fixture").evaluate(element => {
+      const style = document.createElement("style");
+      style.textContent = ".hard-break-fixture { white-space: normal; }";
+      document.head.append(style);
+      const result = { text: element.textContent, height: element.getBoundingClientRect().height, whiteSpace: getComputedStyle(element).whiteSpace };
+      style.remove();
+      return result;
+    });
+    assert.equal(hardBreak.text, "A\nB");
+    assert.equal(hardBreak.whiteSpace, "normal");
+    assert.ok(hardBreak.height >= 39);
     const narrow = await page.locator("#title br").count();
     assert.equal(
       await page.locator("#title").textContent(),
@@ -146,7 +176,7 @@ try {
     await page.route(`${origin}/__juliya-dist/**`, async (route) => {
       const path = new URL(route.request().url()).pathname.slice("/__juliya-dist/".length);
       await route.fulfill({
-        contentType: "text/javascript",
+        contentType: path.endsWith(".css") ? "text/css" : "text/javascript",
         body: await readFile(new URL(`../../dist/${path}`, import.meta.url)),
       });
     });
@@ -159,7 +189,37 @@ try {
         body: await readFile(new URL("../../site/app/fonts/geist-mono-ascii.woff2", import.meta.url)),
       });
     });
+    await page.route(`${origin}/__juliya-csp-test`, route => route.fulfill({
+      contentType: "text/html; charset=utf-8",
+      headers: { "Content-Security-Policy": "default-src 'self'; style-src 'self'; script-src 'self'" },
+      body: '<!doctype html><link rel="stylesheet" data-juliya-fallback-styles href="/__juliya-dist/fallback.css"><p id="csp">Text</p>',
+    }));
+    await page.goto(`${origin}/__juliya-csp-test`);
+    const csp = await page.evaluate(async () => {
+      const { mountKowrap } = await import("/__juliya-dist/dom/index.js");
+      const target = document.querySelector("#csp");
+      const controller = mountKowrap(target, { text: "A\nB" });
+      const result = { whiteSpace: getComputedStyle(target).whiteSpace, wordBreak: getComputedStyle(target).wordBreak, text: target.textContent };
+      controller.destroy();
+      return { ...result, external: !!document.querySelector("link[data-juliya-fallback-styles]"), inline: !!document.querySelector("style[data-juliya-fallback-styles]") };
+    });
+    assert.deepEqual(csp, { whiteSpace: "pre-wrap", wordBreak: "keep-all", text: "A\nB", external: true, inline: false });
     await page.goto(`${origin}/__juliya-inline-test`);
+    const shadow = await page.evaluate(async () => {
+      const { mountKowrap } = await import("/__juliya-dist/dom/index.js");
+      const host = document.createElement("div");
+      document.body.append(host);
+      const root = host.attachShadow({ mode: "open" });
+      const target = document.createElement("p");
+      root.append(target);
+      const controller = mountKowrap(target, { text: "Shadow text" });
+      const result = { whiteSpace: getComputedStyle(target).whiteSpace, wordBreak: getComputedStyle(target).wordBreak, installed: !!root.querySelector("style[data-juliya-fallback-styles]") };
+      controller.destroy();
+      const removed = !root.querySelector("style[data-juliya-fallback-styles]");
+      host.remove();
+      return { ...result, removed };
+    });
+    assert.deepEqual(shadow, { whiteSpace: "pre-wrap", wordBreak: "keep-all", installed: true, removed: true });
     const adverbial = await page.evaluate(async () => {
       const { wrap } = await import("/__juliya-dist/index.js");
       const text = "제목이 한 줄에 안 들어가는 건 괜찮습니다. 그런데 줄 끝에 단어가 어색하게 끊기거나 마지막 줄에 몇 글자만 남으면 같은 제목도 읽기 어렵습니다.";
@@ -274,10 +334,10 @@ try {
       dynamic.textContent = "새 문장을 추가합니다.";
       root.append(dynamic);
       await frames();
-      const added = dynamic.style.whiteSpace === "pre-wrap";
+      const added = getComputedStyle(dynamic).whiteSpace === "pre-wrap";
       const ignored = root.querySelector("[data-juliya-ignore]").style.whiteSpace === "" && root.querySelector("button").style.whiteSpace === "";
       scope.destroy();
-      const restored = paragraph.innerHTML === original && paragraph.querySelector("a") === link && dynamic.style.whiteSpace === "";
+      const restored = paragraph.innerHTML === original && paragraph.querySelector("a") === link && !dynamic.hasAttribute("data-juliya-fallback");
       root.remove();
       return { narrow, wide, preserved, clicks, added, ignored, restored };
     });
@@ -299,13 +359,13 @@ try {
       const controller = mountJuliyaScope(root, { include: ["p"], locale: "ja", rules: [{ selector: "p", locale: "zh" }] }, { onDecision: (_, event) => events.push(event) });
       window.scopeCssFixture = { root, paragraph, original, controller, style, events };
     });
-    await page.waitForFunction(() => window.scopeCssFixture.paragraph.style.overflowWrap === "normal");
+    await page.waitForFunction(() => getComputedStyle(window.scopeCssFixture.paragraph).overflowWrap === "normal");
     assert.equal(await page.evaluate(() => window.scopeCssFixture.events.find(event => event.status === "mounted").options.locale), "en");
     await page.setViewportSize({ width: 480, height: 800 });
-    await page.waitForFunction(() => window.scopeCssFixture.paragraph.style.overflowWrap === "anywhere");
+    await page.waitForFunction(() => getComputedStyle(window.scopeCssFixture.paragraph).overflowWrap === "anywhere");
     assert.equal(await page.evaluate(() => window.scopeCssFixture.events.filter(event => event.status === "updated").at(-1).options.locale), "ko");
     await page.evaluate(() => window.scopeCssFixture.paragraph.setAttribute("data-juliya-break-long-words", "false"));
-    await page.waitForFunction(() => window.scopeCssFixture.paragraph.style.overflowWrap === "normal");
+    await page.waitForFunction(() => getComputedStyle(window.scopeCssFixture.paragraph).overflowWrap === "normal");
     const cssScopeRestored = await page.evaluate(() => {
       const { root, paragraph, original, controller, style } = window.scopeCssFixture;
       paragraph.removeAttribute("data-juliya-break-long-words");
@@ -324,9 +384,9 @@ try {
       document.body.append(root);
       const paragraph = root.querySelector("p");
       const controller = mountJuliyaScope(root, { include: ["p"] }, { onDecision: () => { throw new Error("diagnostic callback"); } });
-      const mounted = paragraph.style.whiteSpace === "pre-wrap";
+      const mounted = getComputedStyle(paragraph).whiteSpace === "pre-wrap";
       controller.update({ include: ["p"], breakLongWords: false });
-      const updated = paragraph.style.overflowWrap === "normal";
+      const updated = getComputedStyle(paragraph).overflowWrap === "normal";
       const replacement = "width: 140px; /* updated */";
       paragraph.setAttribute("style", replacement);
       controller.destroy();
@@ -356,13 +416,13 @@ try {
       }))));
       await frames();
       const automaticScans = scans - before;
-      const mounted = [...originalQuery("p")].every(paragraph => paragraph.style.whiteSpace === "pre-wrap");
+      const mounted = [...originalQuery("p")].every(paragraph => getComputedStyle(paragraph).whiteSpace === "pre-wrap");
       const added = document.createElement("p");
       added.textContent = "새 문단이 즉시 처리됩니다.";
       root.append(added);
       await Promise.resolve();
       await Promise.resolve();
-      const immediate = added.style.whiteSpace === "pre-wrap";
+      const immediate = getComputedStyle(added).whiteSpace === "pre-wrap";
       originalQuery("p")[0].append(" 추가");
       await Promise.resolve();
       scope.destroy();

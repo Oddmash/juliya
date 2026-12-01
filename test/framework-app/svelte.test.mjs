@@ -57,12 +57,12 @@ test("Svelte scope action mounts and handles replaced owned HTML", async () => {
     instance = mount(Component, { target: document.getElementById("root") });
     flushSync();
     await new Promise(resolve => setTimeout(resolve, 0));
-    assert.equal(document.getElementById("scope-text").style.whiteSpace, "pre-wrap");
+    assert.equal(dom.window.getComputedStyle(document.getElementById("scope-text")).whiteSpace, "pre-wrap");
     document.querySelector("button").click();
     flushSync();
     await new Promise(resolve => setTimeout(resolve, 0));
     assert.equal(document.getElementById("scope-text").textContent, "새 문장입니다.");
-    assert.equal(document.getElementById("scope-text").style.whiteSpace, "pre-wrap");
+    assert.equal(dom.window.getComputedStyle(document.getElementById("scope-text")).whiteSpace, "pre-wrap");
   } finally {
     if (instance) await unmount(instance);
     await rm(directory, { recursive: true, force: true });
