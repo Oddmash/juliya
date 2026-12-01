@@ -44,7 +44,7 @@ const lines = wrap('チームの資料をひとつの場所にまとめましょ
 <title>Juliya の例</title>
 <p id="title" style="max-width: 220px; font-size: 24px">チームの資料をひとつの場所にまとめましょう。</p>
 <script type="module">
-  import { mountJuliya } from 'https://cdn.jsdelivr.net/npm/@oddmash/juliya@0.6.0/dist/dom/index.js/+esm';
+  import { mountJuliya } from 'https://cdn.jsdelivr.net/npm/@oddmash/juliya@0.6.1/dist/dom/index.js/+esm';
 
   const title = document.getElementById('title');
   mountJuliya(title, { text: title.textContent, locale: 'ja' });
@@ -68,6 +68,8 @@ const lines = wrap('チームの資料をひとつの場所にまとめましょ
 - 元の文字列、明示的な改行、入れ子のリンクと強調。
 - コンテナ幅やフォントの変化に応じた再計算。
 - 対応するインライン・範囲モードで既存のマークアップを保持し、コードや操作要素を保護します。
+
+Balanced 戦略では、行数を増やさずに、韓国語の副詞と述語、英語の助動詞と動詞、日本語の語と助詞、中国語の数詞と量詞などの結び付きを考慮します。
 
 言語規則はヒューリスティックであり、完全な意味解析ではありません。実際のコンテンツで確認してください。幅によっては CSS と同じ結果になります。
 

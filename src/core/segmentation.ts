@@ -4,12 +4,23 @@ const graphemeSegmenter = new Intl.Segmenter(undefined, { granularity: "grapheme
 const breakableSpace = /[ \t\f\v\u2000-\u2006\u2008-\u200a\u205f\u3000]/u;
 const trailingSpace = /[ \t\f\v\u2000-\u2006\u2008-\u200a\u205f\u3000]+$/u;
 const hardBreak = /\r\n|[\r\n\u2028\u2029]/gu;
+const wordSegmenters = new Map<string, Intl.Segmenter>();
+const sentenceSegmenters = new Map<string, Intl.Segmenter>();
+
+const segmenterFor = (locale: string, granularity: "word" | "sentence") => {
+  const cache = granularity === "word" ? wordSegmenters : sentenceSegmenters;
+  const existing = cache.get(locale);
+  if (existing) return existing;
+  const segmenter = new Intl.Segmenter(locale, { granularity });
+  // The public sentence API permits arbitrary locale strings.
+  if (cache.size < 16) cache.set(locale, segmenter);
+  return segmenter;
+};
 
 export const graphemesOf = (text: string) => Array.from(graphemeSegmenter.segment(text));
-export const wordBoundariesOf = (text: string, locale: string) => {
-  const segmenter = new Intl.Segmenter(locale, { granularity: "word" });
-  return new Set(Array.from(segmenter.segment(text), ({ index, segment }) => index + segment.length));
-};
+export const wordsOf = (text: string, locale: string) => segmenterFor(locale, "word").segment(text);
+export const wordBoundariesOf = (text: string, locale: string) =>
+  new Set(Array.from(wordsOf(text, locale), ({ index, segment }) => index + segment.length));
 export const isBreakableSpace = (segment: string) => breakableSpace.test(segment);
 export const visibleText = (text: string) => text.replace(trailingSpace, "");
 
@@ -55,6 +66,6 @@ export const manualLines = (text: string, offsets?: readonly number[]): WrappedL
   }));
 
 export const segmentSentences = (text: string, locale = "ko"): TextSegment[] => {
-  const sentences = new Intl.Segmenter(locale, { granularity: "sentence" });
+  const sentences = segmenterFor(locale, "sentence");
   return Array.from(sentences.segment(text), ({ segment, index }) => ({ text: segment, start: index, end: index + segment.length }));
 };

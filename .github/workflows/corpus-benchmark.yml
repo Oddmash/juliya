@@ -55,10 +55,31 @@ jobs:
               maxOverflow: Math.max(...report.results.map(x => x.overflow))
             }, null, 2));
           '
+      - name: Checkout frozen v0.6.1 baseline
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: 0875603d72025a2cd3b873fe8e5f722cea417110
+          path: baseline
+          persist-credentials: false
+      - run: pnpm --dir baseline install --frozen-lockfile
+      - run: pnpm --dir baseline build
+      - name: Compare native CSS and both engine revisions in Chromium
+        run: |
+          node test/corpus/compare-browser.mjs "$PWD/baseline/dist" > corpus-browser-comparison.json
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            const { browserVersion, results } = JSON.parse(readFileSync("corpus-browser-comparison.json", "utf8"));
+            for (const locale of ["ko", "en", "ja", "zh"]) for (const mode of ["css", "baseline", "candidate"]) {
+              const rows = results.filter(row => row.locale === locale && row.mode === mode);
+              console.log(JSON.stringify({ browserVersion, locale, mode, layouts: rows.length, lines: rows.reduce((sum, row) => sum + row.lines, 0), wordInterior: rows.reduce((sum, row) => sum + row.wordInterior, 0), kinsoku: rows.reduce((sum, row) => sum + (row.kinsoku ?? 0), 0), maxOverflow: Math.max(...rows.map(row => row.overflow)), meanSlackDeviation: rows.reduce((sum, row) => sum + row.slackDeviation, 0) / rows.length }));
+            }
+          '
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: corpus-canvas-development
-          path: corpus-canvas.json
+          path: |
+            corpus-canvas.json
+            corpus-browser-comparison.json
           if-no-files-found: warn
           retention-days: 7

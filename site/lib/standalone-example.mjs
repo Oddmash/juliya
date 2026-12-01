@@ -21,7 +21,7 @@ const examples = {
   }
 };
 
-export const standaloneVersion = "0.6.0";
+export const standaloneVersion = "0.6.1";
 
 /** @param {"ko" | "en" | "ja" | "zh"} locale */
 export const standaloneExample = locale => {

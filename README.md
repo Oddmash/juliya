@@ -44,7 +44,7 @@ Save this English example as `index.html` and open it in a browser connected to 
 <title>Juliya example</title>
 <p id="title" style="max-width: 220px; font-size: 24px">Keep all your team documents in one place.</p>
 <script type="module">
-  import { mountJuliya } from 'https://cdn.jsdelivr.net/npm/@oddmash/juliya@0.6.0/dist/dom/index.js/+esm';
+  import { mountJuliya } from 'https://cdn.jsdelivr.net/npm/@oddmash/juliya@0.6.1/dist/dom/index.js/+esm';
 
   const title = document.getElementById('title');
   mountJuliya(title, { text: title.textContent, locale: 'en' });
@@ -68,6 +68,8 @@ The root API defaults to Korean if no locale is specified. Pass an explicit loca
 - Original text, explicit line breaks, nested links and emphasis.
 - Automatic recalculation when container width or fonts change.
 - Existing markup in supported inline and scoped modes, with protected code and controls.
+
+Balanced wrapping prefers common grammatical groups, such as English auxiliaries with verbs, Japanese particles with preceding words, Chinese numeral-classifier groups, and Korean modifiers with predicates, when the number of lines permits.
 
 Language rules are heuristic, not full semantic analysis. Check wrapping on your own content; native CSS may produce the same result at certain widths.
 

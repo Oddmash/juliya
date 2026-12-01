@@ -1,4 +1,4 @@
-import { graphemesOf, isBreakableSpace, visibleText, wordBoundariesOf } from "./segmentation.js";
+import { graphemesOf, isBreakableSpace, visibleText, wordsOf } from "./segmentation.js";
 import type { Boundary, LineCandidate, ParagraphOptions } from "./types.js";
 
 const cjk = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
@@ -8,7 +8,9 @@ const glue = /[\u00a0\u202f\u2060]/u;
 
 const cjkBoundaries = (text: string, options: ParagraphOptions): Boundary[] => {
   const units = graphemesOf(text);
-  const words = wordBoundariesOf(text, options.locale === "ja" ? "ja" : "zh-Hans");
+  const segments = Array.from(wordsOf(text, options.locale === "ja" ? "ja" : "zh-Hans"));
+  const words = new Set(segments.map(({ index, segment }) => index + segment.length));
+  let segmentIndex = 0;
   const points: Boundary[] = [{ offset: 0, emergency: false }];
   for (let i = 1; i < units.length; i++) {
     const left = units[i - 1]!.segment;
@@ -16,7 +18,16 @@ const cjkBoundaries = (text: string, options: ParagraphOptions): Boundary[] => {
     const offset = units[i]!.index;
     if (opening.test(left) || closing.test(right) || glue.test(left) || glue.test(right) || isBreakableSpace(right)) continue;
     if (isBreakableSpace(left) || cjk.test(left) || cjk.test(right) || words.has(offset)) {
-      points.push({ offset, emergency: !words.has(offset) && !isBreakableSpace(left) });
+      const point: Boundary = { offset, emergency: !words.has(offset) && !isBreakableSpace(left) };
+      if (options.strategy === "balanced" && !point.emergency) {
+        while (segmentIndex + 1 < segments.length && segments[segmentIndex]!.index + segments[segmentIndex]!.segment.length < offset) segmentIndex++;
+        const preceding = segments[segmentIndex];
+        if (preceding && preceding.index + preceding.segment.length === offset) {
+          point.leftWord = preceding.segment;
+          point.rightWord = segments[segmentIndex + 1]?.segment;
+        }
+      }
+      points.push(point);
     }
   }
   points.push({ offset: text.length, emergency: false });
