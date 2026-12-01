@@ -310,3 +310,75 @@ test("recognizes conservative Korean attributive predicate inflections", () => {
   }
   for (const noun of ["문을", "비밀", "사실", "길", "물건", "사진", "시간"]) assert.equal(cost(noun), 0.06, noun);
 });
+
+
+test("prefers distinct Korean adverb classes when a same-line-count alternative fits", () => {
+  const cases = [
+    ["이 기능은 응답 속도가 매우 중요합니다. 오류도 함께 확인합니다.", 12, "매우 중요합니다."],
+    ["작업을 시작하기 전에 미리 확인하고 다음 단계로 이동합니다.", 19, "미리 확인하고"],
+    ["작업을 시작하기 전에 정확히 확인하고 다음 단계로 이동합니다.", 20, "정확히 확인하고"],
+    ["작업을 시작하기 전에 잘 확인하고 다음 단계로 이동합니다.", 18, "잘 확인하고"],
+    ["작업을 시작하기 전에 다시 확인하고 다음 단계로 이동합니다.", 19, "다시 확인하고"],
+  ];
+  for (const [text, width, pair] of cases) {
+    const lines = run(text, width);
+    const greedy = run(text, width, { strategy: "greedy" });
+    assert.equal(reconstruct(lines), text);
+    assert.equal(lines.length, greedy.length);
+    assert.ok(lines.every(line => line.width <= width));
+    assert.ok(lines.some(line => line.text.includes(pair)), pair);
+  }
+});
+
+test("classifies Korean adverbial and predicate evidence without protecting obvious nouns", () => {
+  const cost = (fragment, nextWord, locale = "ko") => lineCost({ fragment, width: 8, emergency: false }, 8, false, nextWord, locale);
+  for (const [left, right] of [
+    ["잘", "동작합니다."], ["매우", "중요합니다."], ["다시", "계산하고"],
+    ["정확히", "확인합니다."], ["꼼꼼히", "읽고"], ["많이", "개선한"],
+    ["함께", "보일"], ["직접", "보여주고"], ["쉽게", "만듭니다."],
+  ]) {
+    assert.ok(cost(left, right) > 0.06, `${left} ${right}`);
+    for (const locale of ["en", "ja", "zh"]) assert.equal(cost(left, right, locale), 0.06);
+  }
+  for (const [left, right] of [
+    ["친구에게", "전했다."], ["가게", "문닫았다."], ["무게", "계산합니다."],
+    ["정확하게", "바다"], ["조용히", "고기"], ["다시", "학교"],
+    ["잘", "문을"], ["매우", "문제는"], ["직접", "사진"], ["정확히,", "확인한다."],
+  ]) {
+    assert.ok(cost(left, right) <= 0.06, `${left} ${right}`);
+  }
+});
+
+test("new adverbial preferences respect narrow and explicit breaks", () => {
+  for (const [text, phrase] of [
+    ["매우 중요합니다.", "매우 중요합니다."],
+    ["다시 계산합니다.", "다시 계산합니다."],
+    ["정확히 확인하고", "정확히 확인하고"],
+  ]) {
+    for (const width of [1, 3, 5]) {
+      const lines = run(text, width);
+      assert.equal(reconstruct(lines), text);
+      assert.equal(lines.length, run(text, width, { strategy: "greedy" }).length);
+      assert.ok(lines.every(line => line.width <= width));
+      assert.ok(!lines.some(line => line.text.includes(phrase)));
+    }
+    const forced = text.replace(" ", "\n");
+    assert.equal(reconstruct(run(forced, 100)), forced);
+    assert.deepEqual(run(forced, 100).map(line => line.text), forced.split("\n"));
+  }
+});
+
+
+test("keeps contracted predicates and disambiguates -ge nominal endings", () => {
+  const cost = (fragment, nextWord) => lineCost({ fragment, width: 8, emergency: false }, 8, false, nextWord, "ko");
+  for (const [left, right] of [
+    ["쉽게", "배워요."], ["쉽게", "배웠다."], ["다시", "봐요."],
+    ["천천히", "써요."], ["매우", "커요."], ["쉽게", "먹어"],
+    ["“잘", "읽고"], ["(정확히", "확인한다."], ["자연스럽게", "배워요."],
+  ]) assert.equal(cost(left, right), 0.65, `${left} ${right}`);
+  for (const [left, right] of [
+    ["홍게", "먹어"], ["가게", "배워요."], ["무게", "계산합니다."],
+    ["친구에게", "봐요."], ["쉽게", "바다"], ["잘", "학교"],
+    ["“잘,”", "읽고"], ["매우,", "커요."],
+  ]) assert.ok(cost(left, right) <= 0.06, `${left} ${right}`);
+});
