@@ -367,3 +367,18 @@ test("new adverbial preferences respect narrow and explicit breaks", () => {
     assert.deepEqual(run(forced, 100).map(line => line.text), forced.split("\n"));
   }
 });
+
+
+test("keeps contracted predicates and disambiguates -ge nominal endings", () => {
+  const cost = (fragment, nextWord) => lineCost({ fragment, width: 8, emergency: false }, 8, false, nextWord, "ko");
+  for (const [left, right] of [
+    ["쉽게", "배워요."], ["쉽게", "배웠다."], ["다시", "봐요."],
+    ["천천히", "써요."], ["매우", "커요."], ["쉽게", "먹어"],
+    ["“잘", "읽고"], ["(정확히", "확인한다."], ["자연스럽게", "배워요."],
+  ]) assert.equal(cost(left, right), 0.65, `${left} ${right}`);
+  for (const [left, right] of [
+    ["홍게", "먹어"], ["가게", "배워요."], ["무게", "계산합니다."],
+    ["친구에게", "봐요."], ["쉽게", "바다"], ["잘", "학교"],
+    ["“잘,”", "읽고"], ["매우,", "커요."],
+  ]) assert.ok(cost(left, right) <= 0.06, `${left} ${right}`);
+});
