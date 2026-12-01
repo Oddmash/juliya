@@ -44,7 +44,7 @@ const lines = wrap('把团队的文档集中在一处，随时找到所需内容
 <title>Juliya 示例</title>
 <p id="title" style="max-width: 220px; font-size: 24px">把团队的文档集中在一处，随时找到所需内容。</p>
 <script type="module">
-  import { mountJuliya } from 'https://cdn.jsdelivr.net/npm/@oddmash/juliya@0.6.1/dist/dom/index.js/+esm';
+  import { mountJuliya } from 'https://cdn.jsdelivr.net/npm/@oddmash/juliya@0.7.0/dist/dom/index.js/+esm';
 
   const title = document.getElementById('title');
   mountJuliya(title, { text: title.textContent, locale: 'zh-Hans' });

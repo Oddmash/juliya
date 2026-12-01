@@ -44,7 +44,7 @@ Save this English example as `index.html` and open it in a browser connected to 
 <title>Juliya example</title>
 <p id="title" style="max-width: 220px; font-size: 24px">Keep all your team documents in one place.</p>
 <script type="module">
-  import { mountJuliya } from 'https://cdn.jsdelivr.net/npm/@oddmash/juliya@0.6.1/dist/dom/index.js/+esm';
+  import { mountJuliya } from 'https://cdn.jsdelivr.net/npm/@oddmash/juliya@0.7.0/dist/dom/index.js/+esm';
 
   const title = document.getElementById('title');
   mountJuliya(title, { text: title.textContent, locale: 'en' });
