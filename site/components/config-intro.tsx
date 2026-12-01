@@ -43,7 +43,7 @@ export const ConfigIntro = ({ locale }: { locale: SiteLocale }) => {
         </TabsList>
         <CopyButton key={selected.file} className="copy-code" value={selected.code} icon />
       </div>
-      {examples.map(({ file, code }) => <TabsContent key={file} value={file}>
+      {examples.map(({ file, code }) => <TabsContent key={file} value={file} forceMount hidden={active !== file} className="framework-panel">
         <div className="code-body"><pre className="om-code-block-content"><code>{code}</code></pre></div>
       </TabsContent>)}
     </Tabs>

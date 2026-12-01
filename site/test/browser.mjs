@@ -424,6 +424,7 @@ try {
 		const snippet = await panel.locator("pre code").textContent();
 		assert.match(snippet, expected);
 		await config.getByRole("button", { name: "복사", exact: true }).click();
+		await corpus.waitForFunction(expected => window.copiedText === expected, snippet);
 		assert.equal(await corpus.evaluate(() => window.copiedText), snippet);
 	}
 	assert.ok(await corpus.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2), "configuration tabs fit the narrow viewport");
