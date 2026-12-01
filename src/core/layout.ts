@@ -51,17 +51,19 @@ const balancedPlan = (text: string, points: Boundary[], options: ParagraphOption
     return boundaryCost({ fragment, emergency: false }, right?.index === point.offset ? right[0] : "", options.locale, following);
   });
   const avoidOrphans = options.locale === "en" && spans.length >= 3;
+  const singleWord = (fragment: string) => /^\s*\S+\s*$/u.test(fragment) && /[\p{L}\p{N}]/u.test(fragment);
   choices[last] = { count: 0, orphans: 0, cost: 0, next: last, width: 0 };
   for (let start = last - 1; start >= 0; start--) {
     let best: Choice | undefined;
     for (const candidate of candidatesFrom(text, points, start, options)) {
       const tail = choices[candidate.next]!;
-      const orphan = avoidOrphans && (start === 0 || candidate.next === last) &&
-        !points[start]!.emergency && !candidate.emergency &&
-        /^\s*\S+\s*$/u.test(candidate.fragment) && /[\p{L}\p{N}]/u.test(candidate.fragment);
+      // This is a two-line heading preference. Longer prose keeps phrase scoring.
+      const orphans = avoidOrphans && start === 0 && tail.count === 1 && !candidate.emergency
+        ? Number(singleWord(candidate.fragment)) + Number(singleWord(visibleText(text.slice(points[candidate.next]!.offset))))
+        : 0;
       const choice = {
         count: tail.count + 1,
-        orphans: tail.orphans + Number(orphan),
+        orphans,
         cost: tail.cost + lineCost(candidate, options.width, candidate.next === last, "", options.locale, costs[candidate.next]),
         next: candidate.next,
         width: candidate.width,
