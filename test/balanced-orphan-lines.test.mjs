@@ -29,3 +29,12 @@ test("does not add lines when a single-word edge is unavoidable", () => {
   assert.equal(lines.length, wrap(input, { ...options, strategy: "greedy" }).length);
   assert.equal(lines.map(line => line.text + line.breakAfter).join(""), input);
 });
+
+test("standalone symbols do not mask a single-word English edge", () => {
+  const input = "Start with your team today ✨";
+  const options = { locale: "en", width: 22, measure: value => [...value].length };
+  const lines = wrap(input, options);
+  assert.equal(lines.length, 2);
+  assert.ok(lines.every(line => line.text.trim().split(/\s+/u).filter(token => /[\p{L}\p{N}]/u.test(token)).length >= 2));
+  assert.equal(lines.map(line => line.text + line.breakAfter).join(""), input);
+});

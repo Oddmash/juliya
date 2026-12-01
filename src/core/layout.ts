@@ -51,7 +51,13 @@ const balancedPlan = (text: string, points: Boundary[], options: ParagraphOption
     return boundaryCost({ fragment, emergency: false }, right?.index === point.offset ? right[0] : "", options.locale, following);
   });
   const avoidOrphans = options.locale === "en" && spans.length >= 3;
-  const singleWord = (fragment: string) => /^\s*\S+\s*$/u.test(fragment) && /[\p{L}\p{N}]/u.test(fragment);
+  const singleWord = (fragment: string) => {
+    let words = 0;
+    for (const token of fragment.matchAll(/\S+/gu)) {
+      if (/[\p{L}\p{N}]/u.test(token[0]) && ++words > 1) return false;
+    }
+    return words === 1;
+  };
   choices[last] = { count: 0, orphans: 0, cost: 0, next: last, width: 0 };
   for (let start = last - 1; start >= 0; start--) {
     let best: Choice | undefined;
