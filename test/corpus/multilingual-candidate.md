@@ -26,7 +26,7 @@ The core source hashes were recorded before evaluating the holdout. No rules wer
 - Japanese: particle and auxiliary attachment, limited attributive preference and stronger word-interior cost.
 - Simplified Chinese: numeral/classifier and modifier preferences, stronger word-interior cost.
 - Punctuation candidate legality is unchanged. This candidate does not add full dictionary segmentation, complete idiom recognition, or exhaustive kinsoku coverage.
-- Existing core tests (34) and five new tests passed with an isolated core build. Full package, adapters and framework browser tests passed in [CI](https://github.com/Oddmash/juliya/actions/runs/46574120330) on the same engine source (the failed site check was a standalone example version mismatch). Independent review and exact-head CI remain required. The attempted local Chromium launch failed at a macOS permission boundary; remote CI supplies the browser comparison below.
+- Existing core tests (34) and six new tests passed with an isolated core build. Full package, adapters and framework browser tests passed in [CI](https://github.com/Oddmash/juliya/actions/runs/46574120330) on the same engine source (the failed site check was a standalone example version mismatch). Independent review and exact-head CI remain required. The attempted local Chromium launch failed at a macOS permission boundary; remote CI supplies the browser comparison below.
 
 Reproduce after building both revisions using `node --expose-gc test/corpus/compare-candidate.mjs /absolute/baseline/dist/core/wrap.js development`. Run the holdout only after freezing the candidate. Do not tune against its output.
 
@@ -42,3 +42,9 @@ Reproduce after building both revisions using `node --expose-gc test/corpus/comp
 | zh | 370 / 370 / 370 | 84 / 7 / 7 | 0 / 0 / 0 | 0.2194 / 0.0622 / 0.0621 |
 
 Native CSS may fit more words by splitting lexical units, notably in Korean and Japanese. The candidate does not add lines relative to v0.6.1. The Japanese and Chinese counts are not independent judgments of meaning or comprehensive kinsoku compliance. The comparison deliberately reports the trade-off in English and Japanese visual slack rather than claiming a win on every metric.
+
+## Review follow-up
+
+Lead's independent review identified punctuation scoring after whitespace in mixed-script Japanese and Chinese. The fix separates visible punctuation from the locale token pair, adds a regression for the reported sentence and a quoted sentence with multiple spaces, and leaves the candidate graph unchanged. The strict core build and all 40 isolated tests pass. The revised engine was frozen before rechecking holdout invariants; all 672 development and 480 holdout layouts passed, with identical metrics to the prior deterministic candidate. No tuning was based on holdout results.
+
+Separate fresh-process memory checks after five stress batches and explicit GC showed Japanese retained heap growth of 215,872 / 252,536 bytes and process maximum RSS of 106,832 / 107,824 KiB (baseline / candidate). RSS includes the whole Node process. This is a single run and does not establish a general peak-memory improvement; the higher transient heap delta above is retained as an observed trade-off.

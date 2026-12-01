@@ -36,10 +36,10 @@ const protectedPair = (fragment: string, nextWord: string, following = "") => {
   return Object.hasOwn(compounds, left) && compounds[left]!.some((head) => nextWord.startsWith(head));
 };
 
-export const boundaryCost = ({ fragment, emergency }: Pick<LineCandidate, "fragment" | "emergency">, nextWord: string, locale: WrapLocale = "ko", following = "") => {
+export const boundaryCost = ({ fragment, emergency }: Pick<LineCandidate, "fragment" | "emergency">, nextWord: string, locale: WrapLocale = "ko", following = "", punctuationFragment = fragment) => {
   if (emergency) return 0.75;
-  if (sentenceEnd.test(fragment)) return 0;
-  if (clauseEnd.test(fragment)) return 0.02;
+  if (sentenceEnd.test(punctuationFragment)) return 0;
+  if (clauseEnd.test(punctuationFragment)) return 0.02;
   if (locale === "ko" && protectedPair(fragment, nextWord, following)) return 0.65;
   if (locale === "ko" && boundModifier.test(fragment)) return 0.45;
   if (locale === "en") return englishBoundaryPreference(fragment.match(/\S+$/u)?.[0] ?? "", nextWord);

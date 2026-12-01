@@ -1,5 +1,5 @@
 import { boundariesOf, candidatesFrom } from "./boundaries.js";
-import { visibleText } from "./segmentation.js";
+import { isBreakableSpace, visibleText } from "./segmentation.js";
 import { boundaryCost, lineCost } from "./scoring.js";
 import type { Boundary, LineCandidate, ParagraphOptions, PlannedLine, WrapDecision } from "./types.js";
 
@@ -9,6 +9,14 @@ interface Choice {
   next: number;
   width: number;
 }
+
+const punctuationBefore = (text: string, offset: number) => {
+  let end = offset;
+  while (end > 0 && isBreakableSpace(text[end - 1]!)) end--;
+  let start = end;
+  while (start > 0 && /[”’"')\]]/u.test(text[start - 1]!)) start--;
+  return text.slice(Math.max(0, start - 1), end);
+};
 
 const greedyPlan = (text: string, points: Boundary[], options: ParagraphOptions, trace?: (decision: WrapDecision) => void): PlannedLine[] => {
   const lines: PlannedLine[] = [];
@@ -32,7 +40,7 @@ const balancedPlan = (text: string, points: Boundary[], options: ParagraphOption
   let spanIndex = 0;
   const costs = points.map((point) => {
     if (point.emergency) return cjk ? 1.8 : 0.75;
-    if (cjk) return boundaryCost({ fragment: point.leftWord ?? text.slice(Math.max(0, point.offset - 8), point.offset).trimEnd(), emergency: false }, point.rightWord ?? "", options.locale);
+    if (cjk) return boundaryCost({ fragment: point.leftWord ?? "", emergency: false }, point.rightWord ?? "", options.locale, "", punctuationBefore(text, point.offset));
     while (spanIndex + 1 < spans.length && spans[spanIndex + 1]!.index < point.offset) spanIndex++;
     const preceding = spans[spanIndex];
     const fragment = preceding && preceding.index < point.offset ? preceding[0] : "";

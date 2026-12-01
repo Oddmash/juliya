@@ -17,6 +17,36 @@ test("uses bounded context to distinguish Korean predicate and noun homographs",
   assert.equal(cost("ko", "읽어", "주었다."), 0.65);
 });
 
+test("preserves sentence punctuation preferences across mixed-script CJK whitespace", () => {
+  const text = "A plan. I will start.";
+  for (const locale of ["ja", "zh", "zh-Hans"]) {
+    const lines = wrap(text, { locale, width: 17, measure: value => value.length });
+    assert.deepEqual(lines.map(line => line.text), ["A plan. ", "I will start."]);
+  }
+  for (const locale of ["ja", "zh"]) {
+    const quoted = 'A plan."   We start.';
+    const lines = wrap(quoted, { locale, width: 12, measure: value => value.length });
+    assert.equal(lines.length, 2);
+    assert.equal(lines[0].text.trimEnd(), 'A plan."');
+  }
+});
+
+
+test("preserves feasible phrase preferences without increasing line count", () => {
+  for (const [locale, text, width, phrase] of [
+    ["ko", "이 문서를 다시 줄 수 있다. 다음 단계로 이동한다.", 10, "다시 줄"],
+    ["en", "Please confirm the client will run the task before noon.", 17, "will run"],
+    ["ja", "この資料を読みます。次の資料も確認します。", 9, "読みます"],
+    ["zh", "请保存所有文件并检查三个新的应用程序。", 8, "所有文件"],
+  ]) {
+    const options = { locale, width, measure };
+    const lines = wrap(text, options);
+    assert.equal(lines.length, wrap(text, { ...options, strategy: "greedy" }).length);
+    assert.ok(lines.some(line => line.text.includes(phrase)), phrase);
+  }
+});
+
+
 test("prefers English determiner, preposition, auxiliary, phrasal and unit pairs", () => {
   for (const [left, right] of [["the", "document"], ["within", "limits"], ["will", "run"], ["pick", "up"], ["32", "GB"], ["state-of-the-art", "tool"]]) {
     assert.ok(cost("en", left, right) > 0.06, left);
@@ -56,19 +86,5 @@ test("mixed original prose preserves source, line budget and graphemes in all lo
       }
       assert.ok(balanced.length <= greedy.length);
     }
-  }
-});
-
-test("preserves feasible phrase preferences without increasing line count", () => {
-  for (const [locale, text, width, phrase] of [
-    ["ko", "이 문서를 다시 줄 수 있다. 다음 단계로 이동한다.", 10, "다시 줄"],
-    ["en", "Please confirm the client will run the task before noon.", 17, "will run"],
-    ["ja", "この資料を読みます。次の資料も確認します。", 9, "読みます"],
-    ["zh", "请保存所有文件并检查三个新的应用程序。", 8, "所有文件"],
-  ]) {
-    const options = { locale, width, measure };
-    const lines = wrap(text, options);
-    assert.equal(lines.length, wrap(text, { ...options, strategy: "greedy" }).length);
-    assert.ok(lines.some(line => line.text.includes(phrase)), phrase);
   }
 });
