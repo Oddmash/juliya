@@ -5,6 +5,7 @@ import type { Boundary, LineCandidate, ParagraphOptions, PlannedLine, WrapDecisi
 
 interface Choice {
   count: number;
+  orphans: number;
   cost: number;
   next: number;
   width: number;
@@ -49,18 +50,32 @@ const balancedPlan = (text: string, points: Boundary[], options: ParagraphOption
     const following = options.locale === "en" ? "" : [spans[rightIndex + 1]?.[0], spans[rightIndex + 2]?.[0]].filter(Boolean).join(" ");
     return boundaryCost({ fragment, emergency: false }, right?.index === point.offset ? right[0] : "", options.locale, following);
   });
-  choices[last] = { count: 0, cost: 0, next: last, width: 0 };
+  const avoidOrphans = options.locale === "en" && spans.length >= 3;
+  const singleWord = (fragment: string) => {
+    let words = 0;
+    for (const token of fragment.matchAll(/\S+/gu)) {
+      if (/[\p{L}\p{N}]/u.test(token[0]) && ++words > 1) return false;
+    }
+    return words === 1;
+  };
+  choices[last] = { count: 0, orphans: 0, cost: 0, next: last, width: 0 };
   for (let start = last - 1; start >= 0; start--) {
     let best: Choice | undefined;
     for (const candidate of candidatesFrom(text, points, start, options)) {
       const tail = choices[candidate.next]!;
+      // This is a two-line heading preference. Longer prose keeps phrase scoring.
+      const orphans = avoidOrphans && start === 0 && tail.count === 1 && !candidate.emergency
+        ? Number(singleWord(candidate.fragment)) + Number(singleWord(visibleText(text.slice(points[candidate.next]!.offset))))
+        : 0;
       const choice = {
         count: tail.count + 1,
+        orphans,
         cost: tail.cost + lineCost(candidate, options.width, candidate.next === last, "", options.locale, costs[candidate.next]),
         next: candidate.next,
         width: candidate.width,
       };
-      if (!best || choice.count < best.count || (choice.count === best.count && choice.cost < best.cost)) best = choice;
+      if (!best || choice.count < best.count || (choice.count === best.count &&
+        (choice.orphans < best.orphans || (choice.orphans === best.orphans && choice.cost < best.cost)))) best = choice;
     }
     if (!best) throw new Error("No line candidate");
     choices[start] = best;
