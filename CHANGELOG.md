@@ -1,5 +1,11 @@
 # 변경 이력
 
+## [0.6.1](docs/releases/v0.6.1.md)
+
+- Recognize common Korean lexical and derived adverbs and conservative predicate inflections in balanced wrapping.
+- Preserve contracted predicate pairs while rejecting nominal and particle homographs.
+- Preserve source, explicit breaks, width constraints, minimum line count, greedy behavior and other locales.
+
 ## [0.6.0](docs/releases/v0.6.0.md)
 
 - Add opt-in runtime diagnostics for DOM and React wrapping and scope configuration.
