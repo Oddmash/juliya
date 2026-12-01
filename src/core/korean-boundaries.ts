@@ -42,6 +42,18 @@ const isConjugatedStem = (stem: string) => {
   return candidates.some(candidate => isKnownStem(prefix + String.fromCharCode(0xac00 + open + (candidate - vowel) * 28)));
 };
 
+const imperativeEnding = /^([가-힣]+?)(?:으?세요|으?십시오|셔요|읍시다|자)$/u;
+const isImperativeOrPropositive = (head: string) => {
+  if (head === "하자") return false; // Also a common noun meaning a defect.
+  const explicit = imperativeEnding.exec(head);
+  if (explicit && isConjugatedStem(explicit[1]!)) return true;
+  if (!head.endsWith("시다")) return false;
+  const stem = head.slice(0, -2);
+  if (!stem) return false;
+  const last = stem.charCodeAt(stem.length - 1) - 0xac00;
+  return last % 28 === 17 && isKnownStem(stem.slice(0, -1) + String.fromCharCode(0xac00 + last - 17));
+};
+
 const nominalAttributiveHomographs = new Set(["간", "본", "볼", "줄", "잔", "선", "핀", "온"]);
 
 const isInflectedPredicate = (head: string) => {
@@ -63,7 +75,7 @@ const isPredicate = (word: string, following = "") => {
     return (final === 8 && /^수(?:도|는|가|만)? (?:있|없)/u.test(following)) ||
       /^(?:것|듯)(?:[은는이가을를도만에]|\s|$)/u.test(following);
   }
-  if (explicitPredicateEnding.test(head) || isInflectedPredicate(head)) return true;
+  if (explicitPredicateEnding.test(head) || isInflectedPredicate(head) || isImperativeOrPropositive(head)) return true;
   const ambiguous = ambiguousEnding.exec(head);
   return ambiguous !== null && isConjugatedStem(ambiguous[1]!);
 };
