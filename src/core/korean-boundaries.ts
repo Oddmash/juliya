@@ -53,14 +53,27 @@ const isInflectedPredicate = (head: string) => {
   return vowelPredicateStems.has(stem) || productiveStem.test(stem);
 };
 
-const isPredicate = (word: string) => {
+const isPredicate = (word: string, following = "") => {
   const match = /^([가-힣]+)[.!?。！？…,;:]?$/u.exec(word);
   if (!match) return false;
   const head = match[1]!;
+  // A following dependent noun is stronger evidence than the spelling alone.
+  if (nominalAttributiveHomographs.has(head)) {
+    const final = (head.charCodeAt(head.length - 1) - 0xac00) % 28;
+    return (final === 8 && /^수(?:도|는|가|만)? (?:있|없)/u.test(following)) ||
+      /^(?:것|듯)(?:[은는이가을를도만에]|\s|$)/u.test(following);
+  }
   if (explicitPredicateEnding.test(head) || isInflectedPredicate(head)) return true;
   const ambiguous = ambiguousEnding.exec(head);
   return ambiguous !== null && isConjugatedStem(ambiguous[1]!);
 };
 
-export const isKoreanAdverbPredicateBoundary = (left: string, right: string) =>
-  isAdverbial(left.replace(/^[([{「『“‘]+/u, "")) && isPredicate(right);
+export const isKoreanAdverbPredicateBoundary = (left: string, right: string, following = "") =>
+  isAdverbial(left.replace(/^[([{「『“‘]+/u, "")) && isPredicate(right, following);
+
+export const isKoreanAuxiliaryBoundary = (left: string, right: string) =>
+  (/^수(?:도|는|가|만)?$/u.test(left) && /^(?:있|없)/u.test(right)) ||
+  (/^(?:[가-힣]+)(?:아|어|여|해|고|지)$/u.test(left) &&
+  isPredicate(left) &&
+  /^(?:보|주|버리|놓|두|있|않|싶|말)(?:다|고|는|았다|었다|아요|어요|세요|습니다|니다|을|지|려|며|면|겠다|았|었|아|어|인)?[.!?。！？…,;:]?$/u.test(right));
+

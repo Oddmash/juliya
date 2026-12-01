@@ -1,6 +1,6 @@
 import { boundariesOf, candidatesFrom } from "./boundaries.js";
 import { visibleText } from "./segmentation.js";
-import { lineCost } from "./scoring.js";
+import { boundaryCost, lineCost } from "./scoring.js";
 import type { Boundary, LineCandidate, ParagraphOptions, PlannedLine, WrapDecision } from "./types.js";
 
 interface Choice {
@@ -27,9 +27,20 @@ const greedyPlan = (text: string, points: Boundary[], options: ParagraphOptions,
 const balancedPlan = (text: string, points: Boundary[], options: ParagraphOptions, trace?: (decision: WrapDecision) => void): PlannedLine[] => {
   const last = points.length - 1;
   const choices: Choice[] = [];
-  const nextWords = (options.locale ?? "ko") === "ko"
-    ? points.map(({ offset }) => text.slice(offset).match(/^\S+/u)?.[0] ?? "")
-    : [];
+  const cjk = options.locale === "ja" || options.locale === "zh" || options.locale === "zh-Hans";
+  const spans = cjk ? [] : Array.from(text.matchAll(/\S+/gu));
+  let spanIndex = 0;
+  const costs = points.map((point) => {
+    if (point.emergency) return cjk ? 1.8 : 0.75;
+    if (cjk) return boundaryCost({ fragment: point.leftWord ?? text.slice(Math.max(0, point.offset - 8), point.offset).trimEnd(), emergency: false }, point.rightWord ?? "", options.locale);
+    while (spanIndex + 1 < spans.length && spans[spanIndex + 1]!.index < point.offset) spanIndex++;
+    const preceding = spans[spanIndex];
+    const fragment = preceding && preceding.index < point.offset ? preceding[0] : "";
+    const rightIndex = preceding?.index === point.offset ? spanIndex : spanIndex + 1;
+    const right = spans[rightIndex];
+    const following = options.locale === "en" ? "" : [spans[rightIndex + 1]?.[0], spans[rightIndex + 2]?.[0]].filter(Boolean).join(" ");
+    return boundaryCost({ fragment, emergency: false }, right?.index === point.offset ? right[0] : "", options.locale, following);
+  });
   choices[last] = { count: 0, cost: 0, next: last, width: 0 };
   for (let start = last - 1; start >= 0; start--) {
     let best: Choice | undefined;
@@ -37,7 +48,7 @@ const balancedPlan = (text: string, points: Boundary[], options: ParagraphOption
       const tail = choices[candidate.next]!;
       const choice = {
         count: tail.count + 1,
-        cost: tail.cost + lineCost(candidate, options.width, candidate.next === last, nextWords[candidate.next], options.locale),
+        cost: tail.cost + lineCost(candidate, options.width, candidate.next === last, "", options.locale, costs[candidate.next]),
         next: candidate.next,
         width: candidate.width,
       };
@@ -68,3 +79,4 @@ export const planParagraph = (text: string, options: ParagraphOptions, trace?: (
   const points = boundariesOf(text, options);
   return options.strategy === "greedy" ? greedyPlan(text, points, options, trace) : balancedPlan(text, points, options, trace);
 };
+

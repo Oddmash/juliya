@@ -1,5 +1,8 @@
 import type { LineCandidate, WrapLocale } from "./types.js";
-import { isKoreanAdverbPredicateBoundary } from "./korean-boundaries.js";
+import { isKoreanAdverbPredicateBoundary, isKoreanAuxiliaryBoundary } from "./korean-boundaries.js";
+import { englishBoundaryPreference } from "./english-boundaries.js";
+import { japaneseBoundaryPreference } from "./japanese-boundaries.js";
+import { chineseBoundaryPreference } from "./chinese-boundaries.js";
 
 const sentenceEnd = /[.!?。！？…][”’"')\]]*$/u;
 const clauseEnd = /[,;:，、；：]$/u;
@@ -25,27 +28,29 @@ const compounds: Readonly<Record<string, readonly string[]>> = {
   접근: ["가능한"],
 };
 
-const protectedPair = (fragment: string, nextWord: string) => {
+const protectedPair = (fragment: string, nextWord: string, following = "") => {
   const left = fragment.match(/\S+$/u)?.[0] ?? "";
-  if (isKoreanAdverbPredicateBoundary(left, nextWord)) return true;
+  if (isKoreanAdverbPredicateBoundary(left, nextWord, following) || isKoreanAuxiliaryBoundary(left, nextWord)) return true;
   if (numeralModifier.test(left) && counterHead.test(nextWord)) return true;
   if (technicalPrefix.test(left) && technicalHead.test(nextWord)) return true;
   return Object.hasOwn(compounds, left) && compounds[left]!.some((head) => nextWord.startsWith(head));
 };
 
-const englishModifier = /(?:^|\s)(?:a|an|the|this|that|these|those|every|each|some|my|your|our|their|its|to|of|for|with|from|in|on|at|as)$/iu;
-const boundaryCost = ({ fragment, emergency }: LineCandidate, nextWord: string, locale: WrapLocale = "ko") => {
+export const boundaryCost = ({ fragment, emergency }: Pick<LineCandidate, "fragment" | "emergency">, nextWord: string, locale: WrapLocale = "ko", following = "") => {
   if (emergency) return 0.75;
   if (sentenceEnd.test(fragment)) return 0;
   if (clauseEnd.test(fragment)) return 0.02;
-  if (locale === "ko" && protectedPair(fragment, nextWord)) return 0.65;
+  if (locale === "ko" && protectedPair(fragment, nextWord, following)) return 0.65;
   if (locale === "ko" && boundModifier.test(fragment)) return 0.45;
-  if (locale === "en" && englishModifier.test(fragment)) return 0.45;
+  if (locale === "en") return englishBoundaryPreference(fragment.match(/\S+$/u)?.[0] ?? "", nextWord);
+  if (locale === "ja") return japaneseBoundaryPreference(fragment, nextWord);
+  if (locale === "zh" || locale === "zh-Hans") return chineseBoundaryPreference(fragment, nextWord);
   return 0.06;
 };
 
-export const lineCost = (candidate: LineCandidate, availableWidth: number, isLast: boolean, nextWord = "", locale: WrapLocale = "ko") => {
+export const lineCost = (candidate: LineCandidate, availableWidth: number, isLast: boolean, nextWord = "", locale: WrapLocale = "ko", preparedCost?: number, following = "") => {
   const slack = (availableWidth - Math.min(candidate.width, availableWidth)) / availableWidth;
   const overflow = Math.max(0, candidate.width - availableWidth) / availableWidth;
-  return slack ** 2 + overflow ** 2 * 4 + (isLast ? 0 : boundaryCost(candidate, nextWord, locale));
+  return slack ** 2 + overflow ** 2 * 4 + (isLast ? 0 : (preparedCost ?? boundaryCost(candidate, nextWord, locale, following)));
 };
+
