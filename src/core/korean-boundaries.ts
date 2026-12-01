@@ -42,6 +42,22 @@ const isConjugatedStem = (stem: string) => {
   return candidates.some(candidate => isKnownStem(prefix + String.fromCharCode(0xac00 + open + (candidate - vowel) * 28)));
 };
 
+const imperativeEnding = /^([가-힣]+?)(?:으?세요|으?십시오|셔요|읍시다|자)$/u;
+const nominalPropositiveHomographs = new Set(["하자", "피자", "주자", "서자"]);
+const isImperativeOrPropositive = (head: string) => {
+  if (nominalPropositiveHomographs.has(head)) return false;
+  const explicit = imperativeEnding.exec(head);
+  if (explicit && isConjugatedStem(explicit[1]!)) return true;
+  if (!head.endsWith("시다")) return false;
+  const stem = head.slice(0, -2);
+  if (!stem) return false;
+  const last = stem.charCodeAt(stem.length - 1) - 0xac00;
+  if (last % 28 !== 17) return false;
+  const prefix = stem.slice(0, -1);
+  const open = 0xac00 + last - 17;
+  return isKnownStem(prefix + String.fromCharCode(open)) || isKnownStem(prefix + String.fromCharCode(open + 8));
+};
+
 const nominalAttributiveHomographs = new Set(["간", "본", "볼", "줄", "잔", "선", "핀", "온"]);
 
 const isInflectedPredicate = (head: string) => {
@@ -63,7 +79,7 @@ const isPredicate = (word: string, following = "") => {
     return (final === 8 && /^수(?:도|는|가|만)? (?:있|없)/u.test(following)) ||
       /^(?:것|듯)(?:[은는이가을를도만에]|\s|$)/u.test(following);
   }
-  if (explicitPredicateEnding.test(head) || isInflectedPredicate(head)) return true;
+  if (explicitPredicateEnding.test(head) || isInflectedPredicate(head) || isImperativeOrPropositive(head)) return true;
   const ambiguous = ambiguousEnding.exec(head);
   return ambiguous !== null && isConjugatedStem(ambiguous[1]!);
 };
