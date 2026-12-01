@@ -283,7 +283,7 @@ const verifyLandingGeometry = async (page) => {
 	}), "brand copy is left of the demo on desktop and above it on smaller screens");
 	assert.equal(await page.locator(".specimen-examples, .specimen-progress, .landing-proof-note").count(), 0);
 	await verifyHeaderGeometry(page);
-	assert.ok(await page.locator(".code-toolbar").evaluate(toolbar => {
+	assert.ok(await page.locator("#install .code-toolbar").evaluate(toolbar => {
 		const list = toolbar.querySelector(".code-tabs");
 		const copy = toolbar.querySelector(".copy-code");
 		const { top, bottom, left, right } = toolbar.getBoundingClientRect();
@@ -369,6 +369,26 @@ try {
 	const widenedLines = await corpusRenderedLines();
 	assert.notDeepEqual(widenedLines[0], widenedLines[1], "search after widening displays contrasting line boundaries");
 	const corpusSelect = corpus.locator("#corpus-language");
+	const verifyCorpusMenu = async () => {
+		await corpusSelect.scrollIntoViewIfNeeded();
+		await corpusSelect.press("Enter");
+		const menu = corpus.locator(".corpus-controls").getByRole("listbox");
+		await menu.waitFor();
+		assert.equal(await menu.getByRole("option").count(), 4);
+		assert.ok(await menu.evaluate(list => {
+			const bounds = list.getBoundingClientRect();
+			return bounds.left >= -1 && bounds.right <= innerWidth + 1 &&
+				[...list.querySelectorAll('[role="option"]')].every(option => {
+					const range = document.createRange();
+					range.selectNodeContents(option);
+					const rects = [...range.getClientRects()].filter(rect => rect.width > 0);
+					return rects.length > 0 && rects.every(rect => Math.abs(rect.top - rects[0].top) <= 1 && rect.left >= bounds.left && rect.right <= bounds.right);
+				});
+		}), "all four corpus menu labels fit without wrapping or horizontal clipping");
+		await corpusSelect.press("Escape");
+		await menu.waitFor({ state: "hidden" });
+	};
+	await verifyCorpusMenu();
 	for (const [label, language] of [["日本語", "ja"], ["简体中文", "zh-Hans"], ["English", "en"]]) {
 		await corpusSelect.press("Enter");
 		await corpus.getByRole("option", { name: label, exact: true }).click();
@@ -393,6 +413,22 @@ try {
 	await corpus.locator("#corpus-layout-status:not([data-layout-match=pending])").waitFor();
 	const sliderLines = await corpusRenderedLines();
 	assert.equal(await corpus.locator("#corpus-layout-status").getAttribute("data-layout-match"), JSON.stringify(sliderLines[0]) === JSON.stringify(sliderLines[1]) ? "same" : "different");
+	await corpus.setViewportSize({ width: 320, height: 812 });
+	await verifyCorpusMenu();
+	const config = corpus.locator("#configuration");
+	await corpus.evaluate(() => Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async value => { window.copiedText = value; } } }));
+	for (const [file, expected] of [["juliya.json", /"locale": "ko"/], ["app.tsx", /JuliyaProvider/], ["scope.ts", /mountJuliyaScope/]]) {
+		await config.getByRole("tab", { name: file, exact: true }).click();
+		const panel = config.getByRole("tabpanel");
+		assert.equal(await panel.count(), 1);
+		const snippet = await panel.locator("pre code").textContent();
+		assert.match(snippet, expected);
+		await config.getByRole("button", { name: "복사", exact: true }).click();
+		await corpus.waitForFunction(expected => window.copiedText === expected, snippet);
+		assert.equal(await corpus.evaluate(() => window.copiedText), snippet);
+	}
+	assert.ok(await corpus.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2), "configuration tabs fit the narrow viewport");
+	await corpus.setViewportSize(desktop);
 	await corpus.locator("#corpus-showcase a[href$='/corpus/']").click();
 	await corpus.waitForURL(origin + "/corpus/");
 	assert.equal(await corpus.locator(".corpus-entry").count(), 48);
@@ -449,7 +485,7 @@ try {
 			return sample;
 		};
 		const sample = await verifyLanguage();
-		const snippet = await localized.getByRole("tabpanel").locator("pre code").textContent();
+		const snippet = await localized.locator("#install").getByRole("tabpanel").locator("pre code").textContent();
 		assert.match(snippet, new RegExp(`<JuliyaProvider locale="${language === "zh" ? "zh-Hans" : language}">`));
 		assert.match(snippet, /<JuliyaText as="h1">/);
 		assert.doesNotMatch(snippet, /<JuliyaText[^>]*locale=/);
@@ -546,7 +582,7 @@ try {
 	await page.getByRole("option", { name: "한국어", exact: true }).click();
 	await demoLocale.filter({ hasText: "한국어" }).waitFor();
 	await verifySpecimen(page, true);
-	const reactSnippet = await page.getByRole("tabpanel").locator("pre code").textContent();
+	const reactSnippet = await page.locator("#install").getByRole("tabpanel").locator("pre code").textContent();
 	assert.match(reactSnippet, /<JuliyaProvider locale="ko">/);
 	assert.match(reactSnippet, /<JuliyaText as="h1">/);
 	assert.doesNotMatch(reactSnippet, /<JuliyaText[^>]*locale=/);
@@ -638,25 +674,25 @@ try {
 	);
 	await page.getByRole("tab", { name: "Vue", exact: true }).click();
 	assert.ok(
-		(await page.getByRole("tabpanel").textContent()).includes(
+		(await page.locator("#install").getByRole("tabpanel").textContent()).includes(
 			"juliyaDirective",
 		),
 	);
 	await page.getByRole("tab", { name: "Core", exact: true }).click();
-	assert.match(await page.getByRole("tabpanel").locator("pre code").textContent(), /createCanvasMeasure/);
+	assert.match(await page.locator("#install").getByRole("tabpanel").locator("pre code").textContent(), /createCanvasMeasure/);
 	await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (value) => { window.copiedText = value; } } }));
-	const copy = page.locator(".code-toolbar").getByRole("button", { name: "복사", exact: true });
-	const coreSnippet = await page.getByRole("tabpanel").locator("pre code").textContent();
+	const copy = page.locator("#install .code-toolbar").getByRole("button", { name: "복사", exact: true });
+	const coreSnippet = await page.locator("#install").getByRole("tabpanel").locator("pre code").textContent();
 	await copy.press("Enter");
-	await page.locator(".code-toolbar").getByRole("button", { name: "복사 완료", exact: true }).waitFor();
+	await page.locator("#install .code-toolbar").getByRole("button", { name: "복사 완료", exact: true }).waitFor();
 	await page.locator(".copy-toast-region .om-toast").getByRole("status").getByText("복사 완료", { exact: true }).waitFor();
 	assert.equal(await page.evaluate(() => window.copiedText), coreSnippet);
-	assert.equal(await page.locator(".code-toolbar .copy-code").evaluate(button => document.activeElement === button), true);
+	assert.equal(await page.locator("#install .code-toolbar .copy-code").evaluate(button => document.activeElement === button), true);
 	assert.equal(await page.locator(".copy-toast-region .om-toast").count(), 1);
 	assert.ok(await page.locator("#install .code-body:visible").evaluate(body => parseFloat(getComputedStyle(body).paddingTop) <= 20), "code starts close to the toolbar");
 	await page.locator(".copy-toast-region").getByRole("button", { name: "알림 닫기" }).click();
 	await page.locator(".copy-toast-region .om-toast").waitFor({ state: "hidden" });
-	await page.locator(".code-toolbar").getByRole("button", { name: "복사", exact: true }).waitFor();
+	await page.locator("#install .code-toolbar").getByRole("button", { name: "복사", exact: true }).waitFor();
 	const staticPage = await openPage(desktop);
 	const exampleDir = await mkdtemp(resolve(tmpdir(), "juliya-cdn-"));
 	try {
@@ -669,8 +705,8 @@ try {
 			const localePage = locale === "ko" ? page : await openPage(desktop);
 			if (locale !== "ko") await localePage.goto(`${origin}/${prefix}`);
 			await localePage.getByRole("tab", { name: "HTML", exact: true }).click();
-			const landingHtml = await localePage.getByRole("tabpanel").locator("pre code").textContent();
-			assert.ok((await localePage.getByRole("tabpanel").locator(".code-foot a").getAttribute("href")).endsWith(`/${prefix}docs/dom/`));
+			const landingHtml = await localePage.locator("#install").getByRole("tabpanel").locator("pre code").textContent();
+			assert.ok((await localePage.locator("#install").getByRole("tabpanel").locator(".code-foot a").getAttribute("href")).endsWith(`/${prefix}docs/dom/`));
 			const htmlGuide = await openPage(desktop);
 			await htmlGuide.goto(`${origin}/${prefix}docs/dom/`);
 			const guideHtml = await htmlGuide.locator("#doc-content pre code").first().textContent();
