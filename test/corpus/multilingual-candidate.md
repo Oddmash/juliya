@@ -26,6 +26,19 @@ The core source hashes were recorded before evaluating the holdout. No rules wer
 - Japanese: particle and auxiliary attachment, limited attributive preference and stronger word-interior cost.
 - Simplified Chinese: numeral/classifier and modifier preferences, stronger word-interior cost.
 - Punctuation candidate legality is unchanged. This candidate does not add full dictionary segmentation, complete idiom recognition, or exhaustive kinsoku coverage.
-- Existing core tests (34) and five new tests passed with an isolated core build. Full package, adapters, browser/native CSS comparison and exact-head independent review are still required. The attempted local Chromium launch failed at a macOS permission boundary.
+- Existing core tests (34) and five new tests passed with an isolated core build. Full package, adapters and framework browser tests passed in [CI](https://github.com/Oddmash/juliya/actions/runs/46574120330) on the same engine source (the failed site check was a standalone example version mismatch). Independent review and exact-head CI remain required. The attempted local Chromium launch failed at a macOS permission boundary; remote CI supplies the browser comparison below.
 
 Reproduce after building both revisions using `node --expose-gc test/corpus/compare-candidate.mjs /absolute/baseline/dist/core/wrap.js development`. Run the holdout only after freezing the candidate. Do not tune against its output.
+
+## Actual Chromium comparison
+
+[Corpus Benchmark](https://github.com/Oddmash/juliya/actions/runs/46574627965), Chromium 159.0.8154.6, 28 development fixtures, three font stacks and five widths. Each locale and mode has 105 layouts. CSS uses normal word breaking, normal whitespace and emergency overflow wrapping. The two engines use the same Canvas font and container as the native sample. All three modes had zero DOM overflow in the measured layouts.
+
+| Locale | Lines (CSS / 0.6.1 / candidate) | Intl word-interior breaks (CSS / 0.6.1 / candidate) | Kinsoku violations (CSS / 0.6.1 / candidate) | Mean normalized width deviation (CSS / 0.6.1 / candidate) |
+| --- | --- | --- | --- | --- |
+| ko | 439 / 459 / 459 | 194 / 3 / 3 | n/a | 0.2009 / 0.0812 / 0.0817 |
+| en | 472 / 473 / 473 | 0 / 0 / 0 | n/a | 0.1948 / 0.0832 / 0.0934 |
+| ja | 367 / 379 / 379 | 102 / 7 / 7 | 6 / 0 / 0 | 0.1894 / 0.0665 / 0.0731 |
+| zh | 370 / 370 / 370 | 84 / 7 / 7 | 0 / 0 / 0 | 0.2194 / 0.0622 / 0.0621 |
+
+Native CSS may fit more words by splitting lexical units, notably in Korean and Japanese. The candidate does not add lines relative to v0.6.1. The Japanese and Chinese counts are not independent judgments of meaning or comprehensive kinsoku compliance. The comparison deliberately reports the trade-off in English and Japanese visual slack rather than claiming a win on every metric.
