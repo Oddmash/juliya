@@ -97,7 +97,7 @@ export const CorpusShowcase = ({ locale, samples }: { locale: SiteLocale; sample
 			<div className="corpus-controls">
 				<div className="control-range">
 					<label htmlFor="corpus-language">{copy.textLanguage}</label>
-					<SelectDropdown id="corpus-language" value={language} options={languages.map(value => ({ value, label: languageNames[value] }))} onValueChange={value => { if (value !== language) { autoWidth.current = true; setFailedWidthLimit(undefined); setLayout(undefined); setLanguage(value as SiteLocale); } }} />
+					<SelectDropdown id="corpus-language" value={language} options={languages.map(value => ({ value, label: languageNames[value], lang: engineLocale(value) }))} onValueChange={value => { if (value !== language) { autoWidth.current = true; setFailedWidthLimit(undefined); setLayout(undefined); setLanguage(value as SiteLocale); } }} />
 				</div>
 				<div className="control-range">
 					<div className="corpus-width-label"><label htmlFor="corpus-width">{copy.width}</label><output htmlFor="corpus-width">{width}px</output></div>
