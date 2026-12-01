@@ -1,27 +1,37 @@
 export const fallbackAttribute = "data-juliya-fallback";
 
-const sheets = new WeakMap<Document, { element: HTMLStyleElement; references: number }>();
+type StyleScope = Document | ShadowRoot;
+const sheets = new WeakMap<StyleScope, { element?: HTMLStyleElement; references: number }>();
+
+export const hardBreakAttribute = "data-juliya-hard-break";
+export const fallbackRules = `
+:where([data-juliya-fallback]) { white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; }
+:where([data-juliya-fallback="react"], [data-juliya-fallback="react-no-break"]) { display: block; text-wrap: pretty; }
+:where([data-juliya-fallback="react-no-break"], [data-juliya-fallback="dom-no-break"]) { overflow-wrap: normal; }
+:where([data-juliya-fallback]) [data-juliya-hard-break] { white-space: pre; }
+`;
+export const layeredFallbackRules = `@layer juliya-fallback {${fallbackRules}}`;
 
 export const fallbackValue = (kind: "react" | "dom", breakLongWords: boolean) =>
   breakLongWords ? kind : `${kind}-no-break`;
 
-export const retainFallbackStyles = (document: Document) => {
-  let sheet = sheets.get(document);
+export const retainFallbackStyles = (target: HTMLElement) => {
+  const document = target.ownerDocument;
+  const root = target.getRootNode();
+  const scope = root.nodeType === 11 && "host" in root ? root as ShadowRoot : document;
+  let sheet = sheets.get(scope);
   if (!sheet) {
-    const element = document.createElement("style");
-    element.setAttribute("data-juliya-fallback-styles", "");
-    const rules = `
-:where([data-juliya-fallback]) { white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; }
-:where([data-juliya-fallback="react"], [data-juliya-fallback="react-no-break"]) { display: block; text-wrap: pretty; }
-:where([data-juliya-fallback="react-no-break"], [data-juliya-fallback="dom-no-break"]) { overflow-wrap: normal; }
-`;
-    // A first, low-priority layer also yields to layered consumer CSS.
-    const view = document.defaultView;
-    const layered = view?.CSSLayerBlockRule && view.CSS?.supports("selector(:where(*))");
-    element.textContent = layered ? `@layer juliya-fallback {${rules}}` : rules;
-    (document.head ?? document.documentElement).prepend(element);
+    const external = scope.querySelector('link[rel="stylesheet"][data-juliya-fallback-styles]');
+    const element = external ? undefined : document.createElement("style");
+    if (element) {
+      element.setAttribute("data-juliya-fallback-styles", "");
+      const view = document.defaultView;
+      const layered = view?.CSSLayerBlockRule && view.CSS?.supports("selector(:where(*))");
+      element.textContent = layered ? layeredFallbackRules : fallbackRules;
+      (scope === document ? document.head ?? document.documentElement : scope).prepend(element);
+    }
     sheet = { element, references: 0 };
-    sheets.set(document, sheet);
+    sheets.set(scope, sheet);
   }
   sheet.references++;
   let active = true;
@@ -29,15 +39,15 @@ export const retainFallbackStyles = (document: Document) => {
     if (!active) return;
     active = false;
     if (--sheet.references === 0) {
-      sheet.element.remove();
-      sheets.delete(document);
+      sheet.element?.remove();
+      sheets.delete(scope);
     }
   };
 };
 
 export const mountFallbackStyles = (element: HTMLElement, breakLongWords: boolean) => {
   const original = element.getAttribute(fallbackAttribute);
-  const release = retainFallbackStyles(element.ownerDocument);
+  const release = retainFallbackStyles(element);
   const update = (next: boolean) => {
     const value = fallbackValue("dom", next);
     if (element.getAttribute(fallbackAttribute) !== value) element.setAttribute(fallbackAttribute, value);

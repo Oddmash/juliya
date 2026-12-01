@@ -4,14 +4,19 @@ import { observeKowrap } from "./observe.js";
 import type { KowrapController, MountKowrapOptions } from "./types.js";
 import { mountInline } from "./inline.js";
 import { claimExplicit } from "./ownership.js";
-import { mountFallbackStyles } from "./fallback-styles.js";
+import { hardBreakAttribute, mountFallbackStyles } from "./fallback-styles.js";
 
 const renderLines = (element: HTMLElement, lines: WrappedLine[]) => {
   const doc = element.ownerDocument;
   const fragment = doc.createDocumentFragment();
   lines.forEach((line, index) => {
     fragment.append(doc.createTextNode(line.text));
-    if (line.breakAfter) fragment.append(doc.createTextNode(line.breakAfter));
+    if (line.breakAfter) {
+      const hardBreak = doc.createElement("span");
+      hardBreak.setAttribute(hardBreakAttribute, "");
+      hardBreak.textContent = line.breakAfter;
+      fragment.append(hardBreak);
+    }
     else if (index < lines.length - 1) fragment.append(doc.createElement("br"));
   });
   element.replaceChildren(fragment);

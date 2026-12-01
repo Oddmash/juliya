@@ -9,7 +9,7 @@ import { useWrapLayout } from "./use-wrap-layout.js";
 import { useJuliyaDefaults } from "./juliya-provider.js";
 import { breakOffsets, inlineBreakAttribute, observeInline } from "../../dom/inline.js";
 import { manualLines } from "../../core/segmentation.js";
-import { fallbackValue, retainFallbackStyles } from "../../dom/fallback-styles.js";
+import { fallbackValue, retainFallbackStyles, hardBreakAttribute } from "../../dom/fallback-styles.js";
 
 export interface WrapTextProps extends Omit<TextProps, "children"> {
   children: ReactNode;
@@ -24,7 +24,7 @@ const PlainText = ({ children, as: Tag = "span", locale, strategy = "balanced", 
   const { ref, lines } = useWrapLayout({ text: children, locale, strategy, breakLongWords, forcedBreaks, style, className, tag: Tag, onDiagnostic });
   return <Tag {...props} lang={props.lang ?? locale} className={className} style={style} data-juliya-managed="" data-juliya-fallback={fallbackValue("react", breakLongWords)} ref={ref}>
     {lines.length > 1 ? lines.map((line, index) => <Fragment key={line.start}>
-      {line.text}{line.breakAfter || (index < lines.length - 1 ? <br /> : null)}
+      {line.text}{line.breakAfter ? <span {...{ [hardBreakAttribute]: "" }}>{line.breakAfter}</span> : index < lines.length - 1 ? <br /> : null}
     </Fragment>) : children}
   </Tag>;
 };
@@ -73,7 +73,7 @@ const InlineText = ({ children, as: Tag = "span", locale, strategy = "balanced",
   const offsets = layout?.key === key ? layout.offsets : breakOffsets(manualLines(text, forcedBreaks));
   useEffect(() => {
     if (!ref.current) return;
-    const releaseFallback = retainFallbackStyles(ref.current.ownerDocument);
+    const releaseFallback = retainFallbackStyles(ref.current);
     const observer = observeInline(ref.current, () => ({ inline: true, locale, strategy, breakLongWords, forcedBreaks, onDiagnostic: diagnosticsEnabled ? event => diagnosticRef.current?.(event) : undefined }), (next) => {
       setLayout((previous) => previous?.key === key && previous.offsets.join(",") === next.join(",") ? previous : { key, offsets: next });
     });

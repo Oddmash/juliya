@@ -71,6 +71,17 @@ try {
     });
     assert.deepEqual(consumerStyles.direct, { display: "inline-block", wordBreak: "normal", textWrap: "balance" });
     assert.deepEqual(consumerStyles.layered, consumerStyles.direct);
+    const hardBreak = await page.locator("#hard-break-fixture").evaluate(element => {
+      const style = document.createElement("style");
+      style.textContent = ".hard-break-fixture { white-space: normal; }";
+      document.head.append(style);
+      const result = { text: element.textContent, height: element.getBoundingClientRect().height, whiteSpace: getComputedStyle(element).whiteSpace };
+      style.remove();
+      return result;
+    });
+    assert.equal(hardBreak.text, "A\nB");
+    assert.equal(hardBreak.whiteSpace, "normal");
+    assert.ok(hardBreak.height >= 39);
     const narrow = await page.locator("#title br").count();
     assert.equal(
       await page.locator("#title").textContent(),
@@ -165,7 +176,7 @@ try {
     await page.route(`${origin}/__juliya-dist/**`, async (route) => {
       const path = new URL(route.request().url()).pathname.slice("/__juliya-dist/".length);
       await route.fulfill({
-        contentType: "text/javascript",
+        contentType: path.endsWith(".css") ? "text/css" : "text/javascript",
         body: await readFile(new URL(`../../dist/${path}`, import.meta.url)),
       });
     });
@@ -178,7 +189,37 @@ try {
         body: await readFile(new URL("../../site/app/fonts/geist-mono-ascii.woff2", import.meta.url)),
       });
     });
+    await page.route(`${origin}/__juliya-csp-test`, route => route.fulfill({
+      contentType: "text/html; charset=utf-8",
+      headers: { "Content-Security-Policy": "default-src 'self'; style-src 'self'; script-src 'self'" },
+      body: '<!doctype html><link rel="stylesheet" data-juliya-fallback-styles href="/__juliya-dist/fallback.css"><p id="csp">Text</p>',
+    }));
+    await page.goto(`${origin}/__juliya-csp-test`);
+    const csp = await page.evaluate(async () => {
+      const { mountKowrap } = await import("/__juliya-dist/dom/index.js");
+      const target = document.querySelector("#csp");
+      const controller = mountKowrap(target, { text: "A\nB" });
+      const result = { whiteSpace: getComputedStyle(target).whiteSpace, wordBreak: getComputedStyle(target).wordBreak, text: target.textContent };
+      controller.destroy();
+      return { ...result, external: !!document.querySelector("link[data-juliya-fallback-styles]"), inline: !!document.querySelector("style[data-juliya-fallback-styles]") };
+    });
+    assert.deepEqual(csp, { whiteSpace: "pre-wrap", wordBreak: "keep-all", text: "A\nB", external: true, inline: false });
     await page.goto(`${origin}/__juliya-inline-test`);
+    const shadow = await page.evaluate(async () => {
+      const { mountKowrap } = await import("/__juliya-dist/dom/index.js");
+      const host = document.createElement("div");
+      document.body.append(host);
+      const root = host.attachShadow({ mode: "open" });
+      const target = document.createElement("p");
+      root.append(target);
+      const controller = mountKowrap(target, { text: "Shadow text" });
+      const result = { whiteSpace: getComputedStyle(target).whiteSpace, wordBreak: getComputedStyle(target).wordBreak, installed: !!root.querySelector("style[data-juliya-fallback-styles]") };
+      controller.destroy();
+      const removed = !root.querySelector("style[data-juliya-fallback-styles]");
+      host.remove();
+      return { ...result, removed };
+    });
+    assert.deepEqual(shadow, { whiteSpace: "pre-wrap", wordBreak: "keep-all", installed: true, removed: true });
     const adverbial = await page.evaluate(async () => {
       const { wrap } = await import("/__juliya-dist/index.js");
       const text = "제목이 한 줄에 안 들어가는 건 괜찮습니다. 그런데 줄 끝에 단어가 어색하게 끊기거나 마지막 줄에 몇 글자만 남으면 같은 제목도 읽기 어렵습니다.";

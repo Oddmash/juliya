@@ -26,7 +26,7 @@ const Title = ({ text }: { text: string }) => (
 | `forcedBreaks` | 선택 | readonly number[] | 없음 | 강제 줄바꿈 위치 |
 | `style`, `className` | 선택 | CSSProperties / string | 없음 | 사용자 스타일 |
 
-`JuliyaText`의 서버 HTML과 초기 클라이언트 렌더링에는 사용자가 전달한 스타일만 적용됩니다. 브라우저에 마운트된 뒤에는 낮은 우선순위의 CSS 기본값(block, `white-space: pre-wrap`, `word-break: keep-all`, `text-wrap: pretty`)을 제공합니다. 클래스나 `style`로 덮어쓸 수 있으며 정확한 측정을 위해 요소가 콘텐츠 폭을 갖도록 해야 합니다. 원문의 개행이 초기 SSR에서 바로 보이려면 작성한 CSS에서 `white-space: pre-wrap`을 지정하세요.
+`JuliyaText`의 서버 HTML과 초기 클라이언트 렌더링에는 사용자가 전달한 스타일만 적용됩니다. 브라우저에 마운트된 뒤에는 낮은 우선순위의 CSS 기본값(block, `white-space: pre-wrap`, `word-break: keep-all`, `text-wrap: pretty`)을 제공합니다. 클래스나 `style`로 덮어쓸 수 있으며 정확한 측정을 위해 요소가 콘텐츠 폭을 갖도록 해야 합니다. 원문의 개행이 초기 SSR에서 바로 보이려면 작성한 CSS에서 `white-space: pre-wrap`을 지정하세요. 마운트 후에는 원문 개행이 사용자 `white-space: normal` 설정에도 유지됩니다. CSP 환경에서는 [외부 기본 스타일시트](dom.md)를 먼저 연결할 수 있습니다.
 
 ## JuliyaProvider
 

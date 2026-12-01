@@ -58,7 +58,7 @@ export const useWrapLayout = (options: LayoutOptions) => {
   useEffect(() => {
     const element = elementRef.current;
     if (!element) return;
-    const releaseFallback = element.hasAttribute(fallbackAttribute) ? retainFallbackStyles(element.ownerDocument) : undefined;
+    const releaseFallback = element.hasAttribute(fallbackAttribute) ? retainFallbackStyles(element) : undefined;
     const controller = observeKowrap(element, { text, locale, strategy, breakLongWords, forcedBreaks, onDiagnostic: diagnosticsEnabled ? event => diagnosticRef.current?.(event) : undefined }, ({ lines, measured }) => {
       setLayout((previous) => matches(previous, { text, locale, strategy, breakLongWords, forcedBreaks, tag }) && previous!.measured === measured && sameBreaks(previous!.lines, lines)
         ? previous : { text, locale, strategy, breakLongWords, breakKey, measured, lines });
