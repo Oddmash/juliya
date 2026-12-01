@@ -5,6 +5,7 @@ import type { Boundary, LineCandidate, ParagraphOptions, PlannedLine, WrapDecisi
 
 interface Choice {
   count: number;
+  orphans: number;
   cost: number;
   next: number;
   width: number;
@@ -49,18 +50,24 @@ const balancedPlan = (text: string, points: Boundary[], options: ParagraphOption
     const following = options.locale === "en" ? "" : [spans[rightIndex + 1]?.[0], spans[rightIndex + 2]?.[0]].filter(Boolean).join(" ");
     return boundaryCost({ fragment, emergency: false }, right?.index === point.offset ? right[0] : "", options.locale, following);
   });
-  choices[last] = { count: 0, cost: 0, next: last, width: 0 };
+  const avoidOrphans = options.locale === "en" && spans.length >= 3;
+  choices[last] = { count: 0, orphans: 0, cost: 0, next: last, width: 0 };
   for (let start = last - 1; start >= 0; start--) {
     let best: Choice | undefined;
     for (const candidate of candidatesFrom(text, points, start, options)) {
       const tail = choices[candidate.next]!;
+      const orphan = avoidOrphans && (start === 0 || candidate.next === last) &&
+        !points[start]!.emergency && !candidate.emergency &&
+        /^\s*\S+\s*$/u.test(candidate.fragment) && /[\p{L}\p{N}]/u.test(candidate.fragment);
       const choice = {
         count: tail.count + 1,
+        orphans: tail.orphans + Number(orphan),
         cost: tail.cost + lineCost(candidate, options.width, candidate.next === last, "", options.locale, costs[candidate.next]),
         next: candidate.next,
         width: candidate.width,
       };
-      if (!best || choice.count < best.count || (choice.count === best.count && choice.cost < best.cost)) best = choice;
+      if (!best || choice.count < best.count || (choice.count === best.count &&
+        (choice.orphans < best.orphans || (choice.orphans === best.orphans && choice.cost < best.cost)))) best = choice;
     }
     if (!best) throw new Error("No line candidate");
     choices[start] = best;
