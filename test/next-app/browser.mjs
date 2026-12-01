@@ -71,6 +71,15 @@ try {
     });
     assert.deepEqual(consumerStyles.direct, { display: "inline-block", wordBreak: "normal", textWrap: "balance" });
     assert.deepEqual(consumerStyles.layered, consumerStyles.direct);
+    const firstPaint = await browser.newPage({ javaScriptEnabled: false });
+    try {
+      await firstPaint.goto(origin);
+      const beforeHydration = await firstPaint.locator("#hard-break-fixture").evaluate(element => ({
+        text: element.textContent, height: element.getBoundingClientRect().height,
+      }));
+      assert.equal(beforeHydration.text, "A\nB");
+      assert.ok(beforeHydration.height >= 39, "literal source break is visible without hydration");
+    } finally { await firstPaint.close(); }
     const hardBreak = await page.locator("#hard-break-fixture").evaluate(element => {
       const style = document.createElement("style");
       style.textContent = ".hard-break-fixture { white-space: normal; }";
