@@ -11,7 +11,8 @@ test("consumer styles control JuliyaText before and after hydration", async () =
   const text = "Start with your team today";
   const view = createElement(Fragment, null,
     createElement(JuliyaText, { as: "h2", className: "consumer", id: "plain", locale: "en", style: { color: "red" } }, text),
-    createElement(JuliyaText, { as: "p", className: "consumer", id: "rich", locale: "en" }, "Start with ", createElement("strong", null, "your team"), " today"));
+    createElement(JuliyaText, { as: "p", className: "consumer", id: "rich", locale: "en" }, "Start with ", createElement("strong", null, "your team"), " today"),
+    createElement(JuliyaText, { id: "default", breakLongWords: false }, "A\nB"));
   const dom = new JSDOM('<style>.consumer { display:inline-block; word-break:normal; text-wrap:balance; white-space:normal; overflow-wrap:normal }</style><div id="root">' + renderToString(view) + '</div>');
   const { window } = dom;
   const previous = { window: globalThis.window, document: globalThis.document, environment: globalThis.IS_REACT_ACT_ENVIRONMENT };
@@ -39,10 +40,16 @@ test("consumer styles control JuliyaText before and after hydration", async () =
   const errors = [];
   try {
     verify();
+    assert.equal(window.document.getElementById("default").textContent, "A\nB");
     assert.equal(window.document.querySelector("[data-juliya-fallback-styles]"), null);
     await act(async () => { root = hydrateRoot(window.document.getElementById("root"), view, { onRecoverableError: error => errors.push(error.message) }); });
     verify();
     assert.equal(window.document.querySelectorAll("[data-juliya-fallback-styles]").length, 1);
+    const fallback = window.getComputedStyle(window.document.getElementById("default"));
+    assert.equal(fallback.display, "block");
+    assert.equal(fallback.whiteSpace, "pre-wrap");
+    assert.equal(fallback.overflowWrap, "normal");
+    assert.equal(window.document.getElementById("default").textContent, "A\nB");
     assert.deepEqual(errors, []);
   } finally {
     if (root) await act(async () => root.unmount());
