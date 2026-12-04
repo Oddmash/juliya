@@ -313,6 +313,53 @@ try {
     assert.ok(inline.descendantChanged);
     assert.ok(inline.wide < inline.count);
     assert.ok(inline.preserved);
+    const responsiveInline = await page.evaluate(async () => {
+      const { mountJuliya } = await import("/__juliya-dist/dom/index.js");
+      const frame = document.createElement("div");
+      frame.innerHTML = '<p style="width: 20ch; font: 20px/30px monospace">The <code style="padding-inline: 5ch">YYYY</code> token belongs to the next event and is available now.</p>';
+      document.body.append(frame);
+      const paragraph = frame.querySelector("p");
+      const code = paragraph.querySelector("code");
+      const controller = mountJuliya(paragraph, { inline: true, locale: "en", strategy: "greedy", protectInlineCode: true });
+      const firstBreak = paragraph.querySelector("[data-kowrap-break]");
+      const firstLine = document.createRange();
+      firstLine.setStart(paragraph, 0);
+      if (firstBreak) firstLine.setEndBefore(firstBreak);
+      const line = firstLine.toString().trim();
+      const sameCode = paragraph.querySelector("code") === code;
+      controller.destroy();
+
+      const selections = document.createElement("p");
+      selections.style.cssText = "width: 20ch; font: 20px/30px monospace";
+      selections.textContent = "The selected text must remain the same when this sentence is laid out again.";
+      frame.append(selections);
+      const mounted = mountJuliya(selections, { inline: true, locale: "en" });
+      const first = selections.firstChild;
+      const last = selections.lastChild;
+      const split = first !== last;
+      const selection = document.getSelection();
+      const read = () => {
+        const range = selection.getRangeAt(0);
+        return {
+          text: range.cloneContents().textContent,
+          backward: selection.focusNode === range.startContainer && selection.focusOffset === range.startOffset,
+        };
+      };
+      selection.setBaseAndExtent(last, last.length - 1, first, 2);
+      const before = read();
+      selections.style.width = "80ch";
+      mounted.refresh();
+      const after = read();
+      mounted.destroy();
+      selection.removeAllRanges();
+      frame.remove();
+      return { line, sameCode, split, before, after };
+    });
+    assert.equal(responsiveInline.line, "The YYYY");
+    assert.ok(responsiveInline.sameCode && responsiveInline.split);
+    assert.ok(responsiveInline.before.backward);
+    assert.deepEqual(responsiveInline.after, responsiveInline.before);
+
     const scoped = await page.evaluate(async () => {
       const { mountJuliyaScope } = await import("/__juliya-dist/dom/index.js");
       const root = document.createElement("article");
