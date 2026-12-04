@@ -313,6 +313,126 @@ try {
     assert.ok(inline.descendantChanged);
     assert.ok(inline.wide < inline.count);
     assert.ok(inline.preserved);
+    const responsiveInline = await page.evaluate(async () => {
+      const { mountJuliya } = await import("/__juliya-dist/dom/index.js");
+      const frame = document.createElement("div");
+      frame.innerHTML = '<p style="width: 20ch; font: 20px/30px monospace">The <code style="padding-inline: 5ch">YYYY</code> token belongs to the next event and is available now.</p>';
+      document.body.append(frame);
+      const paragraph = frame.querySelector("p");
+      const code = paragraph.querySelector("code");
+      const controller = mountJuliya(paragraph, { inline: true, locale: "en", strategy: "greedy", protectInlineCode: true });
+      const firstBreak = paragraph.querySelector("[data-kowrap-break]");
+      const firstLine = document.createRange();
+      firstLine.setStart(paragraph, 0);
+      if (firstBreak) firstLine.setEndBefore(firstBreak);
+      const line = firstLine.toString().trim();
+      const sameCode = paragraph.querySelector("code") === code;
+      controller.destroy();
+
+      const selections = document.createElement("p");
+      selections.style.cssText = "width: 20ch; font: 20px/30px monospace";
+      let constructed = 0;
+      customElements.define("juliya-test-decoration", class extends HTMLElement {
+        constructor() {
+          super();
+          constructed++;
+        }
+      });
+      selections.append("The selected text must remain the same when ", document.createElement("juliya-test-decoration"), "this sentence is laid out again.");
+      frame.append(selections);
+      const mounted = mountJuliya(selections, { inline: true, locale: "en" });
+      const first = selections.firstChild;
+      const last = selections.lastChild;
+      const split = selections.querySelectorAll("[data-kowrap-break]").length > 0 && first !== last;
+      const selection = document.getSelection();
+      const read = () => {
+        const range = selection.getRangeAt(0);
+        return {
+          text: range.toString(),
+          backward: selection.focusNode === range.startContainer && selection.focusOffset === range.startOffset,
+        };
+      };
+      selection.setBaseAndExtent(last, last.length - 1, first, 2);
+      const before = read();
+      selections.style.width = "80ch";
+      mounted.refresh();
+      const after = read();
+      const restored = !selections.querySelector("[data-kowrap-break]");
+      mounted.destroy();
+      selection.removeAllRanges();
+      const cloned = document.createElement("p");
+      cloned.style.cssText = "width: 17ch; font: 20px/30px monospace";
+      cloned.innerHTML = '<span style="padding-inline: 3ch; -webkit-box-decoration-break: clone; box-decoration-break: clone">alpha bravo cider delta eagle fable grape hazel</span>';
+      frame.append(cloned);
+      const mountedClone = mountJuliya(cloned, { inline: true, locale: "en", strategy: "greedy" });
+      const fragments = cloned.firstChild.innerHTML.split(/<br[^>]*>/).map(fragment => fragment.trim());
+      mountedClone.destroy();
+
+      const decoratedEmpty = document.createElement("p");
+      decoratedEmpty.style.cssText = "width: 20ch; font: 20px/30px monospace";
+      decoratedEmpty.innerHTML = '<span style="padding-inline: 4ch"></span>alpha bravo cider delta eagle fable grape';
+      frame.append(decoratedEmpty);
+      const mountedEmpty = mountJuliya(decoratedEmpty, { inline: true, locale: "en", strategy: "greedy" });
+      const emptyLine = document.createRange();
+      emptyLine.setStart(decoratedEmpty, 0);
+      emptyLine.setEndBefore(decoratedEmpty.querySelector("[data-kowrap-break]"));
+      const emptyLineText = emptyLine.toString().trim();
+      mountedEmpty.destroy();
+
+      const plain = document.createElement("p");
+      plain.style.cssText = decoratedEmpty.style.cssText;
+      plain.textContent = decoratedEmpty.textContent;
+      const hidden = plain.cloneNode(true);
+      hidden.insertAdjacentHTML("afterbegin", '<span style="display: none"><span style="padding-inline: 4ch"></span></span>');
+      frame.append(plain, hidden);
+      const greedy = { inline: true, locale: "en", strategy: "greedy" };
+      const mountedPlain = mountJuliya(plain, greedy);
+      const mountedHidden = mountJuliya(hidden, greedy);
+      const breakPositions = element => [...element.querySelectorAll("[data-kowrap-break]")].map(br => {
+        const range = document.createRange();
+        range.setStart(element, 0);
+        range.setEndBefore(br);
+        return range.toString().length;
+      });
+      const plainBreaks = breakPositions(plain);
+      const hiddenBreaks = breakPositions(hidden);
+      hidden.firstChild.style.display = "inline";
+      mountedHidden.refresh();
+      const visibleBreaks = breakPositions(hidden);
+      mountedPlain.destroy();
+      mountedHidden.destroy();
+
+      const withImage = document.createElement("p");
+      withImage.style.cssText = "width: 20ch; font: 20px/30px monospace";
+      withImage.innerHTML = 'The first phrase can be selected with an inline image. <img width="12" height="12" alt=""> The next phrase follows the image.';
+      frame.append(withImage);
+      const mountedImage = mountJuliya(withImage, { inline: true, locale: "en", forcedBreaks: [10] });
+      const image = withImage.querySelector("img");
+      const imageBoundary = () => [...withImage.childNodes].indexOf(image) + 1;
+      const oldBoundary = imageBoundary();
+      selection.setBaseAndExtent(withImage.firstChild, 2, withImage, oldBoundary);
+      withImage.style.width = "100ch";
+      mountedImage.update({ inline: true, locale: "en" });
+      const heldImage = imageBoundary() !== oldBoundary && selection.focusNode === withImage &&
+        selection.focusOffset === imageBoundary() && Boolean(selection.getRangeAt(0).cloneContents().querySelector("img"));
+      mountedImage.destroy();
+      selection.removeAllRanges();
+      frame.remove();
+      return { line, sameCode, split, before, after, restored, constructed, fragments, emptyLineText, plainBreaks, hiddenBreaks, visibleBreaks, heldImage };
+    });
+    assert.equal(responsiveInline.line, "The YYYY");
+    assert.ok(responsiveInline.sameCode && responsiveInline.split && responsiveInline.restored);
+    assert.ok(responsiveInline.before.backward);
+    assert.deepEqual(responsiveInline.after, responsiveInline.before);
+    assert.equal(responsiveInline.constructed, 1, "reflow must not construct author custom elements");
+    assert.ok(responsiveInline.fragments.length >= 3);
+    assert.ok(responsiveInline.fragments.every(fragment => fragment.length <= 11), JSON.stringify(responsiveInline.fragments));
+    assert.equal(responsiveInline.emptyLineText, "alpha bravo");
+    assert.ok(responsiveInline.plainBreaks.length > 0);
+    assert.deepEqual(responsiveInline.hiddenBreaks, responsiveInline.plainBreaks);
+    assert.notDeepEqual(responsiveInline.visibleBreaks, responsiveInline.plainBreaks);
+    assert.ok(responsiveInline.heldImage, "reflow must keep the inline image in the selection");
+
     const scoped = await page.evaluate(async () => {
       const { mountJuliyaScope } = await import("/__juliya-dist/dom/index.js");
       const root = document.createElement("article");
