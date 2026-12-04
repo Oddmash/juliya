@@ -331,17 +331,24 @@ try {
 
       const selections = document.createElement("p");
       selections.style.cssText = "width: 20ch; font: 20px/30px monospace";
-      selections.textContent = "The selected text must remain the same when this sentence is laid out again.";
+      let constructed = 0;
+      customElements.define("juliya-test-decoration", class extends HTMLElement {
+        constructor() {
+          super();
+          constructed++;
+        }
+      });
+      selections.append("The selected text must remain the same when ", document.createElement("juliya-test-decoration"), "this sentence is laid out again.");
       frame.append(selections);
       const mounted = mountJuliya(selections, { inline: true, locale: "en" });
       const first = selections.firstChild;
       const last = selections.lastChild;
-      const split = first !== last;
+      const split = selections.querySelectorAll("[data-kowrap-break]").length > 0 && first !== last;
       const selection = document.getSelection();
       const read = () => {
         const range = selection.getRangeAt(0);
         return {
-          text: range.cloneContents().textContent,
+          text: range.toString(),
           backward: selection.focusNode === range.startContainer && selection.focusOffset === range.startOffset,
         };
       };
@@ -350,15 +357,26 @@ try {
       selections.style.width = "80ch";
       mounted.refresh();
       const after = read();
+      const restored = !selections.querySelector("[data-kowrap-break]");
       mounted.destroy();
       selection.removeAllRanges();
+      const cloned = document.createElement("p");
+      cloned.style.cssText = "width: 17ch; font: 20px/30px monospace";
+      cloned.innerHTML = '<span style="padding-inline: 3ch; -webkit-box-decoration-break: clone; box-decoration-break: clone">alpha bravo cider delta eagle fable grape hazel</span>';
+      frame.append(cloned);
+      const mountedClone = mountJuliya(cloned, { inline: true, locale: "en", strategy: "greedy" });
+      const fragments = cloned.firstChild.innerHTML.split(/<br[^>]*>/).map(fragment => fragment.trim());
+      mountedClone.destroy();
       frame.remove();
-      return { line, sameCode, split, before, after };
+      return { line, sameCode, split, before, after, restored, constructed, fragments };
     });
     assert.equal(responsiveInline.line, "The YYYY");
-    assert.ok(responsiveInline.sameCode && responsiveInline.split);
+    assert.ok(responsiveInline.sameCode && responsiveInline.split && responsiveInline.restored);
     assert.ok(responsiveInline.before.backward);
     assert.deepEqual(responsiveInline.after, responsiveInline.before);
+    assert.equal(responsiveInline.constructed, 1, "reflow must not construct author custom elements");
+    assert.ok(responsiveInline.fragments.length >= 3);
+    assert.ok(responsiveInline.fragments.every(fragment => fragment.length <= 11), JSON.stringify(responsiveInline.fragments));
 
     const scoped = await page.evaluate(async () => {
       const { mountJuliyaScope } = await import("/__juliya-dist/dom/index.js");

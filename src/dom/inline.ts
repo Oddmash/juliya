@@ -14,7 +14,7 @@ interface Run {
   end: number;
 }
 
-export const readInline = (element: HTMLElement | DocumentFragment) => {
+export const readInline = (element: HTMLElement) => {
   let text = "";
   const runs: Run[] = [];
   const visit = (node: Node) => {
@@ -41,13 +41,25 @@ interface SelectionPoint {
   sourceOffset?: number;
 }
 
+const sourceLength = (node: Node): number => {
+  if (node.nodeType === 3) return (node as Text).length;
+  if (node.nodeType !== 1 || (node as Element).hasAttribute(inlineBreakAttribute)) return 0;
+  if ((node as Element).tagName === "BR") return 1;
+  return Array.from(node.childNodes).reduce((length, child) => length + sourceLength(child), 0);
+};
+
 const sourceOffsetAt = (element: HTMLElement, node: Node, offset: number) => {
-  const range = element.ownerDocument.createRange();
-  range.selectNodeContents(element);
-  range.setEnd(node, offset);
-  // Author breaks are part of the source. Generated breaks have no source position.
-  const fragment = range.cloneContents();
-  return readInline(fragment).text.length;
+  // Count the source before this point without cloning any author markup.
+  let length = node.nodeType === 3 ? offset : 0;
+  for (let index = 0; index < Math.min(offset, node.childNodes.length); index++) {
+    length += sourceLength(node.childNodes[index]!);
+  }
+  for (let child = node; child !== element; child = child.parentNode!) {
+    for (let sibling = child.previousSibling; sibling; sibling = sibling.previousSibling) {
+      length += sourceLength(sibling);
+    }
+  }
+  return length;
 };
 
 const restorePoint = (element: HTMLElement, point: SelectionPoint): [Node, number] => {
@@ -104,7 +116,7 @@ const readStyledRuns = (element: HTMLElement) => {
   const styles = new Map<string, { font: ReturnType<typeof fontOf>; language: ReturnType<typeof languageOf> }>();
   const styled: { start: number; end: number; key: string }[] = [];
   const computed = new Map<Element, CSSStyleDeclaration>();
-  const decoration = new Map<Element, { start: number; end: number; before: number; after: number }>();
+  const decoration = new Map<Element, { start: number; end: number; before: number; after: number; clone: boolean }>();
   const styleOf = (child: Element) => {
     const existing = computed.get(child);
     if (existing) return existing;
@@ -132,7 +144,9 @@ const readStyledRuns = (element: HTMLElement) => {
       if (style.display !== "inline" && style.display !== "inline-block") continue;
       const before = inlineSize(style.marginInlineStart) + inlineSize(style.paddingInlineStart) + inlineSize(style.borderInlineStartWidth);
       const after = inlineSize(style.marginInlineEnd) + inlineSize(style.paddingInlineEnd) + inlineSize(style.borderInlineEndWidth);
-      decoration.set(child, { start: run.start, end: run.end, before, after });
+      const clone = style.getPropertyValue("box-decoration-break") === "clone" ||
+        style.getPropertyValue("-webkit-box-decoration-break") === "clone";
+      decoration.set(child, { start: run.start, end: run.end, before, after, clone });
     }
   }
   return { text, styles, styled, decoration: [...decoration.values()].filter(({ before, after }) => before || after) };
@@ -182,8 +196,9 @@ export const observeInline = (element: HTMLElement, getOptions: () => InlineKowr
         if (left < right) width += measures.get(run.key)!(text.slice(left, right));
       }
       for (const box of decoration) {
-        if (start <= box.start && box.start < end) width += box.before;
-        if (start < box.end && box.end <= end) width += box.after;
+        if (box.end <= start || end <= box.start) continue;
+        if (box.clone || start <= box.start) width += box.before;
+        if (box.clone || box.end <= end) width += box.after;
       }
       return Math.max(0, width);
     };
