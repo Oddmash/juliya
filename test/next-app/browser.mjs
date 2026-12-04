@@ -367,8 +367,35 @@ try {
       const mountedClone = mountJuliya(cloned, { inline: true, locale: "en", strategy: "greedy" });
       const fragments = cloned.firstChild.innerHTML.split(/<br[^>]*>/).map(fragment => fragment.trim());
       mountedClone.destroy();
+
+      const decoratedEmpty = document.createElement("p");
+      decoratedEmpty.style.cssText = "width: 20ch; font: 20px/30px monospace";
+      decoratedEmpty.innerHTML = '<span style="padding-inline: 4ch"></span>alpha bravo cider delta eagle fable grape';
+      frame.append(decoratedEmpty);
+      const mountedEmpty = mountJuliya(decoratedEmpty, { inline: true, locale: "en", strategy: "greedy" });
+      const emptyLine = document.createRange();
+      emptyLine.setStart(decoratedEmpty, 0);
+      emptyLine.setEndBefore(decoratedEmpty.querySelector("[data-kowrap-break]"));
+      const emptyLineText = emptyLine.toString().trim();
+      mountedEmpty.destroy();
+
+      const withImage = document.createElement("p");
+      withImage.style.cssText = "width: 20ch; font: 20px/30px monospace";
+      withImage.innerHTML = 'The first phrase can be selected with an inline image. <img width="12" height="12" alt=""> The next phrase follows the image.';
+      frame.append(withImage);
+      const mountedImage = mountJuliya(withImage, { inline: true, locale: "en", forcedBreaks: [10] });
+      const image = withImage.querySelector("img");
+      const imageBoundary = () => [...withImage.childNodes].indexOf(image) + 1;
+      const oldBoundary = imageBoundary();
+      selection.setBaseAndExtent(withImage.firstChild, 2, withImage, oldBoundary);
+      withImage.style.width = "100ch";
+      mountedImage.update({ inline: true, locale: "en" });
+      const heldImage = imageBoundary() !== oldBoundary && selection.focusNode === withImage &&
+        selection.focusOffset === imageBoundary() && Boolean(selection.getRangeAt(0).cloneContents().querySelector("img"));
+      mountedImage.destroy();
+      selection.removeAllRanges();
       frame.remove();
-      return { line, sameCode, split, before, after, restored, constructed, fragments };
+      return { line, sameCode, split, before, after, restored, constructed, fragments, emptyLineText, heldImage };
     });
     assert.equal(responsiveInline.line, "The YYYY");
     assert.ok(responsiveInline.sameCode && responsiveInline.split && responsiveInline.restored);
@@ -377,6 +404,8 @@ try {
     assert.equal(responsiveInline.constructed, 1, "reflow must not construct author custom elements");
     assert.ok(responsiveInline.fragments.length >= 3);
     assert.ok(responsiveInline.fragments.every(fragment => fragment.length <= 11), JSON.stringify(responsiveInline.fragments));
+    assert.equal(responsiveInline.emptyLineText, "alpha bravo");
+    assert.ok(responsiveInline.heldImage, "reflow must keep the inline image in the selection");
 
     const scoped = await page.evaluate(async () => {
       const { mountJuliyaScope } = await import("/__juliya-dist/dom/index.js");
