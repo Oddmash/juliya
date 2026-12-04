@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.7.1](docs/releases/v0.7.1.md)
+
+- Preserve selected text, selection direction and boundaries around inline elements during responsive reflow.
+- Account for inline padding, borders and margins, including cloned decoration and empty inline boxes.
+
 ## [0.7.0](docs/releases/v0.7.0.md)
 
 - Extend balanced wrapping with contextual Korean predicate and auxiliary preferences, English grammatical and unit preferences, Japanese particle and auxiliary preferences, and Simplified Chinese modifier and classifier preferences.

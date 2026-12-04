@@ -379,6 +379,29 @@ try {
       const emptyLineText = emptyLine.toString().trim();
       mountedEmpty.destroy();
 
+      const plain = document.createElement("p");
+      plain.style.cssText = decoratedEmpty.style.cssText;
+      plain.textContent = decoratedEmpty.textContent;
+      const hidden = plain.cloneNode(true);
+      hidden.insertAdjacentHTML("afterbegin", '<span style="display: none"><span style="padding-inline: 4ch"></span></span>');
+      frame.append(plain, hidden);
+      const greedy = { inline: true, locale: "en", strategy: "greedy" };
+      const mountedPlain = mountJuliya(plain, greedy);
+      const mountedHidden = mountJuliya(hidden, greedy);
+      const breakPositions = element => [...element.querySelectorAll("[data-kowrap-break]")].map(br => {
+        const range = document.createRange();
+        range.setStart(element, 0);
+        range.setEndBefore(br);
+        return range.toString().length;
+      });
+      const plainBreaks = breakPositions(plain);
+      const hiddenBreaks = breakPositions(hidden);
+      hidden.firstChild.style.display = "inline";
+      mountedHidden.refresh();
+      const visibleBreaks = breakPositions(hidden);
+      mountedPlain.destroy();
+      mountedHidden.destroy();
+
       const withImage = document.createElement("p");
       withImage.style.cssText = "width: 20ch; font: 20px/30px monospace";
       withImage.innerHTML = 'The first phrase can be selected with an inline image. <img width="12" height="12" alt=""> The next phrase follows the image.';
@@ -395,7 +418,7 @@ try {
       mountedImage.destroy();
       selection.removeAllRanges();
       frame.remove();
-      return { line, sameCode, split, before, after, restored, constructed, fragments, emptyLineText, heldImage };
+      return { line, sameCode, split, before, after, restored, constructed, fragments, emptyLineText, plainBreaks, hiddenBreaks, visibleBreaks, heldImage };
     });
     assert.equal(responsiveInline.line, "The YYYY");
     assert.ok(responsiveInline.sameCode && responsiveInline.split && responsiveInline.restored);
@@ -405,6 +428,9 @@ try {
     assert.ok(responsiveInline.fragments.length >= 3);
     assert.ok(responsiveInline.fragments.every(fragment => fragment.length <= 11), JSON.stringify(responsiveInline.fragments));
     assert.equal(responsiveInline.emptyLineText, "alpha bravo");
+    assert.ok(responsiveInline.plainBreaks.length > 0);
+    assert.deepEqual(responsiveInline.hiddenBreaks, responsiveInline.plainBreaks);
+    assert.notDeepEqual(responsiveInline.visibleBreaks, responsiveInline.plainBreaks);
     assert.ok(responsiveInline.heldImage, "reflow must keep the inline image in the selection");
 
     const scoped = await page.evaluate(async () => {

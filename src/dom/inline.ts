@@ -14,7 +14,7 @@ interface Run {
   end: number;
 }
 
-export const readInline = (element: HTMLElement) => {
+const scanInline = (element: HTMLElement, onElement?: (child: Element, start: number, end: number) => void) => {
   let text = "";
   const runs: Run[] = [];
   const visit = (node: Node) => {
@@ -26,12 +26,18 @@ export const readInline = (element: HTMLElement) => {
       const child = node as HTMLElement;
       if (child.hasAttribute(inlineBreakAttribute)) return;
       if (child.tagName === "BR") text += "\n";
-      else child.childNodes.forEach(visit);
+      else {
+        const start = text.length;
+        child.childNodes.forEach(visit);
+        onElement?.(child, start, text.length);
+      }
     }
   };
   element.childNodes.forEach(visit);
   return { text, runs };
 };
+
+export const readInline = (element: HTMLElement) => scanInline(element);
 
 export const breakOffsets = (lines: WrappedLine[]) => lines.slice(0, -1).filter((line) => !line.breakAfter).map((line) => line.end);
 
@@ -123,12 +129,12 @@ type ReadAuthorMarkup = <T>(read: () => T) => T;
 const inlineSize = (value: string) => Number.parseFloat(value) || 0;
 
 const readStyledRuns = (element: HTMLElement) => {
-  const { text, runs } = readInline(element);
   const view = element.ownerDocument.defaultView!;
   const styles = new Map<string, { font: ReturnType<typeof fontOf>; language: ReturnType<typeof languageOf> }>();
   const styled: { start: number; end: number; key: string }[] = [];
   const computed = new Map<Element, CSSStyleDeclaration>();
-  const decoration = new Map<Element, { start: number; end: number; before: number; after: number; clone: boolean }>();
+  const hidden = new Map<Element, boolean>();
+  const decoration: { start: number; end: number; before: number; after: number; clone: boolean }[] = [];
   const styleOf = (child: Element) => {
     const existing = computed.get(child);
     if (existing) return existing;
@@ -136,20 +142,24 @@ const readStyledRuns = (element: HTMLElement) => {
     computed.set(child, style);
     return style;
   };
-  const recordDecoration = (child: Element, start: number, end: number) => {
-    const existing = decoration.get(child);
-    if (existing) {
-      existing.end = end;
-      return;
-    }
+  const inHiddenSubtree = (child: Element): boolean => {
+    const existing = hidden.get(child);
+    if (existing !== undefined) return existing;
+    const value = styleOf(child).display === "none" ||
+      Boolean(child !== element && child.parentElement && inHiddenSubtree(child.parentElement));
+    hidden.set(child, value);
+    return value;
+  };
+  const { text, runs } = scanInline(element, (child, start, end) => {
     const style = styleOf(child);
     if (style.display !== "inline" && style.display !== "inline-block") return;
     const before = inlineSize(style.paddingInlineStart) + inlineSize(style.borderInlineStartWidth) + inlineSize(style.marginInlineStart);
     const after = inlineSize(style.paddingInlineEnd) + inlineSize(style.borderInlineEndWidth) + inlineSize(style.marginInlineEnd);
+    if ((!before && !after) || inHiddenSubtree(child)) return;
     const clone = style.getPropertyValue("box-decoration-break") === "clone" ||
       style.getPropertyValue("-webkit-box-decoration-break") === "clone";
-    decoration.set(child, { start, end, before, after, clone });
-  };
+    decoration.push({ start, end, before, after, clone });
+  });
   for (const run of runs) {
     const parent = run.node.parentElement!;
     const font = fontOf(styleOf(parent));
@@ -159,18 +169,8 @@ const readStyledRuns = (element: HTMLElement) => {
     const last = styled.at(-1);
     if (last?.key === key && last.end === run.start) last.end = run.end;
     else styled.push({ start: run.start, end: run.end, key });
-    if (run.start === run.end) continue;
-    for (let child: Element | null = parent; child && child !== element; child = child.parentElement) {
-      recordDecoration(child, run.start, run.end);
-    }
   }
-  // An empty authored box still takes space on the line at its source boundary.
-  for (const child of element.querySelectorAll(":not(br)")) {
-    if (decoration.has(child) || child.textContent || child.hasAttribute(inlineBreakAttribute)) continue;
-    const offset = sourceOffsetAt(element, child, 0);
-    recordDecoration(child, offset, offset);
-  }
-  return { text, styles, styled, decoration: [...decoration.values()].filter(({ before, after }) => before || after) };
+  return { text, styles, styled, decoration };
 };
 
 export const observeInline = (element: HTMLElement, getOptions: () => InlineKowrapOptions, onBreaks: (offsets: number[]) => void, readAuthorMarkup?: ReadAuthorMarkup) => {
