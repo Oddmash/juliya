@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="한국어 문장을 읽고 두 가지 줄바꿈을 비교하는 파일럿입니다.">
+  <title>한국어 줄바꿈 비교</title>
+  <link rel="stylesheet" href="./review.css">
+  <script type="module" src="./review.mjs"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">한국어 · 읽기 실험</p>
+      <h1>어느 줄바꿈이<br>더 자연스럽나요?</h1>
+      <p>두 보기는 같은 문장입니다. 줄을 넘어갈 때 의미가 덜 끊기고 더 편하게 읽히는 쪽을 골라 주세요. 확실한 차이가 없다면 ‘차이 없음’을 선택하면 됩니다.</p>
+      <p>이름이나 연락처는 묻지 않습니다. 응답은 이 브라우저에만 임시 저장되며 자동으로 전송되지 않습니다.</p>
+    </header>
+    <p id="loading" role="status">문항을 불러오는 중입니다.</p>
+    <noscript><p>이 비교를 하려면 JavaScript를 켜 주세요.</p></noscript>
+    <form id="review" hidden>
+      <label for="completion">응답한 문항</label>
+      <progress id="completion" value="0"></progress>
+      <p id="progress-text" aria-live="polite"></p>
+      <div id="questions"></div>
+      <footer>
+        <button type="submit">응답 파일 저장</button>
+        <p id="download-status" role="status"></p>
+        <p>저장한 파일은 이 페이지를 전달한 사람에게 개별적으로 보내 주세요. 공개 댓글에는 올리지 말아 주세요.</p>
+        <button type="button" class="secondary" id="clear">이 브라우저의 응답 지우기</button>
+      </footer>
+    </form>
+    <details>
+      <summary>예문 출처</summary>
+      <p>현대 UI·기술 문구는 줄이야 코퍼스용으로 작성했습니다. 문학 예문은 한국어 위키문헌 기여자가 정리한 다음 판본에서 가져왔습니다.</p>
+      <ul>
+        <li>김동인, <a href="https://ko.wikisource.org/w/index.php?title=배따라기&amp;oldid=250693">배따라기</a>, <a href="https://ko.wikisource.org/w/index.php?title=감자&amp;oldid=250692">감자</a>, <a href="https://ko.wikisource.org/w/index.php?title=광염_소나타&amp;oldid=143125">광염 소나타</a></li>
+        <li>나도향, <a href="https://ko.wikisource.org/w/index.php?title=물레방아&amp;oldid=386826">물레방아</a>, <a href="https://ko.wikisource.org/w/index.php?title=벙어리_삼룡이&amp;oldid=387844">벙어리 삼룡이</a></li>
+      </ul>
+    </details>
+  </main>
+</body>
+</html>
