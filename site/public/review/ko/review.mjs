@@ -1,10 +1,12 @@
 import questions from "./questions.mjs";
+import { writeDraft } from "./draft-storage.mjs";
 
 const version = "juliya-ko-pilot-v1";
 const form = document.querySelector("#review");
 const progress = document.querySelector("#completion");
 const progressText = document.querySelector("#progress-text");
 const status = document.querySelector("#download-status");
+const clearStatus = document.querySelector("#clear-status");
 const container = document.querySelector("#questions");
 const sampleFonts = new Set(["16px sans-serif", "18px serif", "20px monospace"]);
 const validAnswer = (question, value) => value === "tie" || question.options.some(option => option.id === value);
@@ -29,15 +31,10 @@ for (const question of questions) {
   if (validAnswer(question, saved.responses?.[question.id])) responses[question.id] = saved.responses[question.id];
 }
 
-const saveDraft = () => {
-  try {
-    localStorage.setItem(version, JSON.stringify({ responseId, firstOptions, responses }));
-  } catch {
-    // The form and file export still work with browser storage disabled.
-  }
-};
+let clearUnconfirmed = false;
+const saveDraft = () => writeDraft(() => window.localStorage, version, { responseId, firstOptions, responses });
 const syncResponses = (draft) => {
-  if (draft.responseId !== responseId) return;
+  if (clearUnconfirmed || draft.responseId !== responseId) return;
   for (const question of questions) {
     const value = draft.responses?.[question.id];
     if (validAnswer(question, value)) responses[question.id] = value;
@@ -116,7 +113,7 @@ form.addEventListener("change", event => {
   responses[input.name] = input.value;
   status.textContent = "";
   refreshSelections();
-  saveDraft();
+  if (!clearUnconfirmed) saveDraft();
 });
 
 form.addEventListener("submit", event => {
@@ -137,7 +134,10 @@ form.addEventListener("submit", event => {
 document.querySelector("#clear").addEventListener("click", () => {
   if (!window.confirm("이 브라우저에 저장된 답변을 모두 지울까요?")) return;
   for (const id of Object.keys(responses)) delete responses[id];
-  saveDraft();
+  clearUnconfirmed = !saveDraft();
   refreshSelections();
-  status.textContent = "저장된 답변을 지웠어요.";
+  status.textContent = "";
+  clearStatus.textContent = clearUnconfirmed
+    ? "화면의 답변은 지웠지만 브라우저에 저장된 답변은 지우지 못했어요. 자동 저장을 일시 중지했어요. 다시 지우기를 시도하거나 브라우저 설정에서 이 사이트의 데이터를 삭제해 주세요."
+    : "브라우저에 저장된 답변을 지웠어요.";
 });

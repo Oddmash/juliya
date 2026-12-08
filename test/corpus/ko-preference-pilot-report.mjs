@@ -11,7 +11,8 @@ export const summarize = (submissions) => {
   const responseIds = new Set();
   for (const { id, fixture } of key.questions) report.byQuestion[id] = { fixture, ...totals() };
   for (const { version, responseId, answers } of submissions) {
-    if (version !== key.version || !uuid.test(responseId) || responseIds.has(responseId) || !Array.isArray(answers) || answers.length !== questions.size) {
+    if (typeof responseId !== "string" || !uuid.test(responseId)) throw new Error("Invalid response ID.");
+    if (version !== key.version || responseIds.has(responseId) || !Array.isArray(answers) || answers.length !== questions.size) {
       throw new Error("Wrong pilot version, duplicate response, or incomplete response.");
     }
     const answered = new Set();

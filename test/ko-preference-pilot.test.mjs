@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
+import { writeDraft } from "../site/public/review/ko/draft-storage.mjs";
 import questions from "../site/public/review/ko/questions.mjs";
 import { summarize } from "./corpus/ko-preference-pilot-report.mjs";
 
@@ -40,6 +41,25 @@ test("report unblinds answers, counts ties, and rejects duplicate or incomplete 
   assert.equal(summarize([response]).responses, 1);
   assert.throws(() => summarize([response, response]), /duplicate/);
   assert.throws(() => summarize([{ ...response, answers: [] }]), /incomplete/);
+  assert.throws(() => summarize([{ ...response, responseId: [response.responseId] }]), /Invalid response ID/);
   const answers = response.answers.map(answer => ({ ...answer, choice: "invalid" }));
   assert.throws(() => summarize([{ ...response, answers }]), /Invalid answer/);
+});
+
+
+test("a blocked storage write cannot confirm that the previous draft was cleared", () => {
+  let stored;
+  let blocked = false;
+  const storage = () => ({ setItem(key, value) {
+    assert.equal(key, "pilot");
+    if (blocked) throw new DOMException("Denied", "SecurityError");
+    stored = value;
+  } });
+  assert.equal(writeDraft(storage, "pilot", { responses: { q01: "tie" } }), true);
+  blocked = true;
+  assert.equal(writeDraft(storage, "pilot", { responses: {} }), false);
+  assert.deepEqual(JSON.parse(stored).responses, { q01: "tie" });
+  blocked = false;
+  assert.equal(writeDraft(storage, "pilot", { responses: {} }), true);
+  assert.deepEqual(JSON.parse(stored).responses, {});
 });
