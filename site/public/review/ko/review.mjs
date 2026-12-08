@@ -6,6 +6,7 @@ const form = document.querySelector("#review");
 const progress = document.querySelector("#completion");
 const progressText = document.querySelector("#progress-text");
 const status = document.querySelector("#download-status");
+const clearStatus = document.querySelector("#clear-status");
 const container = document.querySelector("#questions");
 const sampleFonts = new Set(["16px sans-serif", "18px serif", "20px monospace"]);
 const validAnswer = (question, value) => value === "tie" || question.options.some(option => option.id === value);
@@ -135,7 +136,8 @@ document.querySelector("#clear").addEventListener("click", () => {
   for (const id of Object.keys(responses)) delete responses[id];
   clearUnconfirmed = !saveDraft();
   refreshSelections();
-  status.textContent = clearUnconfirmed
-    ? "화면의 답변은 지웠지만 브라우저에 저장된 답변은 지우지 못했어요. 다시 지우기를 시도하거나 브라우저 설정에서 이 사이트의 데이터를 삭제해 주세요."
+  status.textContent = "";
+  clearStatus.textContent = clearUnconfirmed
+    ? "화면의 답변은 지웠지만 브라우저에 저장된 답변은 지우지 못했어요. 자동 저장을 일시 중지했어요. 다시 지우기를 시도하거나 브라우저 설정에서 이 사이트의 데이터를 삭제해 주세요."
     : "브라우저에 저장된 답변을 지웠어요.";
 });
