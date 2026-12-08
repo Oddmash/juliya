@@ -879,8 +879,10 @@ try {
 	assert.ok(await smoothAnchor.evaluate(targetInView, { alias: "juliyatext", target: "juliyatext" }), "new hash is not overridden by old anchor recovery");
 	// Back/forward restores the user's scroll position instead of re-aligning a stale fragment.
 	await smoothAnchor.emulateMedia({ reducedMotion: "reduce" });
-	await smoothAnchor.evaluate(() => { history.scrollRestoration = "auto"; });
-	await smoothAnchor.keyboard.press("End");
+	await smoothAnchor.evaluate(() => {
+		history.scrollRestoration = "auto";
+		window.scrollTo({ top: document.scrollingElement.scrollHeight, behavior: "instant" });
+	});
 	await smoothAnchor.waitForFunction(() => scrollY + innerHeight >= document.documentElement.scrollHeight - 4);
 	const savedScroll = await smoothAnchor.evaluate(() => scrollY);
 	await smoothAnchor.evaluate(() => { location.hash = "wraptext"; });
