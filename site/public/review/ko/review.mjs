@@ -36,6 +36,14 @@ const saveDraft = () => {
     // The form and file export still work with browser storage disabled.
   }
 };
+const syncResponses = (draft) => {
+  if (draft.responseId !== responseId) return;
+  for (const question of questions) {
+    const value = draft.responses?.[question.id];
+    if (validAnswer(question, value)) responses[question.id] = value;
+    else delete responses[question.id];
+  }
+};
 const updateProgress = () => {
   progress.value = Object.keys(responses).length;
   progressText.textContent = `${progress.value} / ${questions.length}개`;
@@ -50,12 +58,18 @@ const createOption = (question, value, labelText, lines) => {
   input.value = value;
   input.required = true;
   input.checked = responses[question.id] === value;
-  label.append(input, labelText);
+  const description = document.createElement("span");
+  description.textContent = labelText;
+  label.append(input, description);
   if (lines) {
     const sample = document.createElement("pre");
     if (sampleFonts.has(question.font)) sample.style.font = question.font;
     sample.style.lineHeight = "1.65";
     sample.textContent = lines.join("\n");
+    new ResizeObserver(() => {
+      if (sample.scrollWidth > sample.clientWidth) sample.tabIndex = 0;
+      else sample.removeAttribute("tabindex");
+    }).observe(sample);
     label.append(sample);
   }
   return label;
@@ -82,12 +96,26 @@ saveDraft();
 document.querySelector("#loading").hidden = true;
 form.hidden = false;
 
+const refreshSelections = () => {
+  for (const input of form.querySelectorAll('input[type="radio"]')) {
+    input.checked = responses[input.name] === input.value;
+  }
+  updateProgress();
+};
+
+window.addEventListener("storage", event => {
+  if (event.key !== version) return;
+  syncResponses(readDraft());
+  refreshSelections();
+});
+
 form.addEventListener("change", event => {
   const input = event.target;
   if (!(input instanceof HTMLInputElement) || input.type !== "radio") return;
+  syncResponses(readDraft());
   responses[input.name] = input.value;
   status.textContent = "";
-  updateProgress();
+  refreshSelections();
   saveDraft();
 });
 
@@ -109,8 +137,7 @@ form.addEventListener("submit", event => {
 document.querySelector("#clear").addEventListener("click", () => {
   if (!window.confirm("이 브라우저에 저장된 답변을 모두 지울까요?")) return;
   for (const id of Object.keys(responses)) delete responses[id];
-  for (const input of form.querySelectorAll('input[type="radio"]')) input.checked = false;
   saveDraft();
-  updateProgress();
+  refreshSelections();
   status.textContent = "저장된 답변을 지웠어요.";
 });
