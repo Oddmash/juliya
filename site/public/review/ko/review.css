@@ -1,0 +1,36 @@
+:root {
+  color-scheme: dark;
+  font-family: "Geist Sans", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  color: #fafafa;
+  background: #09090b;
+  --surface: #111113;
+  --border: #777780;
+  --muted: #b0b0b8;
+  --focus: #93c5fd;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+main { width: min(100% - 2rem, 54rem); margin: 0 auto; padding: 3rem 0; }
+header { margin-bottom: 2.5rem; max-width: 36rem; }
+.eyebrow { color: var(--muted); font-size: .875rem; }
+h1 { margin: .75rem 0 1rem; font-size: clamp(2rem, 6vw, 3.5rem); line-height: 1.12; }
+p { line-height: 1.65; }
+header p, footer p, #progress-text { color: var(--muted); }
+progress { display: block; width: min(100%, 22rem); margin-top: .5rem; accent-color: #fafafa; }
+fieldset { min-inline-size: 0; margin: 2rem 0; padding: 1rem 0 0; border: 0; border-top: 1px solid var(--border); }
+legend { padding: 0 .5rem 0 0; font-weight: 700; }
+.options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.option { display: block; min-width: 0; padding: .75rem; min-height: 2.75rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); cursor: pointer; }
+.option:has(input:checked) { outline: 2px solid var(--focus); outline-offset: -2px; }
+.option:has(input:focus-visible), button:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.option input { margin: 0 .4rem 0 0; accent-color: #fff; }
+.option pre { overflow-x: auto; margin: .6rem 0 0; white-space: pre; line-height: 1.65; }
+.tie { margin-top: .75rem; }
+footer { margin-top: 2rem; }
+button { min-height: 2.75rem; border: 1px solid var(--border); padding: .65rem 1rem; border-radius: 6px; font: inherit; font-weight: 700; background: #fafafa; color: #09090b; cursor: pointer; }
+.secondary { color: #fafafa; background: transparent; }
+@media (max-width: 46rem) { .options { grid-template-columns: minmax(0, 1fr); } }
+details { margin-top: 2.5rem; color: var(--muted); }
+details summary { cursor: pointer; }
+a { color: var(--focus); }

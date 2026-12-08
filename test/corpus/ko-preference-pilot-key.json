@@ -1,0 +1,135 @@
+{
+  "version": "juliya-ko-pilot-v1",
+  "questions": [
+    {
+      "id": "q01",
+      "fixture": "ko-sonata",
+      "font": "16px sans-serif",
+      "width": 320,
+      "options": {
+        "63aff5baef7b": "css",
+        "8c3965619f36": "juliya"
+      }
+    },
+    {
+      "id": "q02",
+      "fixture": "ko-baettaragi",
+      "font": "20px monospace",
+      "width": 160,
+      "options": {
+        "4011b097394e": "css",
+        "fbb0d00f333b": "juliya"
+      }
+    },
+    {
+      "id": "q03",
+      "fixture": "ko-sonata",
+      "font": "18px serif",
+      "width": 160,
+      "options": {
+        "7fa11685a5d1": "css",
+        "6e8bb3b72ef2": "juliya"
+      }
+    },
+    {
+      "id": "q04",
+      "fixture": "ko-baettaragi",
+      "font": "18px serif",
+      "width": 240,
+      "options": {
+        "7cf07906db67": "css",
+        "4601054624f5": "juliya"
+      }
+    },
+    {
+      "id": "q05",
+      "fixture": "ko-modern-ui",
+      "font": "16px sans-serif",
+      "width": 240,
+      "options": {
+        "bae247aa4496": "css",
+        "031e81162422": "juliya"
+      }
+    },
+    {
+      "id": "q06",
+      "fixture": "ko-samryong",
+      "font": "18px serif",
+      "width": 160,
+      "options": {
+        "dbc86659d103": "css",
+        "a0a04860a4d7": "juliya"
+      }
+    },
+    {
+      "id": "q07",
+      "fixture": "ko-modern-technical",
+      "font": "18px serif",
+      "width": 320,
+      "options": {
+        "7ff8df8ee901": "css",
+        "d0539dd19862": "juliya"
+      }
+    },
+    {
+      "id": "q08",
+      "fixture": "ko-mill",
+      "font": "18px serif",
+      "width": 240,
+      "options": {
+        "fdd6759b0829": "css",
+        "4654165c8f88": "juliya"
+      }
+    },
+    {
+      "id": "q09",
+      "fixture": "ko-potatoes",
+      "font": "16px sans-serif",
+      "width": 390,
+      "options": {
+        "a90992c5d5dd": "css",
+        "4d2e7573328a": "juliya"
+      }
+    },
+    {
+      "id": "q10",
+      "fixture": "ko-modern-technical",
+      "font": "20px monospace",
+      "width": 160,
+      "options": {
+        "37710f661674": "css",
+        "ca5ab058beef": "juliya"
+      }
+    },
+    {
+      "id": "q11",
+      "fixture": "ko-modern-ui",
+      "font": "20px monospace",
+      "width": 320,
+      "options": {
+        "42cb708706a4": "css",
+        "a9921eb00cdc": "juliya"
+      }
+    },
+    {
+      "id": "q12",
+      "fixture": "ko-mill",
+      "font": "20px monospace",
+      "width": 160,
+      "options": {
+        "7ab220a0ed49": "css",
+        "28c988bbc606": "juliya"
+      }
+    },
+    {
+      "id": "q13",
+      "fixture": "ko-samryong",
+      "font": "20px monospace",
+      "width": 160,
+      "options": {
+        "05d573caed9d": "css",
+        "9d9521aa3659": "juliya"
+      }
+    }
+  ]
+}
